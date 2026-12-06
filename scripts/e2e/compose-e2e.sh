@@ -4,11 +4,11 @@
 # both services become healthy, the console verifies the server's certificate,
 # and recreating the containers (what `pull && up -d` does) keeps them healthy.
 #
-#   bash scripts/e2e/compose-e2e.sh [REGISTRY]   REGISTRY defaults to ghcr.io/cheftaco; CI passes "local"
+#   bash scripts/e2e/compose-e2e.sh [REGISTRY]   REGISTRY defaults to ghcr.io/hivemagnus; CI passes "local"
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-REGISTRY=${1:-ghcr.io/cheftaco}
+REGISTRY=${1:-ghcr.io/hivemagnus}
 PROJECT="magnus-compose-e2e-$$"
 WORK=$(mktemp -d)
 read -r -a DC <<< "${DOCKER_COMPOSE:-docker compose}"

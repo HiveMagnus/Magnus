@@ -280,7 +280,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: ghcr.io/cheftaco/${{ matrix.image.name }}
+          images: ghcr.io/hivemagnus/${{ matrix.image.name }}
           flavor: latest=false
           tags: |
             type=semver,pattern={{version}},value=v${{ steps.release.outputs.version }}
@@ -295,7 +295,7 @@ jobs:
           context: .
           file: ${{ matrix.image.dockerfile }}
           platforms: linux/amd64,linux/arm64
-          outputs: type=image,name=ghcr.io/cheftaco/${{ matrix.image.name }},push-by-digest=true,name-canonical=true,push=${{ env.DRY_RUN != 'true' }}
+          outputs: type=image,name=ghcr.io/hivemagnus/${{ matrix.image.name }},push-by-digest=true,name-canonical=true,push=${{ env.DRY_RUN != 'true' }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: MAGNUS_VERSION=${{ steps.release.outputs.version }}
           provenance: mode=max
@@ -309,7 +309,7 @@ jobs:
       - name: Execute and scan the published digest
         if: env.DRY_RUN != 'true'
         env:
-          IMAGE_REF: ghcr.io/cheftaco/${{ matrix.image.name }}@${{ steps.push.outputs.digest }}
+          IMAGE_REF: ghcr.io/hivemagnus/${{ matrix.image.name }}@${{ steps.push.outputs.digest }}
           IMAGE_REPORT_DIR: ${{ runner.temp }}/image-security-${{ matrix.image.name }}
           TRIVY_CACHE_DIR: ${{ runner.temp }}/trivy-cache-${{ matrix.image.name }}
           TRIVY_USERNAME: ${{ github.actor }}
@@ -334,7 +334,7 @@ jobs:
       - name: Tag the scanned digest
         if: env.DRY_RUN != 'true'
         env:
-          IMAGE_REF: ghcr.io/cheftaco/${{ matrix.image.name }}@${{ steps.push.outputs.digest }}
+          IMAGE_REF: ghcr.io/hivemagnus/${{ matrix.image.name }}@${{ steps.push.outputs.digest }}
           TAGS: ${{ steps.meta.outputs.tags }}
         run: |
           [[ "$IMAGE_REF" =~ @sha256:[0-9a-f]{64}$ ]] || { echo "No pushed digest" >&2; exit 1; }
