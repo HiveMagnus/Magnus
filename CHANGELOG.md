@@ -8,6 +8,21 @@ All notable changes to this project are documented in this file. The format is b
 
 - Update the node agent and dashboard to Undici 8.14.1 for outbound HTTP client security fixes.
 
+## [4.5.5] - 2026-12-06
+
+### Changed
+
+- Stage Ardent 3.10.2 for managed profiles.
+- Update Undici to 8.14.1 and refresh the verified package locks.
+
+### New environment variables
+
+None.
+
+### Migration impact
+
+No database migration is required.
+
 ## [4.5.4] - 2026-12-05
 
 - Node agent health checks probe the Hermes CLI only when `MAGNUS_HERMES_EXPECTED=true`.
