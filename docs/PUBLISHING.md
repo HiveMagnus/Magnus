@@ -219,12 +219,12 @@ to be private and on the release version.
   as peers, which its consumers depend on directly, because npm would pack regular
   dependencies of a linked package at paths outside the tarball.
 - **`@hivemagnus/magnus-fleet-gateway`** ships as the image
-  `ghcr.io/cheftaco/magnus-fleet-gateway`.
+  `ghcr.io/hivemagnus/magnus-fleet-gateway`.
 
 ## Container images
 
 After the npm packages are published, the `images` job builds
-`ghcr.io/cheftaco/magnus-server`, `magnus-fleet-gateway`, `magnus-ui` and `magnus-agent` from
+`ghcr.io/hivemagnus/magnus-server`, `magnus-fleet-gateway`, `magnus-ui` and `magnus-agent` from
 `npm pack` tarballs that each Dockerfile packs from the tagged commit's source (the same
 commit the npm packages were published from, not the published tarballs; the gateway is
 packed but never published), for `linux/amd64` and `linux/arm64`, with provenance and

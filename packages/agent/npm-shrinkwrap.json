@@ -1,15 +1,15 @@
 {
   "name": "@hivemagnus/magnus-agent",
-  "version": "4.5.4",
+  "version": "4.5.5",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "@hivemagnus/magnus-agent",
-      "version": "4.5.4",
+      "version": "4.5.5",
       "license": "Apache-2.0",
       "dependencies": {
-        "@hivemagnus/magnus-contracts": "4.5.4",
+        "@hivemagnus/magnus-contracts": "4.5.5",
         "@hono/node-server": "^2.1.11",
         "dotenv": "^18.0.10",
         "fast-xml-parser": "5.12.1",
@@ -17,7 +17,7 @@
         "ky": "^2.2.0",
         "nanoid": "^6.0.2",
         "tar-stream": "3.3.0",
-        "undici": "^8.13.1",
+        "undici": "^8.14.1",
         "yaml": "^2.9.1",
         "zod": "^4.6.7"
       },
@@ -25,7 +25,7 @@
         "magnus-agent": "dist/index.js"
       },
       "devDependencies": {
-        "@hivemagnus/ardent": "3.10.1",
+        "@hivemagnus/ardent": "3.10.2",
         "@types/node": "^24.19.4",
         "@types/tar-stream": "^3.1.5",
         "tsx": "^4.23.15",
@@ -567,9 +567,9 @@
       }
     },
     "node_modules/@hivemagnus/ardent": {
-      "version": "3.10.1",
-      "resolved": "https://registry.npmjs.org/@hivemagnus/ardent/-/ardent-3.10.1.tgz",
-      "integrity": "sha512-kaZ55rpkKnueaczAmi1w8SQAMiyTqn8v1srb9Ncht8UxFzfFQdNGtMrn+4bTmsGDkUKuhqRYYL+IAzqQVXyU6Q==",
+      "version": "3.10.2",
+      "resolved": "https://registry.npmjs.org/@hivemagnus/ardent/-/ardent-3.10.2.tgz",
+      "integrity": "sha512-N2qnB/J4FrjZKMSYMSd8eSbVOI7WB6yNY5zKsydwAuvLGl9h5IJyfJSpkqrPZloXOZkGkTtqw9VLHo0cjeuugg==",
       "dev": true,
       "license": "Apache-2.0",
       "workspaces": [
@@ -579,7 +579,7 @@
         "@a2a-js/sdk": "1.3.0",
         "@bufbuild/protobuf": "2.16.0",
         "@grpc/grpc-js": "1.14.7",
-        "@hivemagnus/canvas-word-codec": "1.1.0",
+        "@hivemagnus/canvas-word-codec": "1.3.0",
         "@hivemagnus/emberfold": "0.8.1",
         "@hivemagnus/hive-common": "0.12.2",
         "@hono/node-server": "^2.1.11",
@@ -602,9 +602,9 @@
       }
     },
     "node_modules/@hivemagnus/canvas-word-codec": {
-      "version": "1.1.0",
-      "resolved": "https://registry.npmjs.org/@hivemagnus/canvas-word-codec/-/canvas-word-codec-1.1.0.tgz",
-      "integrity": "sha512-PJiMNvw/pUK16NgBhsEXoUfTmG8dcPtwk3o8+RmPMGwZVhy8u1yJjijuj1DpYiXpZ4ylj/UQyJwlfB82gN2Cbg==",
+      "version": "1.3.0",
+      "resolved": "https://registry.npmjs.org/@hivemagnus/canvas-word-codec/-/canvas-word-codec-1.3.0.tgz",
+      "integrity": "sha512-62iV9IfkxwXcLMjMaXuBx5QWSMZhag89c/c8tJI6LYsqkRBnVjl69O+LfGq0i+Ys7mEljIw5VwfwcRJ5NgrWoQ==",
       "dev": true,
       "license": "MIT",
       "dependencies": {
@@ -615,7 +615,7 @@
         "zod": "4.6.7"
       },
       "engines": {
-        "node": "^24.22.1 || ^26.13.0"
+        "node": "^24.22.3 || ^26.13.1"
       }
     },
     "node_modules/@hivemagnus/emberfold": {
@@ -653,9 +653,9 @@
       }
     },
     "node_modules/@hivemagnus/magnus-contracts": {
-      "version": "4.5.4",
-      "resolved": "https://registry.npmjs.org/@hivemagnus/magnus-contracts/-/magnus-contracts-4.5.4.tgz",
-      "integrity": "sha512-o9sNDcuR4VhdN8OBOWVU9O3+FKgjUjfnpW9YnLFj/ERcvi92mZWf84CrKly+zhnijN2Ec1qlgRsPK26Olnz8ZQ==",
+      "version": "4.5.5",
+      "resolved": "https://registry.npmjs.org/@hivemagnus/magnus-contracts/-/magnus-contracts-4.5.5.tgz",
+      "integrity": "sha512-vePXwOFHTVK7U2FthZTxnYz/u8EQPhGpuT2fGL4L23FXwMY+E0K0K8bctRPfPCpjDGtE+nSJvmsHcZaZbHkJQQ==",
       "license": "Apache-2.0",
       "dependencies": {
         "openapi-fetch": "^0.17.0",
@@ -3579,9 +3579,9 @@
       }
     },
     "node_modules/undici": {
-      "version": "8.13.1",
-      "resolved": "https://registry.npmjs.org/undici/-/undici-8.13.1.tgz",
-      "integrity": "sha512-Kt7EaPjh0s93lJH/PmW3d5rhkcpUa6fS3jqZ7+YGxNd9L7Xy/i827xe4C2uhhq+pJebM4tQOl5AgHmW11G5Skg==",
+      "version": "8.14.1",
+      "resolved": "https://registry.npmjs.org/undici/-/undici-8.14.1.tgz",
+      "integrity": "sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==",
       "license": "MIT",
       "engines": {
         "node": ">=22.19.0"

@@ -1,28 +1,28 @@
 {
   "name": "@hivemagnus/magnus-ui",
-  "version": "4.5.4",
+  "version": "4.5.5",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "@hivemagnus/magnus-ui",
-      "version": "4.5.4",
+      "version": "4.5.5",
       "license": "Apache-2.0",
       "dependencies": {
         "@hivemagnus/hive-common": "0.12.2",
         "argon2": "^0.45.2",
         "ioredis": "^6.1.0",
-        "jose": "^6.2.18",
+        "jose": "^6.2.19",
         "ssh2": "^1.17.0",
-        "ws": "^8.23.0"
+        "ws": "^8.23.1"
       },
       "bin": {
         "magnus-ui": "bin/magnus-ui.mjs"
       },
       "devDependencies": {
         "@axe-core/playwright": "4.14.1",
-        "@hivemagnus/magnus-contracts": "4.5.4",
-        "@playwright/test": "^1.65.1",
+        "@hivemagnus/magnus-contracts": "4.5.5",
+        "@playwright/test": "^1.65.2",
         "@tailwindcss/postcss": "^4.3.5",
         "@types/node": "^24.19.4",
         "@types/react": "^19.3.3",
@@ -33,12 +33,12 @@
         "@xterm/xterm": "^6.0.0",
         "clsx": "^2.1.0",
         "dotenv": "^18.0.10",
-        "eslint": "^10.15.0",
+        "eslint": "^10.16.0",
         "ky": "^2.2.0",
         "lucide-react": "^1.82.0",
         "motion": "^14.14.0",
         "nanoid": "^6.0.2",
-        "next": "16.4.6",
+        "next": "16.5.0",
         "postcss": "8.5.34",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
@@ -46,10 +46,10 @@
         "recharts": "^3.11.2",
         "rehype-highlight": "^7.0.2",
         "remark-gfm": "^4.0.1",
-        "tailwind-merge": "^3.7.1",
+        "tailwind-merge": "^3.7.3",
         "tailwindcss": "^4.0.0",
         "typescript": "^6.0.3",
-        "undici": "^8.13.1",
+        "undici": "^8.14.1",
         "vitest": "^5.1.2",
         "yaml": "^2.9.1"
       },
@@ -239,9 +239,9 @@
       "license": "ISC"
     },
     "node_modules/jose": {
-      "version": "6.2.18",
-      "resolved": "https://registry.npmjs.org/jose/-/jose-6.2.18.tgz",
-      "integrity": "sha512-doV4thUwgkrycJH4yLeqwTGIIZphHl+pk7CPReuMIhYhncmgzdko85MaCG4YQFTxqMFr1/oEH32tZuKKovcDEg==",
+      "version": "6.3.0",
+      "resolved": "https://registry.npmjs.org/jose/-/jose-6.3.0.tgz",
+      "integrity": "sha512-LlJZRLi7aBKfJWPFaikQ28HrxWWDU6a0j6zW0L/N+4rpZ5zdTWuf6QlBwGlsJufZuh/rajqt1Hx4JIZ6LaSqFg==",
       "license": "MIT",
       "funding": {
         "url": "https://github.com/sponsors/panva"
@@ -370,9 +370,9 @@
       }
     },
     "node_modules/ws": {
-      "version": "8.23.0",
-      "resolved": "https://registry.npmjs.org/ws/-/ws-8.23.0.tgz",
-      "integrity": "sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==",
+      "version": "8.23.1",
+      "resolved": "https://registry.npmjs.org/ws/-/ws-8.23.1.tgz",
+      "integrity": "sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==",
       "license": "MIT",
       "engines": {
         "node": ">=10.0.0"

@@ -1,0 +1,9 @@
+{
+  "summary": "Update Ardent to 3.10.2 and refresh Magnus dependencies.",
+  "breaking": false,
+  "minUpgradeFrom": "4.0.0",
+  "newRequiredEnv": [],
+  "newOptionalEnv": [],
+  "removedEnv": [],
+  "migrations": []
+}
