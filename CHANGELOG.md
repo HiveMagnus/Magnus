@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+- Update the node agent and dashboard to Undici 8.14.1 for outbound HTTP client security fixes.
+
 ## [4.5.4] - 2026-12-05
 
 - Node agent health checks probe the Hermes CLI only when `MAGNUS_HERMES_EXPECTED=true`.
