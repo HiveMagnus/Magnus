@@ -14,7 +14,7 @@
 # image runs the same artifact and dependency graph that is published to npm.
 # Services/control-api/Dockerfile.dockerignore limits what the context sends.
 
-ARG RUNTIME_IMAGE=ghcr.io/cheftaco/hive-node-runtime:26.13.1-2@sha256:af8ed6db09326ad4126e3df777c35b528c916ba1b1c1c7cdeed79fb3f7de39df
+ARG RUNTIME_IMAGE=ghcr.io/hivemagnus/hive-node-runtime:26.13.1-2@sha256:af8ed6db09326ad4126e3df777c35b528c916ba1b1c1c7cdeed79fb3f7de39df
 ARG NODE_IMAGE=node:24.22.3-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54
 
 # ─── Stage 1: build and pack the workspace packages ──────────────────────────
