@@ -1319,6 +1319,10 @@ export function createArdentRoutes(resolveRoot: () => Promise<ArdentRoot> = arde
     const parsed = actionInput.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: 'Invalid Ardent action' }, 400);
     const input = parsed.data;
+    if (process.env['MAGNUS_AGENT_INSTALLATION_KIND'] === 'ops' &&
+        (input.action === 'profile-create' || input.action === 'service-start' || input.action === 'service-restart')) {
+      return c.json({ error: 'Agent profiles run on Agent servers', code: 'OPS_PROFILE_FORBIDDEN' }, 409);
+    }
     if (input.action === 'task-submit' && !z.object({ prompt: z.string().trim().min(1).max(16000), idempotency_key: z.string().guid(), session_id: z.string().guid().optional() }).strict().safeParse(input.body).success)
       return c.json({ error: 'Task submission requires a bounded prompt and idempotency key' }, 400);
     if (input.action === 'session-open' && !ardentSessionOpenSchema.safeParse(input.body).success)

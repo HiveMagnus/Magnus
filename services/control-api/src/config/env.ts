@@ -171,6 +171,10 @@ export const envSchema = z.object({
   OATHWEAVE_JWKS_URL: z.string().url().optional(),
   OATHWEAVE_USERINFO_URL: z.string().url().optional(),
   MAGNUS_OATHWEAVE_IDENTITIES_JSON: z.string().optional(),
+  MAGNUS_INSTALLATION_KIND: z.literal('ops').optional(),
+  MAGNUS_AGENT_DIRECTORY_URL: z.url({ protocol: /^https$/ }).optional(),
+  MAGNUS_AGENT_DIRECTORY_CLIENT_ID: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/).optional(),
+  MAGNUS_AGENT_DIRECTORY_CLIENT_SECRET: z.string().min(32).optional(),
   /** Deprecated, one release: `legacy` reads the caller-written x-acting-subject header on the Ardent bridge again. */
   MAGNUS_ARDENT_ACTING_SUBJECT_HEADER: z.enum(['off', 'legacy']).optional(),
 
@@ -268,6 +272,19 @@ export const envSchema = z.object({
       'must list legacy=format pairs, where format is generic, slack, discord or mattermost')
     .optional(),
 }).superRefine((env, ctx) => {
+  const directory = [env.MAGNUS_AGENT_DIRECTORY_URL, env.MAGNUS_AGENT_DIRECTORY_CLIENT_ID, env.MAGNUS_AGENT_DIRECTORY_CLIENT_SECRET];
+  if ((env.MAGNUS_INSTALLATION_KIND === 'ops' && !directory.every(Boolean)) ||
+      (env.MAGNUS_INSTALLATION_KIND === undefined && directory.some(Boolean))) {
+    ctx.addIssue({ code: 'custom', path: ['MAGNUS_INSTALLATION_KIND'],
+      message: 'The Ops installation kind and all three MAGNUS_AGENT_DIRECTORY settings are configured together' });
+  }
+  if (env.MAGNUS_AGENT_DIRECTORY_URL) {
+    const url = new URL(env.MAGNUS_AGENT_DIRECTORY_URL);
+    if (url.username || url.password || url.search || url.hash) {
+      ctx.addIssue({ code: 'custom', path: ['MAGNUS_AGENT_DIRECTORY_URL'],
+        message: 'Use the Oathweave API base URL without credentials, query or fragment' });
+    }
+  }
   if (env.FLEET_GATEWAY_URL) {
     const url = new URL(env.FLEET_GATEWAY_URL);
     if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash)

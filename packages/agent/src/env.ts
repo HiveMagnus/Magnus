@@ -101,6 +101,11 @@ export function configurationErrors(options: { installDirectory?: boolean } = {}
 
   errors.push(...fileRoots().errors);
 
+  const installationKind = process.env['MAGNUS_AGENT_INSTALLATION_KIND'];
+  if (installationKind !== undefined && installationKind !== 'ops' && installationKind !== 'agents') {
+    errors.push('MAGNUS_AGENT_INSTALLATION_KIND must be ops or agents');
+  }
+
   const nodeAuthMode = process.env['NODE_AUTH_MODE']?.trim().toLowerCase();
   if (nodeAuthMode && !['compat', 'warn', 'enforce'].includes(nodeAuthMode)) {
     errors.push('NODE_AUTH_MODE must be compat, warn or enforce');

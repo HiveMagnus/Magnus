@@ -10,6 +10,22 @@ import { ARDENT_MANAGEMENT_BODY_LIMIT_BYTES, ardentActionBodyLimit, ardentAction
 
 const dirs: string[] = [];
 const servers: Server[] = [];
+
+it.each(['profile-create', 'service-start', 'service-restart'])('refuses %s on an Ops node before reading profile files', async action => {
+  vi.stubEnv('MAGNUS_AGENT_INSTALLATION_KIND', 'ops');
+  const resolveRoot = vi.fn(async () => { throw new Error('The profile root must not be reached'); });
+  try {
+    const response = await createArdentRoutes(resolveRoot).request('/action', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action, profile: 'example' }),
+    });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: 'OPS_PROFILE_FORBIDDEN' });
+    expect(resolveRoot).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
 const originalPackages = process.env['MAGNUS_AGENT_ARDENT_PACKAGES'];
 afterEach(async () => {
   vi.unstubAllEnvs();

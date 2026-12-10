@@ -134,6 +134,7 @@ without any of them. `magnus-server check` prints which are on.
 | Observability collector | Read-only credential for an external collector | `MAGNUS_COLLECTOR_TOKEN_SHA256` |
 | AI fleet assistant | Ollama, llama.cpp, OpenAI, OpenRouter, Anthropic or Emberpath model profiles. Emberpath is opt-in: with all three of its settings the default hosted routes try it before OpenRouter; without them OpenRouter stays the hosted default. Give the Emberpath client key `actorId` metadata so Emberpath attributes the traffic | `OLLAMA_URL`, `LLAMACPP_URL`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `MAGNUS_EMBERPATH_URL` (OpenAI-compatible base including `/v1`) with `MAGNUS_EMBERPATH_API_KEY` and `MAGNUS_EMBERPATH_MODEL`; `MAGNUS_AI_SCHEDULER_ENABLED` runs scheduled operations from the server |
 | Agent discovery | Agents self-register | `ENABLE_AGENT_DISCOVERY=true`, `AGENT_DISCOVERY_SECRET` |
+| Hive 4 Ops | Mirrors linked Agent servers from Oathweave. The control host refuses Ardent profile creation and starts. Grant the directory client `iam:installations:read` for the `oathweave` audience. Trust a private Oathweave CA with `NODE_EXTRA_CA_CERTS`. | `MAGNUS_INSTALLATION_KIND=ops` with `MAGNUS_AGENT_DIRECTORY_URL`, `MAGNUS_AGENT_DIRECTORY_CLIENT_ID` and `MAGNUS_AGENT_DIRECTORY_CLIENT_SECRET` |
 | Resource leases | Durable node and shared-resource lease coordination | `MAGNUS_RESOURCE_LEASES_ENABLED=true` |
 
 For an isolated restore, set `HIVE_REHEARSAL=true` and

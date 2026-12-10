@@ -20,6 +20,7 @@ import { getDb } from '../db/index.js';
 import { HttpError } from '../middleware/error-handler.js';
 import type { UserRole } from '../types/index.js';
 import { normalizeIpAddress } from '../utils/ip.js';
+import { SENTINEL_NODE_IDS } from '../utils/sentinel-nodes.js';
 import { controlHostAgentTlsServername } from '../utils/local-tls.js';
 import { currentCaller, type Caller } from './caller-context.js';
 
@@ -82,6 +83,15 @@ export function isControlHostRecord(node: NodeRecord, local: LocalHostIdentity =
   if ([node.id, node.name, node.hostname].some((value) => local.configured.has(lower(value)))) return true;
   if (isLocalNodeAddress(node.ipAddress, local) || local.names.has(lower(node.hostname))) return true;
   return process.env['CONTROL_HOST_NODE_ENABLED'] !== 'false' && local.nodeName !== '' && lower(node.name) === local.nodeName;
+}
+
+/** Refuse Ardent placement on the Ops control host while preserving standalone behavior. */
+export async function assertArdentProfileHost(nodeId: string): Promise<void> {
+  if (process.env['MAGNUS_INSTALLATION_KIND'] !== 'ops') return;
+  const node = await getDb().node.findFirst({ where: { id: nodeId, status: { not: 'DECOMMISSIONED' } },
+    select: { id: true, name: true, hostname: true, ipAddress: true, metadata: true } });
+  if (!node || SENTINEL_NODE_IDS.includes(node.id)) throw new HttpError(404, 'NOT_FOUND', 'Managed node not found');
+  if (isControlHostRecord(node)) throw new HttpError(409, 'OPS_PROFILE_FORBIDDEN', 'Agent profiles run on Agent servers');
 }
 
 const FRESH_MS = 30_000;

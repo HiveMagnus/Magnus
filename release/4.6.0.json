@@ -1,0 +1,17 @@
+{
+  "summary": "Draft for the 4.6.0 release. Add the Oathweave Agent server directory and placement safeguards for Hive 4.",
+  "breaking": false,
+  "minUpgradeFrom": "4.0.0",
+  "newRequiredEnv": [],
+  "newOptionalEnv": [
+    { "name": "MAGNUS_INSTALLATION_KIND", "component": "server", "description": "Set to ops on a Hive 4 Ops server." },
+    { "name": "MAGNUS_AGENT_DIRECTORY_URL", "component": "server", "description": "Oathweave HTTPS API base URL for the Agent server directory." },
+    { "name": "MAGNUS_AGENT_DIRECTORY_CLIENT_ID", "component": "server", "description": "Oathweave directory machine client ID." },
+    { "name": "MAGNUS_AGENT_DIRECTORY_CLIENT_SECRET", "component": "server", "secret": true, "description": "Secret for the directory machine client." },
+    { "name": "MAGNUS_AGENT_INSTALLATION_KIND", "component": "agent", "description": "Hive 4 host kind that controls Ardent profile placement." }
+  ],
+  "removedEnv": [],
+  "migrations": [
+    "20261210210000_agent_servers"
+  ]
+}
