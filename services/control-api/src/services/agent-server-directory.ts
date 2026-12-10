@@ -5,6 +5,12 @@ import { getValidatedEnv } from '../utils/env.js';
 import { HttpError } from '../middleware/error-handler.js';
 
 export const AGENT_SERVER_SNAPSHOT_MAX_AGE_MS = 3 * 60_000;
+type LinkedProduct = 'hivemem' | 'emberpath' | 'hiveskills';
+
+function productRoute(server: { id: string; origin: string; ca: string | null }, product: LinkedProduct) {
+  if (!isLinkOrigin(server.origin) || !server.ca || !isLinkCa(server.ca)) return null;
+  return { id: server.id, origin: server.origin, ca: server.ca, audience: formatLinkAudience(product, server.id) };
+}
 
 export function opsAgentDirectoryUrl(env: NodeJS.ProcessEnv = process.env): string | null {
   const url = env['MAGNUS_AGENT_DIRECTORY_URL'];
@@ -12,7 +18,7 @@ export function opsAgentDirectoryUrl(env: NodeJS.ProcessEnv = process.env): stri
 }
 
 /** On Ops, every managed product operation derives its destination from the node's live link. */
-export async function linkedAgentProduct(nodeId: string, product: 'hivemem' | 'emberpath' | 'hiveskills') {
+export async function linkedAgentProduct(nodeId: string, product: LinkedProduct) {
   if (process.env['MAGNUS_INSTALLATION_KIND'] !== 'ops') return null;
   const directory = opsAgentDirectoryUrl();
   const node = await getDb().node.findFirst({
@@ -22,13 +28,24 @@ export async function linkedAgentProduct(nodeId: string, product: 'hivemem' | 'e
   if (!node) throw new HttpError(404, 'NOT_FOUND', 'Managed node not found');
   if (!node.agentServer) throw new HttpError(409, 'AGENT_SERVER_BINDING_REQUIRED', 'Assign this node to an Agent server first');
   const server = node.agentServer;
+  const route = productRoute(server, product);
   if (!directory || server.directory !== directory || server.status !== 'active' || !server.confirmedAt ||
-      Date.now() - server.confirmedAt.getTime() > AGENT_SERVER_SNAPSHOT_MAX_AGE_MS ||
-      !isLinkOrigin(server.origin) || !isLinkCa(server.ca))
+      Date.now() - server.confirmedAt.getTime() > AGENT_SERVER_SNAPSHOT_MAX_AGE_MS || !route)
     throw new HttpError(409, 'AGENT_SERVER_UNAVAILABLE', 'The Agent server needs a current active link to Ops');
   if (!server.products.includes(product))
     throw new HttpError(409, 'AGENT_PRODUCT_UNAVAILABLE', `This Agent server has not advertised ${product}`);
-  return { id: server.id, origin: server.origin, ca: server.ca, audience: formatLinkAudience(product, server.id) };
+  return route;
+}
+
+export async function activeLinkedProducts(product: LinkedProduct, ids: string[]) {
+  const directory = opsAgentDirectoryUrl();
+  if (!directory || !ids.length) return [];
+  const servers = await getDb().agentServer.findMany({
+    where: { id: { in: ids }, directory, status: 'active', products: { has: product },
+      confirmedAt: { gte: new Date(Date.now() - AGENT_SERVER_SNAPSHOT_MAX_AGE_MS) } },
+    select: { id: true, origin: true, ca: true },
+  });
+  return servers.flatMap(server => productRoute(server, product) ?? []);
 }
 /** Read and validate every page before writing. An unavailable directory leaves the mirror intact. */
 export async function refreshAgentServerDirectory(source: string, directory: InstallationDirectory): Promise<void> {

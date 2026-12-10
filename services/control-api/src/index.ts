@@ -31,6 +31,8 @@ const { ensureControlHostNodes, startControlHostRefresh } = await import('./serv
 const { startAgentServerDirectory } = await import('./services/agent-server-directory.js');
 let stopControlHostRefresh: () => void = () => undefined;
 let stopAgentServerDirectory: () => void = () => undefined;
+const { startLinkedHiveSkillsPull } = await import('./services/hiveskills-pull.js');
+let stopLinkedHiveSkillsPull = async () => {};
 const { startApplicationProbes, stopApplicationProbes } = await import('./services/application-probes.js');
 const { startNodeIssueMonitor } = await import('./services/node-issue-monitor.js');
 const { stopNodeIssueMonitor } = await import('./services/node-issue-monitor.js');
@@ -109,6 +111,7 @@ function startBackgroundServices(listenPort: number): void {
   void ensureControlHostNodes();
   stopControlHostRefresh = startControlHostRefresh();
   stopAgentServerDirectory = startAgentServerDirectory();
+  stopLinkedHiveSkillsPull = startLinkedHiveSkillsPull();
   if (startAiScheduler()) console.log('[ai-schedule] server-side scheduler started (MAGNUS_AI_SCHEDULER_ENABLED=true)');
   startWebhookWorker();
   startCodexFleetMonitor();
@@ -220,11 +223,12 @@ async function shutdown(signal: string) {
       stopCodexFleetMonitor();
       stopDependencyDiscovery();
       const renewalStopped = stopArdentHiveMemRenewal();
+      const skillsPullStopped = stopLinkedHiveSkillsPull();
       stopUpdateCheck();
       stopExtensionSourceMonitor();
       const httpClosed = new Promise<void>((resolvePromise) => server.close(() => resolvePromise()));
       (server as typeof server & { closeAllConnections?: () => void }).closeAllConnections?.();
-      await Promise.all([httpClosed, renewalStopped]);
+      await Promise.all([httpClosed, renewalStopped, skillsPullStopped]);
       await closeCommandQueue();
       await closeWebhookQueue();
       await eventBus.close();

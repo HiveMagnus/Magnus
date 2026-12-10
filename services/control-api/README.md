@@ -196,6 +196,14 @@ already have completed managed resource enrollment. Repeated requests inspect th
 original signed receipt; they never dispatch an admitted job again. Unknown outcomes
 retain their node ownership for explicit reconciliation.
 
+On a Hive 4 Ops server, Magnus polls the active linked HiveSkills registries named in
+`MAGNUS_HIVESKILLS_DEPLOYMENTS_JSON`. The registry ID is the Agent server ID. Each target's
+node must be enrolled to that Agent server. Magnus obtains a token for `hiveskills@<server-id>`
+with `hiveskills:deployments:execute` using the Ops directory client, and verifies the registry
+against the CA advertised in its link. Configure the corresponding registry with
+`HIVE_SKILLS_EXECUTOR_MODE=pull`. The pull worker sends target readiness and job results to
+the registry. Its admission and receipt records use the same job IDs as the execution bridge.
+
 Each node explicitly configures `MAGNUS_AGENT_HIVESKILLS_TARGETS_JSON`: registry ID,
 registry target, owner, home, Hermes profile directory, protected environment-file
 path, root-owned pinned sync script, Node executable and optional `caFile` trust bundle. The trust bundle is passed at Node startup; target bearer credentials remain in the protected environment file. The owner-scoped native
