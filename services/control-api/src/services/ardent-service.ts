@@ -10,6 +10,7 @@ import { HttpError } from '../middleware/error-handler.js';
 import { ardentCommandOwners, commandReconciliationKey } from './ardent-command-owner.js';
 import { serverCanSignDecisions } from './server-authorization.js';
 import { ardentHiveMemCredentialStatuses } from './ardent-hivemem-renewal.js';
+import { assertArdentProfileHost } from './control-host-reach.js';
 
 type NodeTarget = { id: string; name: string; hostname: string; ipAddress: string; port: number };
 
@@ -213,6 +214,7 @@ export function resetArdentStudioCapabilities(): void {
 
 export async function performArdentAction(nodeId: string, profile: string, action: string, target?: string, body?: unknown,
   extras?: { execution?: unknown; trace?: { request_id?: string; traceparent?: string } }): Promise<unknown> {
+  if (action === 'profile-create' || action === 'service-start' || action === 'service-restart') await assertArdentProfileHost(nodeId);
   if (['context-stage', 'context-adopt', 'context-rollback'].includes(action)) {
     if (target !== undefined) throw new Error('Context adoption does not accept an arbitrary target');
     const input = ArdentContextAdoptionInputSchema.parse(body);

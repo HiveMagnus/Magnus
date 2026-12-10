@@ -15,6 +15,7 @@ import { agentPersonaSha256, ARDENT_INSTANCE_REF_ENV, ARDENT_MODEL_API_KEY_ENV, 
 import { getDb } from '../db/index.js';
 import { HttpError } from '../middleware/error-handler.js';
 import { logAuditEvent } from './audit-service.js';
+import { assertArdentProfileHost } from './control-host-reach.js';
 import { ardentCommandOwners, ardentOwnerBlock, describeOwner } from './ardent-command-owner.js';
 import { getArdentInstallation, getArdentProfileResource, getArdentSkillReceipts, performArdentAction, requireArdentStudioAgent } from './ardent-service.js';
 import { fetchArdentSkillRelease, type ArdentSkillRelease } from './ardent-hiveskills.js';
@@ -218,6 +219,7 @@ async function startDeploy(raw: unknown, actor: ArdentOperationActor, definition
   const parsed = ardentAgentDeployRequestSchema.safeParse(raw);
   if (!parsed.success) throw new HttpError(400, 'VALIDATION_ERROR', parsed.error.issues.map(issue => `${issue.path.join('.')}: ${issue.message}`).join('; ').slice(0, 500));
   const { emberpath_client_key: key, ...input } = parsed.data;
+  await assertArdentProfileHost(input.nodeId);
   await deps.discover().catch(() => undefined);
   const hivemem = deps.hivemem();
   const alias = 'emberpath_alias' in input.model ? input.model.emberpath_alias : undefined;

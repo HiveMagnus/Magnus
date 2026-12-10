@@ -84,11 +84,13 @@ model Node {
   metadata        String     @default("{}")
   token           String     @unique
   roleId          String?
+  agentServerId   String?
   lastHeartbeatAt DateTime?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
   role                Role?                @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  agentServer         AgentServer?         @relation(fields: [agentServerId], references: [id], onDelete: Restrict)
   agent               Agent?
   healthSnapshots     HealthSnapshot[]
   gpuSnapshots        GpuSnapshot[]
@@ -121,7 +123,24 @@ model Node {
   @@index([ipAddress])
   @@index([lastHeartbeatAt])
   @@index([roleId])
+  @@index([agentServerId])
   @@map("nodes")
+}
+
+// Oathweave owns these links. Keep absent rows so an existing node binding cannot be reused.
+model AgentServer {
+  id             String    @id
+  directory      String
+  status         String
+  origin         String
+  products       String[]
+  ca             String?
+  linkProtocol   Int?
+  confirmedAt    DateTime?
+  nodes          Node[]
+
+  @@index([directory])
+  @@map("agent_servers")
 }
 
 // Node-local Ardent remains the authority for tasks, sessions and artifacts.

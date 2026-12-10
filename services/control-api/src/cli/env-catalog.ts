@@ -89,6 +89,10 @@ export const ENV_CATALOG: readonly EnvVariable[] = [
 
   // ── Oathweave browser console tokens ──
   { name: 'OATHWEAVE_ISSUER', group: 'iam', description: 'Exact `iss` claim of Oathweave resource tokens (audience `magnus`).' },
+  { name: 'MAGNUS_INSTALLATION_KIND', group: 'iam', description: 'Set to ops on a Hive 4 Ops server. Enables the Agent server directory and refuses Ardent profile creation and starts on the control host.' },
+  { name: 'MAGNUS_AGENT_DIRECTORY_URL', group: 'iam', requiredWhen: 'MAGNUS_INSTALLATION_KIND=ops', description: 'Trusted Oathweave HTTPS API base URL containing the installations route and oauth/token.' },
+  { name: 'MAGNUS_AGENT_DIRECTORY_CLIENT_ID', group: 'iam', requiredWhen: 'MAGNUS_INSTALLATION_KIND=ops', description: 'Oathweave client ID scoped to iam:installations:read for audience oathweave.' },
+  { name: 'MAGNUS_AGENT_DIRECTORY_CLIENT_SECRET', group: 'iam', requiredWhen: 'MAGNUS_INSTALLATION_KIND=ops', secret: true, description: 'Secret for the Ops directory machine client.' },
   { name: 'OATHWEAVE_JWKS_URL', group: 'iam', requiredWhen: 'OATHWEAVE_ISSUER set', description: 'HTTPS JWKS URL that verifies Oathweave token signatures.' },
   { name: 'OATHWEAVE_USERINFO_URL', group: 'iam', requiredWhen: 'OATHWEAVE_ISSUER set', description: 'HTTPS userinfo URL used for online session revocation (logout takes effect within 15 seconds, including on open streams).' },
   { name: 'MAGNUS_OATHWEAVE_IDENTITIES_JSON', group: 'iam', requiredWhen: 'OATHWEAVE_ISSUER set', description: 'JSON array of {issuer,subject,localUserId,role}. Exact issuer and subject match, never by email; a missing or duplicate link is refused. `role` caps what the token permissions magnus:admin, magnus:operate and magnus:view can grant. Service roles link a machine client (subject = client ID) and never a person: ARDENT_SERVICE (Ardent bridge, magnus:ardent) and HIVESKILLS_SERVICE (HiveSkills executor routes of the registry localUserId names, magnus:hiveskills).' },
