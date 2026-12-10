@@ -3,6 +3,11 @@ import { createServiceTokenProvider } from '@hivemagnus/hive-common/oathweave';
 import { getDb } from '../db/index.js';
 import { getValidatedEnv } from '../utils/env.js';
 
+export function opsAgentDirectoryUrl(env: NodeJS.ProcessEnv = process.env): string | null {
+  const url = env['MAGNUS_AGENT_DIRECTORY_URL'];
+  return env['MAGNUS_INSTALLATION_KIND'] === 'ops' && url ? new URL(url).href.replace(/\/+$/, '') : null;
+}
+
 /** Read and validate every page before writing. An unavailable directory leaves the mirror intact. */
 export async function refreshAgentServerDirectory(source: string, directory: InstallationDirectory): Promise<void> {
   const requestedAt = new Date();
@@ -32,7 +37,7 @@ export async function refreshAgentServerDirectory(source: string, directory: Ins
 export function startAgentServerDirectory(): () => void {
   const env = getValidatedEnv();
   if (env.MAGNUS_INSTALLATION_KIND !== 'ops') return () => undefined;
-  const baseUrl = new URL(env.MAGNUS_AGENT_DIRECTORY_URL!).href.replace(/\/+$/, '');
+  const baseUrl = opsAgentDirectoryUrl()!;
   const tokens = createServiceTokenProvider({
     tokenUrl: baseUrl + '/oauth/token',
     clientId: env.MAGNUS_AGENT_DIRECTORY_CLIENT_ID!,

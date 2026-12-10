@@ -1,6 +1,9 @@
 /** Database access for per-node credentials. Kept narrow so the rules in node-credential-service.ts can be tested without PostgreSQL. */
 import { getDb, type Prisma } from '../db/index.js';
+import { HttpError } from '../middleware/error-handler.js';
 import { SENTINEL_NODE_IDS } from '../utils/sentinel-nodes.js';
+import { opsAgentDirectoryUrl } from './agent-server-directory.js';
+import { isMarkedControlHost } from './control-host-reach.js';
 
 export type NodeCredentialStatus = 'ACTIVE' | 'RETIRING' | 'REVOKED';
 export type NodeCredentialOrigin = 'ENROLLMENT_TOKEN' | 'LEGACY_UPGRADE' | 'ROTATION';
@@ -30,6 +33,20 @@ const row = (value: unknown): CredentialRow => value as CredentialRow;
 
 async function lockNode(tx: Prisma.TransactionClient, nodeId: string): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`node-credential:${nodeId}`}, 0))`;
+}
+
+async function lockActiveAgentServer(tx: Prisma.TransactionClient, serverId: string, now: Date): Promise<void> {
+  const directory = opsAgentDirectoryUrl();
+  const freshness = new Date(now.getTime() - 3 * 60_000); // the directory is refreshed once a minute
+  // This row lock serializes enrollment with changes from the directory mirror.
+  const active = directory && await tx.$queryRaw<Array<{ id: string }>>`
+    SELECT "id" FROM "agent_servers"
+    WHERE "id" = ${serverId} AND "directory" = ${directory} AND "status" = 'active'
+      AND "confirmedAt" >= ${freshness}
+    FOR SHARE`;
+  if (!active || active.length !== 1) {
+    throw new HttpError(409, 'AGENT_SERVER_UNAVAILABLE', 'The Agent server needs a current active link to Ops');
+  }
 }
 
 function uniqueViolation(error: unknown): boolean {
@@ -111,17 +128,29 @@ export const nodeCredentialStore = {
     }
   },
 
-  async createEnrollmentToken(input: { nodeId: string; tokenSha256: string; expiresAt: Date; createdBy: string }): Promise<void> {
-    await getDb().$transaction(async tx => {
+  async createEnrollmentToken(input: { nodeId: string; tokenSha256: string; expiresAt: Date; createdBy: string; agentServerId?: string }): Promise<string | null> {
+    return getDb().$transaction(async tx => {
+      await lockNode(tx, input.nodeId);
+      const node = await tx.node.findUnique({ where: { id: input.nodeId }, select: { agentServerId: true, metadata: true } });
+      if (!node) throw new HttpError(404, 'NOT_FOUND', 'Node not found');
+      const agentServerId = input.agentServerId ?? node.agentServerId;
+      if (agentServerId) {
+        if (isMarkedControlHost(node.metadata))
+          throw new HttpError(409, 'OPS_PROFILE_FORBIDDEN', 'The Ops control node cannot be assigned to an Agent server');
+        if (node.agentServerId && node.agentServerId !== agentServerId)
+          throw new HttpError(409, 'AGENT_SERVER_BINDING_CONFLICT', 'This node is already assigned to another Agent server');
+        await lockActiveAgentServer(tx, agentServerId, new Date());
+      }
       // One open token per node: issuing another withdraws the earlier ones.
       await tx.nodeEnrollmentToken.deleteMany({ where: { nodeId: input.nodeId, usedAt: null } });
-      await tx.nodeEnrollmentToken.create({ data: input });
+      await tx.nodeEnrollmentToken.create({ data: { ...input, agentServerId } });
+      return agentServerId;
     });
   },
 
   /** Spend a one-time token and make its key the node's only valid one. */
   async bindWithToken(input: { tokenSha256: string; keyId: string; publicKey: string; boundFqdn: string; now: Date }):
-    Promise<{ outcome: TokenBindOutcome; nodeId?: string; tokenId?: string }> {
+    Promise<{ outcome: TokenBindOutcome; nodeId?: string; tokenId?: string; agentServerId?: string }> {
     try {
       return await getDb().$transaction(async tx => {
         const token = await tx.nodeEnrollmentToken.findUnique({ where: { tokenSha256: input.tokenSha256 } });
@@ -135,13 +164,25 @@ export const nodeCredentialStore = {
           return { outcome: same ? 'same' as const : 'used' as const, nodeId: current.nodeId, tokenId: current.id };
         }
         if (current.expiresAt.getTime() <= input.now.getTime()) return { outcome: 'expired' as const, nodeId: current.nodeId, tokenId: current.id };
+        const node = await tx.node.findUnique({ where: { id: current.nodeId }, select: { agentServerId: true, metadata: true } });
+        if (!node) return { outcome: 'invalid' as const };
+        if (node.agentServerId && node.agentServerId !== current.agentServerId)
+          throw new HttpError(409, 'AGENT_SERVER_BINDING_CONFLICT', 'This token would change the node’s Agent server');
+        if (current.agentServerId) {
+          if (isMarkedControlHost(node.metadata))
+            throw new HttpError(409, 'OPS_PROFILE_FORBIDDEN', 'The Ops control node cannot be assigned to an Agent server');
+          await lockActiveAgentServer(tx, current.agentServerId, input.now);
+        }
         const spent = await tx.nodeEnrollmentToken.updateMany({ where: { id: current.id, usedAt: null }, data: { usedAt: input.now, usedKeyId: input.keyId } });
         if (spent.count !== 1) return { outcome: 'used' as const, nodeId: current.nodeId, tokenId: current.id };
         await tx.nodeCredential.updateMany({ where: { nodeId: current.nodeId, status: { in: ['ACTIVE', 'RETIRING'] } },
           data: { status: 'REVOKED', revokedAt: input.now, revokedBy: `enrollment-token:${current.id}` } });
         await tx.nodeCredential.create({ data: { nodeId: current.nodeId, keyId: input.keyId, publicKey: input.publicKey,
           boundFqdn: input.boundFqdn, origin: 'ENROLLMENT_TOKEN', status: 'ACTIVE' } });
-        return { outcome: 'bound' as const, nodeId: current.nodeId, tokenId: current.id };
+        if (current.agentServerId && !node.agentServerId)
+          await tx.node.update({ where: { id: current.nodeId }, data: { agentServerId: current.agentServerId } });
+        return { outcome: 'bound' as const, nodeId: current.nodeId, tokenId: current.id,
+          ...(current.agentServerId ? { agentServerId: current.agentServerId } : {}) };
       });
     } catch (error) {
       if (uniqueViolation(error)) return { outcome: 'key-in-use' };

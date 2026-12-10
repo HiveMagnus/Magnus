@@ -8,6 +8,8 @@ All notable changes to this project are documented in this file. The format is b
 
 - Mirror linked Agent servers from Oathweave on a Hive 4 Ops server. On Ops, the control API and
   host agent refuse to create, start or restart Ardent profiles on the control host.
+- An Ops-issued node enrollment token can name an active Agent server. Enrollment binds the
+  node and its key together, and subsequent enrollment preserves that assignment.
 
 - Rebuilds the suite container images with Node.js 26.15.0.
 

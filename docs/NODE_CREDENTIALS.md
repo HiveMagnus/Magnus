@@ -298,6 +298,12 @@ A running agent picks the new identity up within a few seconds. The server store
 of a token, a token works once, and issuing a new one withdraws the previous one. Enrolling with a
 token replaces whatever key the node had.
 
+On a Hive 4 Ops server, the administrator can include `{"agentServerId":"example-agents"}` when
+issuing the token for an existing node. The Agent server must have a current active link in the
+Ops directory when the token is issued and again when it is redeemed. Redemption records the node
+key and its Agent server assignment in one transaction. Later enrollment tokens for that node
+preserve the assignment.
+
 Under an explicit `compat` or `warn`, unknown agents that present the shared secret are still added
 to the inventory on their first heartbeat unless `NODE_AUTO_REGISTER=false`. In enforce mode the
 default is off (and the shared secret is refused anyway): register the node first.

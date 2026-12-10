@@ -251,16 +251,19 @@ export async function legacyUpgrade(input: { fqdn: string; publicKey: string; pr
   return binding(node, keyId);
 }
 
-export async function issueEnrollmentToken(nodeId: string, actorId: string, ttlSeconds = ENROLLMENT_TOKEN_DEFAULT_TTL_SECONDS):
+export async function issueEnrollmentToken(nodeId: string, actorId: string, ttlSeconds = ENROLLMENT_TOKEN_DEFAULT_TTL_SECONDS, agentServerId?: string):
   Promise<{ token: string; expiresAt: string }> {
   const node = await nodeCredentialStore.nodeById(nodeId);
   if (!node) throw new HttpError(404, 'NOT_FOUND', 'Node not found');
   const ttl = Math.min(Math.max(Math.trunc(ttlSeconds), 60), ENROLLMENT_TOKEN_MAX_TTL_SECONDS);
   const token = `mne_${randomBytes(32).toString('base64url')}`;
   const expiresAt = new Date(Date.now() + ttl * 1000);
-  await nodeCredentialStore.createEnrollmentToken({ nodeId, tokenSha256: createHash('sha256').update(token).digest('hex'), expiresAt, createdBy: actorId });
+  const assigned = await nodeCredentialStore.createEnrollmentToken({
+    nodeId, tokenSha256: createHash('sha256').update(token).digest('hex'), expiresAt, createdBy: actorId,
+    ...(agentServerId ? { agentServerId } : {}),
+  });
   await logAuditEvent({ action: 'node.enrollment_token.issue', actorId, targetType: 'node', targetId: nodeId,
-    details: { expiresAt: expiresAt.toISOString() } });
+    details: { expiresAt: expiresAt.toISOString(), ...(assigned ? { agentServerId: assigned } : {}) } });
   return { token, expiresAt: expiresAt.toISOString() };
 }
 
@@ -290,6 +293,7 @@ export async function enrollWithToken(input: { token: string; fqdn: string; publ
   if (result.outcome === 'bound') {
     await logAuditEvent({ action: 'node.credential.bind', actorType: 'agent', actorId: `node:${node.id}`, targetType: 'node', targetId: node.id,
       details: { origin: 'ENROLLMENT_TOKEN', keyFingerprint: keyFingerprint(keyId), keyId, fqdn, enrollmentTokenId: result.tokenId,
+        ...(result.agentServerId ? { agentServerId: result.agentServerId } : {}),
         peerAddress: normalizeIpAddress(input.peerAddress) } });
     await notify(node, 'info', `bound:${keyId.slice(0, 16)}`, `${node.name} enrolled with a node key`,
       `${node.name} was enrolled with a one-time token and now uses the key ${keyFingerprint(keyId)}.`,
