@@ -1,13 +1,35 @@
-import { createInstallationDirectory, type InstallationDirectory } from '@hivemagnus/hive-common/link';
+import { createInstallationDirectory, formatLinkAudience, isLinkCa, isLinkOrigin, type InstallationDirectory } from '@hivemagnus/hive-common/link';
 import { createServiceTokenProvider } from '@hivemagnus/hive-common/oathweave';
 import { getDb } from '../db/index.js';
 import { getValidatedEnv } from '../utils/env.js';
+import { HttpError } from '../middleware/error-handler.js';
+
+export const AGENT_SERVER_SNAPSHOT_MAX_AGE_MS = 3 * 60_000;
 
 export function opsAgentDirectoryUrl(env: NodeJS.ProcessEnv = process.env): string | null {
   const url = env['MAGNUS_AGENT_DIRECTORY_URL'];
   return env['MAGNUS_INSTALLATION_KIND'] === 'ops' && url ? new URL(url).href.replace(/\/+$/, '') : null;
 }
 
+/** On Ops, every managed product operation derives its destination from the node's live link. */
+export async function linkedAgentProduct(nodeId: string, product: 'hivemem' | 'emberpath' | 'hiveskills') {
+  if (process.env['MAGNUS_INSTALLATION_KIND'] !== 'ops') return null;
+  const directory = opsAgentDirectoryUrl();
+  const node = await getDb().node.findFirst({
+    where: { id: nodeId, status: { not: 'DECOMMISSIONED' } },
+    select: { agentServer: { select: { id: true, directory: true, origin: true, ca: true, status: true, confirmedAt: true, products: true } } },
+  });
+  if (!node) throw new HttpError(404, 'NOT_FOUND', 'Managed node not found');
+  if (!node.agentServer) throw new HttpError(409, 'AGENT_SERVER_BINDING_REQUIRED', 'Assign this node to an Agent server first');
+  const server = node.agentServer;
+  if (!directory || server.directory !== directory || server.status !== 'active' || !server.confirmedAt ||
+      Date.now() - server.confirmedAt.getTime() > AGENT_SERVER_SNAPSHOT_MAX_AGE_MS ||
+      !isLinkOrigin(server.origin) || !isLinkCa(server.ca))
+    throw new HttpError(409, 'AGENT_SERVER_UNAVAILABLE', 'The Agent server needs a current active link to Ops');
+  if (!server.products.includes(product))
+    throw new HttpError(409, 'AGENT_PRODUCT_UNAVAILABLE', `This Agent server has not advertised ${product}`);
+  return { id: server.id, origin: server.origin, ca: server.ca, audience: formatLinkAudience(product, server.id) };
+}
 /** Read and validate every page before writing. An unavailable directory leaves the mirror intact. */
 export async function refreshAgentServerDirectory(source: string, directory: InstallationDirectory): Promise<void> {
   const requestedAt = new Date();

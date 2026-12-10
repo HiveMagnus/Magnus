@@ -13,6 +13,8 @@
 import { createHash } from 'node:crypto';
 import { HttpError } from '../middleware/error-handler.js';
 import { createServiceTokenProvider, isServiceTokenError, type ServiceTokenProvider } from '@hivemagnus/hive-common/oathweave';
+import { createCaFetch } from '@hivemagnus/hive-common/registry';
+import { linkedAgentProduct } from './agent-server-directory.js';
 
 /** HiveMem permissions an Ardent profile uses: private memories and conversation sessions. */
 export const ARDENT_HIVEMEM_SCOPES = ['memories:read', 'memories:write', 'sessions:read', 'sessions:write'] as const;
@@ -27,13 +29,16 @@ const MAX_HOURS = 720;
 /** How Magnus authenticates to HiveMem. */
 export type ArdentHiveMemAuth =
   | { kind: 'token'; token: string }
-  | { kind: 'oathweave'; tokenUrl: string; clientId: string; clientSecret: string; scope: string };
+  | { kind: 'oathweave'; tokenUrl: string; clientId: string; clientSecret: string; scope: string; audience?: string };
 
 export interface ArdentHiveMemSettings {
   /** Base URL Magnus calls (before `v1/`). */
   apiUrl: string;
   /** Base URL written into the profile config; the agent's view of the same server. */
   agentUrl: string;
+  /** Per-installation trust for the HiveMem request. Ops tokens still use the Ops trust store. */
+  ca?: string;
+  agentServerId?: string;
   auth: ArdentHiveMemAuth;
   workspaceId: string;
   hours: number;
@@ -87,12 +92,22 @@ export function ardentHiveMemSettings(env: NodeJS.ProcessEnv = process.env): Ard
 }
 
 /** Settings for a step that needs them; a missing setup is a clear 503 rather than a silent skip. */
-export function requireArdentHiveMemSettings(): ArdentHiveMemSettings {
+export function requireArdentHiveMemSettings(env = process.env): ArdentHiveMemSettings {
   let settings: ArdentHiveMemSettings | null;
-  try { settings = ardentHiveMemSettings(); }
+  try { settings = ardentHiveMemSettings(env); }
   catch (error: unknown) { throw new HttpError(503, 'HIVEMEM_ENROLLMENT_UNAVAILABLE', error instanceof Error ? error.message : 'HiveMem enrollment is misconfigured'); }
   if (!settings) throw new HttpError(503, 'HIVEMEM_ENROLLMENT_UNAVAILABLE', 'HiveMem enrollment is not configured: set MAGNUS_ARDENT_HIVEMEM_URL with an Oathweave client (MAGNUS_ARDENT_HIVEMEM_CLIENT_ID, _CLIENT_SECRET, _TOKEN_URL) or MAGNUS_ARDENT_HIVEMEM_ENROLLMENT_TOKEN and MAGNUS_ARDENT_HIVEMEM_WORKSPACE_ID');
   return settings;
+}
+
+export async function requireNodeArdentHiveMemSettings(nodeId: string): Promise<ArdentHiveMemSettings> {
+  const target = await linkedAgentProduct(nodeId, 'hivemem');
+  if (!target) return requireArdentHiveMemSettings();
+  const url = new URL('/memory/', target.origin).href;
+  const settings = requireArdentHiveMemSettings({ ...process.env, MAGNUS_ARDENT_HIVEMEM_URL: url, MAGNUS_ARDENT_HIVEMEM_AGENT_URL: url });
+  if (settings.auth.kind !== 'oathweave')
+    throw new HttpError(503, 'HIVEMEM_ENROLLMENT_UNAVAILABLE', 'Linked HiveMem requires an Oathweave enrollment client');
+  return { ...settings, agentServerId: target.id, ca: target.ca, auth: { ...settings.auth, audience: target.audience } };
 }
 
 /** A stable HiveMem agent ID for a node profile: readable, unique, and within HiveMem's 2-32 `[a-z0-9_-]`. */
@@ -177,11 +192,11 @@ async function refusal(response: Response): Promise<string> {
  */
 let clientTokenCache: { key: string; fetcher: typeof fetch; provider: ServiceTokenProvider } | undefined;
 function clientToken(auth: Extract<ArdentHiveMemAuth, { kind: 'oathweave' }>, fetcher: typeof fetch): ServiceTokenProvider {
-  const key = createHash('sha256').update(JSON.stringify([auth.tokenUrl, auth.clientId, auth.clientSecret, auth.scope])).digest('hex');
+  const key = createHash('sha256').update(JSON.stringify([auth.tokenUrl, auth.clientId, auth.clientSecret, auth.scope, auth.audience])).digest('hex');
   if (clientTokenCache?.key !== key || clientTokenCache.fetcher !== fetcher) {
     // The token URL is HTTPS-only (ardentHiveMemSettings refuses anything else).
     const provider = createServiceTokenProvider({ tokenUrl: auth.tokenUrl, clientId: auth.clientId, clientSecret: auth.clientSecret, scope: auth.scope,
-      fetch: (input, init) => fetcher(input, init) });
+      audience: auth.audience, fetch: (input, init) => fetcher(input, init) });
     clientTokenCache = { key, fetcher, provider };
   }
   return clientTokenCache.provider;
@@ -202,8 +217,9 @@ async function bearer(settings: ArdentHiveMemSettings, fetcher: typeof fetch): P
 
 /** Call HiveMem as Magnus (a GET when there is no body). A service token HiveMem rejects as expired or revoked is replaced once. */
 async function callHiveMem(settings: ArdentHiveMemSettings, path: string, body: unknown, fetcher: typeof fetch): Promise<Response> {
+  const productFetch = settings.ca ? createCaFetch({ ca: settings.ca, timeoutMs: 0 }) : fetcher;
   for (let attempt = 0; ; attempt++) {
-    const response = await fetcher(new URL(path, settings.apiUrl), {
+    const response = await productFetch(new URL(path, settings.apiUrl), {
       method: body === undefined ? 'GET' : 'POST', redirect: 'error', signal: AbortSignal.timeout(15_000),
       headers: { Authorization: `Bearer ${await bearer(settings, fetcher)}`, Accept: 'application/json',
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },

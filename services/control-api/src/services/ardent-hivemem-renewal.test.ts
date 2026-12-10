@@ -75,6 +75,7 @@ let actions: string[];
 let delivered: string[];
 const credential = vi.fn();
 const supportsRenewal = vi.fn();
+const settingsForNode = vi.fn();
 let restore: () => void;
 
 beforeEach(() => {
@@ -93,8 +94,10 @@ beforeEach(() => {
     ({ token: TOKEN, agentId: plan.agentId, expiresAt: plan.expiresAt, operationId: 'e'.repeat(64) }));
   supportsRenewal.mockReset();
   supportsRenewal.mockResolvedValue(true);
+  settingsForNode.mockReset();
   restore = renewal.setArdentHiveMemRenewalDeps({
     settings: () => settings,
+    settingsForNode,
     supportsRenewal,
     credential,
     installation: async nodeId => ({ nodeId, nodeName: 'node-1', hostname: 'node-1.example.com', reachable: true, installed: true, version: '2.2.0',
@@ -111,7 +114,10 @@ beforeEach(() => {
     now: () => now,
   });
 });
-afterEach(() => restore());
+afterEach(() => {
+  restore();
+  vi.unstubAllEnvs();
+});
 
 async function enrolled(expiresInHours = 720): Promise<Row> {
   await renewal.recordArdentHiveMemCredential({ nodeId: 'node-1', profile: 'lead', agentId: 'ardent-lead-0000', workspaceId: 'ardent-agents',
@@ -166,6 +172,25 @@ describe('Ardent HiveMem credential renewal', () => {
     await renewal.renewDueArdentHiveMemCredentials();
     expect(actions).toEqual(['hivemem-credential-set']);
     expect(store.audit.at(-1)?.details).toMatchObject({ activation: 'deferred' });
+  });
+
+  it('uses the current binding for Ops renewal and retries locally when the link cannot be used', async () => {
+    vi.stubEnv('MAGNUS_INSTALLATION_KIND', 'ops');
+    const row = await enrolled();
+    expect(settingsForNode).not.toHaveBeenCalled();
+    now = new Date(START.getTime() + 361 * HOUR);
+    settingsForNode.mockRejectedValueOnce(new Error('Agent server link is inactive'));
+    expect(await renewal.renewDueArdentHiveMemCredentials()).toMatchObject({ renewed: 0, failed: 1 });
+    expect(supportsRenewal).not.toHaveBeenCalled();
+    expect(credential).not.toHaveBeenCalled();
+    const stored = store.rows.get(row.id)!;
+    expect(stored).toMatchObject({ failures: 1, leaseToken: null });
+    now = stored.nextAttemptAt;
+    const linkedSettings = { ...settings, apiUrl: 'https://agent.example.com/memory/' };
+    settingsForNode.mockResolvedValueOnce(linkedSettings);
+    expect(await renewal.renewDueArdentHiveMemCredentials()).toMatchObject({ renewed: 1, failed: 0 });
+    expect(settingsForNode.mock.calls).toEqual([['node-1'], ['node-1']]);
+    expect(credential).toHaveBeenCalledWith(linkedSettings, expect.objectContaining({ action: 'renew' }));
   });
 
   it('records a failure, retries with backoff, alerts, and goes critical near the deadline', async () => {

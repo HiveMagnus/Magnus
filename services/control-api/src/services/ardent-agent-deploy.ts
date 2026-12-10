@@ -16,13 +16,15 @@ import { getDb } from '../db/index.js';
 import { HttpError } from '../middleware/error-handler.js';
 import { logAuditEvent } from './audit-service.js';
 import { assertArdentProfileHost } from './control-host-reach.js';
+import { linkedAgentProduct } from './agent-server-directory.js';
+import { createCaFetch } from '@hivemagnus/hive-common/registry';
 import { ardentCommandOwners, ardentOwnerBlock, describeOwner } from './ardent-command-owner.js';
 import { getArdentInstallation, getArdentProfileResource, getArdentSkillReceipts, performArdentAction, requireArdentStudioAgent } from './ardent-service.js';
 import { fetchArdentSkillRelease, type ArdentSkillRelease } from './ardent-hiveskills.js';
 import { dependencyReport, discoveredEndpoint } from './discovery.js';
 import {
   ARDENT_HIVEMEM_TOKEN_ENV, ardentHiveMemAgentId, ardentHiveMemSupportsRenewal, HiveMemEnrollmentError, planArdentHiveMemCredential,
-  prepareArdentHiveMem, requestArdentHiveMemCredential, requireArdentHiveMemSettings, type ArdentHiveMemAction, type ArdentHiveMemPlan,
+  prepareArdentHiveMem, requestArdentHiveMemCredential, requireNodeArdentHiveMemSettings, type ArdentHiveMemAction, type ArdentHiveMemPlan,
   type ArdentHiveMemSettings,
 } from './ardent-hivemem.js';
 import { recordArdentHiveMemCredential } from './ardent-hivemem-renewal.js';
@@ -83,7 +85,7 @@ export interface ArdentDeployDeps {
   /** Fetch and check a pinned HiveSkills release whose digest must be `sha256`. */
   skillRelease(request: ArdentSkillInstall, sha256: string): Promise<ArdentSkillRelease>;
   skillReceipts(nodeId: string, profile: string): Promise<ArdentSkillReceipts>;
-  hivemem(): ArdentHiveMemSettings;
+  hivemem(nodeId: string): ArdentHiveMemSettings | Promise<ArdentHiveMemSettings>;
   /** Before an operation starts: Magnus reaches HiveMem as itself and the agents' workspace exists. */
   prepare(settings: ArdentHiveMemSettings): Promise<void>;
   credential(settings: ArdentHiveMemSettings, plan: ArdentHiveMemPlan): ReturnType<typeof requestArdentHiveMemCredential>;
@@ -99,7 +101,7 @@ export interface ArdentDeployDeps {
   /** Whether the Emberpath URL is the explicit MAGNUS_ARDENT_EMBERPATH_URL rather than one the Hive Registry resolved. */
   emberpathExplicit(): boolean;
   /** Ask Emberpath whether a client key may use an alias; throws a 422 HttpError on a definite refusal. */
-  emberpathKey(baseUrl: string, key: string, alias: string): Promise<EmberpathKeyCheck>;
+  emberpathKey(baseUrl: string, key: string, alias: string, fetcher?: typeof fetch): Promise<EmberpathKeyCheck>;
 }
 
 const defaultDeps: ArdentDeployDeps = {
@@ -111,7 +113,7 @@ const defaultDeps: ArdentDeployDeps = {
   discover: async () => { if (process.env['MAGNUS_HIVE_REGISTRY_URL']) await dependencyReport(); },
   skillRelease: (request, sha256) => fetchArdentSkillRelease(request, fetch, { expectedSha256: sha256 }),
   skillReceipts: getArdentSkillReceipts,
-  hivemem: requireArdentHiveMemSettings,
+  hivemem: requireNodeArdentHiveMemSettings,
   prepare: settings => prepareArdentHiveMem(settings),
   credential: (settings, plan) => requestArdentHiveMemCredential(settings, plan),
   supportsRenewal: settings => ardentHiveMemSupportsRenewal(settings),
@@ -120,7 +122,7 @@ const defaultDeps: ArdentDeployDeps = {
   owners: async nodeId => (await ardentCommandOwners([nodeId])).get(nodeId) ?? [],
   explain: ardentOwnerBlock,
   emberpathExplicit: () => Boolean(process.env['MAGNUS_ARDENT_EMBERPATH_URL']),
-  emberpathKey: (baseUrl, key, alias) => checkEmberpathClientKey(baseUrl, key, alias),
+  emberpathKey: checkEmberpathClientKey,
 };
 let deps = defaultDeps;
 /** Replace node, HiveMem and timer access in tests. Returns a restore function. */
@@ -141,6 +143,19 @@ export function emberpathUrl(): string {
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error('invalid');
     return url.toString();
   } catch { throw new HttpError(503, 'EMBERPATH_UNAVAILABLE', 'MAGNUS_ARDENT_EMBERPATH_URL must be an HTTP(S) URL without credentials'); }
+}
+
+export async function nodeEmberpathTarget(nodeId: string) {
+  const target = await linkedAgentProduct(nodeId, 'emberpath');
+  return target
+    ? { url: new URL('/v1', target.origin).href, fetcher: createCaFetch({ ca: target.ca }) }
+    : { url: emberpathUrl() };
+}
+
+function checkNodeModelKey(target: Awaited<ReturnType<typeof nodeEmberpathTarget>>, key: string, alias: string): Promise<EmberpathKeyCheck> {
+  if (target.fetcher) return deps.emberpathKey(target.url, key, alias, target.fetcher);
+  if (!deps.emberpathExplicit()) throw new HttpError(409, 'EMBERPATH_NOT_EXPLICIT', EMBERPATH_KEY_NOT_EXPLICIT);
+  return deps.emberpathKey(target.url, key, alias);
 }
 
 function message(error: unknown): string {
@@ -221,17 +236,18 @@ async function startDeploy(raw: unknown, actor: ArdentOperationActor, definition
   const { emberpath_client_key: key, ...input } = parsed.data;
   await assertArdentProfileHost(input.nodeId);
   await deps.discover().catch(() => undefined);
-  const hivemem = deps.hivemem();
+  const hivemem = await deps.hivemem(input.nodeId);
   const alias = 'emberpath_alias' in input.model ? input.model.emberpath_alias : undefined;
   if (alias === undefined && key !== undefined)
     throw new HttpError(400, 'VALIDATION_ERROR', 'emberpath_client_key belongs to an emberpath_alias model; a base_url model keeps its key in the profile environment');
   let keyCheck: EmberpathKeyCheck | undefined;
   if (alias !== undefined) {
-    const gateway = emberpathUrl();
+    const target = await nodeEmberpathTarget(input.nodeId);
     if (key === undefined) throw new HttpError(400, 'EMBERPATH_KEY_REQUIRED', EMBERPATH_KEY_MISSING);
-    if (!deps.emberpathExplicit()) throw new HttpError(409, 'EMBERPATH_NOT_EXPLICIT', EMBERPATH_KEY_NOT_EXPLICIT);
+    if (!target.fetcher && !deps.emberpathExplicit())
+      throw new HttpError(409, 'EMBERPATH_NOT_EXPLICIT', EMBERPATH_KEY_NOT_EXPLICIT);
     await deps.studio(input.nodeId, ARDENT_STUDIO_CAPABILITY.modelCredential);
-    keyCheck = await deps.emberpathKey(gateway, key, alias);
+    keyCheck = await checkNodeModelKey(target, key, alias);
   }
   await deps.studio(input.nodeId);
   if (definition?.skills.length) await deps.studio(input.nodeId, ARDENT_STUDIO_CAPABILITY.skillInstall);
@@ -267,7 +283,7 @@ async function startDeploy(raw: unknown, actor: ArdentOperationActor, definition
 /** Enable HiveMem on an existing, running profile (the backfill for agents created before New Agent). */
 export async function startArdentHiveMemEnable(nodeId: string, profile: string, actor: ArdentOperationActor): Promise<string> {
   await deps.discover().catch(() => undefined);
-  const hivemem = deps.hivemem();
+  const hivemem = await deps.hivemem(nodeId);
   await deps.studio(nodeId);
   await deps.prepare(hivemem);
   const id = await createOperation('hivemem', { nodeId, profile, hivemem: true }, actor);
@@ -301,8 +317,9 @@ export async function startArdentModelCredentialSet(nodeId: string, profile: str
   if (!parsed.success) throw new HttpError(400, 'VALIDATION_ERROR', parsed.error.issues.map(issue => `${issue.path.join('.')}: ${issue.message}`).join('; ').slice(0, 500));
   const key = parsed.data.emberpath_client_key;
   await deps.discover().catch(() => undefined);
-  const gateway = emberpathUrl();
-  if (!deps.emberpathExplicit()) throw new HttpError(409, 'EMBERPATH_NOT_EXPLICIT', EMBERPATH_KEY_NOT_EXPLICIT);
+  const target = await nodeEmberpathTarget(nodeId);
+  const gateway = target.url;
+  if (!target.fetcher && !deps.emberpathExplicit()) throw new HttpError(409, 'EMBERPATH_NOT_EXPLICIT', EMBERPATH_KEY_NOT_EXPLICIT);
   await deps.studio(nodeId, ARDENT_STUDIO_CAPABILITY.modelCredential);
   const installation = await deps.installation(nodeId);
   if (!installation.reachable) throw new HttpError(503, 'DEPENDENCY_UNAVAILABLE', installation.error ?? 'Ardent node unavailable');
@@ -320,7 +337,7 @@ export async function startArdentModelCredentialSet(nodeId: string, profile: str
   if (parsedConfig?.execution?.backend !== 'llamacpp' || alias === undefined || !/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/u.test(alias) || !sameEndpoint(llamacpp?.base_url, gateway))
     throw new HttpError(409, 'MODEL_NOT_EMBERPATH', 'This agent\'s model is not an Emberpath alias served by MAGNUS_ARDENT_EMBERPATH_URL '
       + '(execution.backend llamacpp with providers.llamacpp.base_url set to it); an Emberpath client key would not reach its model');
-  const keyCheck = await deps.emberpathKey(gateway, key, alias);
+  const keyCheck = target.fetcher ? await deps.emberpathKey(gateway, key, alias, target.fetcher) : await deps.emberpathKey(gateway, key, alias);
   const id = await createOperation('model-credential', { nodeId, profile, modelCredential: { emberpath_alias: alias } }, actor);
   holdEmberpathClientKey(id, key);
   await logAuditEvent({ action: 'ardent.agent.model-credential', actorId: actor.actorId, targetType: 'ardent-profile', targetId: `${nodeId}:${profile}`,
@@ -362,8 +379,9 @@ export async function resumeArdentAgentOperation(id: string, actor: ArdentOperat
   if (alias !== undefined && key === undefined && heldEmberpathClientKey(id) === undefined)
     throw new HttpError(409, 'EMBERPATH_KEY_REQUIRED', `${EMBERPATH_KEY_MISSING}. This server does not keep the key the operation started with; resume with it again`);
   if (alias !== undefined && key !== undefined) {
-    if (!deps.emberpathExplicit()) throw new HttpError(409, 'EMBERPATH_NOT_EXPLICIT', EMBERPATH_KEY_NOT_EXPLICIT);
-    await deps.emberpathKey(emberpathUrl(), key, alias);
+    if (process.env['MAGNUS_INSTALLATION_KIND'] !== 'ops' && !deps.emberpathExplicit())
+      throw new HttpError(409, 'EMBERPATH_NOT_EXPLICIT', EMBERPATH_KEY_NOT_EXPLICIT);
+    await checkNodeModelKey(await nodeEmberpathTarget(row.nodeId), key, alias);
   }
   // Every step is a managed Ardent action, so a held command owner would stop it again at once.
   const [owner] = await deps.owners(row.nodeId);
@@ -561,7 +579,7 @@ const STEPS: Record<StepName, (context: Context) => Promise<Result>> = {
   'identity-identity': context => identityStep(context, 'identity'),
 
   'hivemem-enroll': async context => {
-    const settings = deps.hivemem();
+    const settings = await deps.hivemem(context.row.nodeId);
     const name = (await deps.installation(context.row.nodeId)).nodeName;
     const plan = (action: ArdentHiveMemAction) => planArdentHiveMemCredential(settings, { operationId: `${context.row.id}:${context.row.attempts}`,
       nodeId: context.row.nodeId, nodeName: name, profile: context.row.profile, action });
@@ -603,14 +621,16 @@ const STEPS: Record<StepName, (context: Context) => Promise<Result>> = {
   'config-save': async context => {
     const request = context.request;
     if (isModelCredential(request)) return modelCredentialConfig(context);
-    const settings = deps.hivemem();
+    const settings = await deps.hivemem(context.row.nodeId);
     const agentId = context.steps.find(step => step.name === 'hivemem-enroll')?.receipt?.['agentId'] as string | undefined;
     const config = await deps.read<{ revision: string; text: string }>(context.row.nodeId, context.row.profile, 'config');
     const document = YAML.parseDocument(config.text, { uniqueKeys: true });
     const notes: string[] = [];
     if (isDeploy(request)) {
       document.setIn(['execution', 'backend'], 'llamacpp');
-      const model = 'emberpath_alias' in request.model ? { base_url: emberpathUrl(), model: request.model.emberpath_alias } : request.model;
+      const model = 'emberpath_alias' in request.model
+        ? { base_url: (await nodeEmberpathTarget(context.row.nodeId)).url, model: request.model.emberpath_alias }
+        : request.model;
       document.setIn(['providers', 'llamacpp', 'base_url'], model.base_url);
       document.setIn(['providers', 'llamacpp', 'model'], model.model);
       if ('emberpath_alias' in request.model) {

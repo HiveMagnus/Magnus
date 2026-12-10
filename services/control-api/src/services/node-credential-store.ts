@@ -2,7 +2,7 @@
 import { getDb, type Prisma } from '../db/index.js';
 import { HttpError } from '../middleware/error-handler.js';
 import { SENTINEL_NODE_IDS } from '../utils/sentinel-nodes.js';
-import { opsAgentDirectoryUrl } from './agent-server-directory.js';
+import { AGENT_SERVER_SNAPSHOT_MAX_AGE_MS, opsAgentDirectoryUrl } from './agent-server-directory.js';
 import { isMarkedControlHost } from './control-host-reach.js';
 
 export type NodeCredentialStatus = 'ACTIVE' | 'RETIRING' | 'REVOKED';
@@ -37,7 +37,7 @@ async function lockNode(tx: Prisma.TransactionClient, nodeId: string): Promise<v
 
 async function lockActiveAgentServer(tx: Prisma.TransactionClient, serverId: string, now: Date): Promise<void> {
   const directory = opsAgentDirectoryUrl();
-  const freshness = new Date(now.getTime() - 3 * 60_000); // the directory is refreshed once a minute
+  const freshness = new Date(now.getTime() - AGENT_SERVER_SNAPSHOT_MAX_AGE_MS);
   // This row lock serializes enrollment with changes from the directory mirror.
   const active = directory && await tx.$queryRaw<Array<{ id: string }>>`
     SELECT "id" FROM "agent_servers"

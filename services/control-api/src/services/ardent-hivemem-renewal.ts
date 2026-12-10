@@ -20,7 +20,7 @@ import { createNotification } from './notification-service.js';
 import { getArdentInstallation, getArdentProfileResource, performArdentAction } from './ardent-service.js';
 import {
   ardentHiveMemAgentId, ardentHiveMemCredentialRequest, ardentHiveMemDisplayName, ardentHiveMemSettings, ardentHiveMemSupportsRenewal, HiveMemEnrollmentError,
-  requestArdentHiveMemCredential, type ArdentHiveMemPlan, type ArdentHiveMemSettings,
+  requestArdentHiveMemCredential, requireNodeArdentHiveMemSettings, type ArdentHiveMemPlan, type ArdentHiveMemSettings,
 } from './ardent-hivemem.js';
 
 /** How often the job looks for credentials to renew. */
@@ -68,6 +68,7 @@ export function ardentHiveMemCredentialStatus(row: Row, now = new Date()): Arden
 
 export interface ArdentHiveMemRenewalDeps {
   settings(): ArdentHiveMemSettings | null;
+  settingsForNode(nodeId: string): Promise<ArdentHiveMemSettings>;
   supportsRenewal(settings: ArdentHiveMemSettings): Promise<boolean>;
   credential(settings: ArdentHiveMemSettings, plan: ArdentHiveMemPlan): ReturnType<typeof requestArdentHiveMemCredential>;
   installation(nodeId: string): Promise<ArdentFleetInstallation>;
@@ -79,6 +80,7 @@ export interface ArdentHiveMemRenewalDeps {
 
 const defaultDeps: ArdentHiveMemRenewalDeps = {
   settings: () => ardentHiveMemSettings(),
+  settingsForNode: requireNodeArdentHiveMemSettings,
   supportsRenewal: settings => ardentHiveMemSupportsRenewal(settings),
   credential: (settings, plan) => requestArdentHiveMemCredential(settings, plan),
   installation: getArdentInstallation,
@@ -102,7 +104,8 @@ export function setArdentHiveMemRenewalDeps(overrides: Partial<ArdentHiveMemRene
 export async function recordArdentHiveMemCredential(input: { nodeId: string; profile: string; agentId: string; workspaceId: string;
   expiresAt: string | null; issuedAt?: Date; adopt?: boolean }): Promise<void> {
   const issuedAt = input.issuedAt ?? deps.now();
-  const settings = deps.settings();
+  const settings = input.expiresAt ? null : process.env['MAGNUS_INSTALLATION_KIND'] === 'ops'
+    ? await deps.settingsForNode(input.nodeId) : deps.settings();
   // HiveMem always answers with the deadline; without one, assume the requested lifetime.
   const expiresAt = input.expiresAt ? new Date(input.expiresAt) : new Date(issuedAt.getTime() + (settings?.hours ?? 720) * 3_600_000);
   if (Number.isNaN(expiresAt.getTime())) throw new Error('HiveMem returned an invalid credential deadline');
@@ -292,11 +295,12 @@ async function notifyFailure(row: Row, error: string, now: Date, recovery = fals
 }
 
 /** Renew one claimed credential and record the outcome. Never throws. */
-async function renewClaimed(row: Row, settings: ArdentHiveMemSettings): Promise<'renewed' | 'failed' | 'untracked' | 'skipped'> {
+async function renewClaimed(row: Row, sharedSettings: ArdentHiveMemSettings | null): Promise<'renewed' | 'failed' | 'untracked' | 'skipped'> {
   const db = getDb();
   const target = `${row.nodeId}:${row.profile}`;
   const previousExpiresAt = row.expiresAt.toISOString();
   try {
+    const settings = sharedSettings ?? await deps.settingsForNode(row.nodeId);
     const result = await renew(row, settings);
     const now = deps.now();
     const expiresAt = result.expiresAt ? new Date(result.expiresAt) : new Date(now.getTime() + settings.hours * 3_600_000);
@@ -356,10 +360,12 @@ async function claim(row: Row, now: Date): Promise<Row | null> {
  */
 export async function renewDueArdentHiveMemCredentials(): Promise<{ renewed: number; failed: number; untracked: number; skipped: number }> {
   const counts = { renewed: 0, failed: 0, untracked: 0, skipped: 0 };
-  let settings: ArdentHiveMemSettings | null;
-  try { settings = deps.settings(); }
-  catch (error: unknown) { console.warn(`[ardent-hivemem] renewal skipped: ${message(error)}`); return counts; }
-  if (!settings) return counts;
+  let settings: ArdentHiveMemSettings | null = null;
+  if (process.env['MAGNUS_INSTALLATION_KIND'] !== 'ops') {
+    try { settings = deps.settings(); }
+    catch (error: unknown) { console.warn(`[ardent-hivemem] renewal skipped: ${message(error)}`); return counts; }
+    if (!settings) return counts;
+  }
   const db = getDb();
   const now = deps.now();
   const due = await db.ardentHiveMemCredential.findMany({ where: { nextAttemptAt: { lte: now }, recoveryRequired: false }, orderBy: { expiresAt: 'asc' }, take: 100 }) as Row[];
