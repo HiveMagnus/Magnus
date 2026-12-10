@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+- Rebuilds the suite container images with Node.js 26.15.0.
+
 - Update the node agent and dashboard to Undici 8.14.1 for outbound HTTP client security fixes.
 
 ## [4.5.5] - 2026-12-06
