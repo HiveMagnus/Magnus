@@ -138,6 +138,7 @@ model AgentServer {
   linkProtocol   Int?
   confirmedAt    DateTime?
   nodes          Node[]
+  enrollmentTokens NodeEnrollmentToken[]
 
   @@index([directory])
   @@map("agent_servers")
@@ -2351,6 +2352,7 @@ model NodeEnrollmentToken {
   id          String    @id @default(cuid())
   tokenSha256 String    @unique
   nodeId      String
+  agentServerId String?
   expiresAt   DateTime
   usedAt      DateTime?
   // The key the token bound, so a retry of the same enrollment is answered again.
@@ -2359,8 +2361,10 @@ model NodeEnrollmentToken {
   createdAt   DateTime  @default(now())
 
   node Node @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  agentServer AgentServer? @relation(fields: [agentServerId], references: [id], onDelete: Restrict)
 
   @@index([nodeId])
+  @@index([agentServerId])
   @@map("node_enrollment_tokens")
 }
 

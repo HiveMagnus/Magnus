@@ -12,6 +12,7 @@
   ],
   "removedEnv": [],
   "migrations": [
-    "20261210210000_agent_servers"
+    "20261210210000_agent_servers",
+    "20261210224500_agent_server_enrollment"
   ]
 }

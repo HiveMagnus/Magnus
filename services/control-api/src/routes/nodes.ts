@@ -23,6 +23,7 @@ import { ensureControlHostNode } from '../services/control-host-node.js';
 import { withReadRetry } from '../db/read-retry.js';
 import { readinessOfNodes } from '../services/agent-upgrade-readiness.js';
 import { z } from 'zod';
+import { isServerId } from '@hivemagnus/hive-common/link';
 import { credentialDetail, credentialView, issueEnrollmentToken, NODE_CREDENTIAL_REASON_MAX, resetNodeCredentials, revokeNodeCredentials } from '../services/node-credential-service.js';
 import { enforceIdempotencyFromHeader } from '../utils/idempotency.js';
 import { nodeCredentialStore } from '../services/node-credential-store.js';
@@ -644,8 +645,11 @@ nodesRouter.get('/:nodeId/credentials', requireRole('ADMIN'), async (c) => {
 
 // A one-time token for `magnus-agent enroll --token`. Using it replaces the node's current key.
 nodesRouter.post('/:nodeId/enrollment-token', requireRole('ADMIN'), async (c) => {
-  const body = await parseBody(c, z.object({ ttlSeconds: z.number().int().min(60).max(86_400).optional() }).strict());
-  const data = await issueEnrollmentToken(c.req.param('nodeId')!, getUser(c).userId, body.ttlSeconds);
+  const body = await parseBody(c, z.object({
+    ttlSeconds: z.number().int().min(60).max(86_400).optional(),
+    agentServerId: z.string().refine(isServerId, 'Invalid Agent server ID').optional(),
+  }).strict());
+  const data = await issueEnrollmentToken(c.req.param('nodeId')!, getUser(c).userId, body.ttlSeconds, body.agentServerId);
   // The only response that ever carries this token.
   c.header('Cache-Control', 'no-store');
   return c.json({ success: true, data }, 201);

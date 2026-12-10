@@ -994,10 +994,11 @@ const paths: Record<string, Record<string, unknown>> = {
       responses: { 200: success('Rejected', pendingBindingView), 401: err401, 403: err403, 404: err404, 409: err409 } },
   },
   '/nodes/{nodeId}/enrollment-token': {
-    post: { tags: ['Nodes'], summary: 'Issue a one-time enrollment token (ADMIN)', description: 'For `magnus-agent enroll --token`. Only its SHA-256 is stored; an earlier unused token of the node is withdrawn. Using it replaces the node\'s current key.',
+    post: { tags: ['Nodes'], summary: 'Issue a one-time enrollment token (ADMIN)', description: 'For `magnus-agent enroll --token`. Using the token replaces the node key. On Ops, optionally name an active Agent server for this node’s first binding. Renewing a bound node preserves its Agent server.',
       security: apiSecretAuth, parameters: [pp('nodeId', 'Node ID')],
-      requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { ttlSeconds: { type: 'integer', minimum: 60, maximum: 86400, default: 3600 } }, additionalProperties: false } } } },
-      responses: { 201: success('Token issued (shown once, no-store)', { type: 'object', properties: { token: { type: 'string' }, expiresAt: { type: 'string', format: 'date-time' } } }), 401: err401, 403: err403, 404: err404 } },
+      requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { ttlSeconds: { type: 'integer', minimum: 60, maximum: 86400, default: 3600 },
+        agentServerId: { type: 'string', description: 'Active Agent server ID for the initial node binding on Ops' } }, additionalProperties: false } } } },
+      responses: { 201: success('Token issued (shown once, no-store)', { type: 'object', properties: { token: { type: 'string' }, expiresAt: { type: 'string', format: 'date-time' } } }), 400: err400, 401: err401, 403: err403, 404: err404, 409: err409 } },
   },
   '/node-enrollment/server-key': {
     get: { tags: ['Heartbeat'], summary: 'Server keys agents pin, and the state of the node-credential migration', description: 'Public. Agents read it over the verified TLS connection they send their credentials on.', security: [],
