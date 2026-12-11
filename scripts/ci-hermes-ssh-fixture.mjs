@@ -8,9 +8,10 @@
 // and forwards only to the one dashboard port. The dashboard itself (HTTP and WebSocket) is served
 // by tests/embedded-isolation.spec.ts on 127.0.0.1, so each test controls what the page does.
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { createConnection } from 'node:net';
 import { networkInterfaces } from 'node:os';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ssh2 from 'ssh2';
 
@@ -42,13 +43,17 @@ function fingerprint(publicKey) {
  *   installationId: string, nodeId: string, username: string }} options
  */
 export async function startHermesSshFixture(options) {
-  const hostKey = utils.generateKeyPairSync('ed25519');
-  const clientKey = utils.generateKeyPairSync('ed25519');
-  const allowed = utils.parseKey(clientKey.public);
+  // OpenSSH preserves all 32 Ed25519 public-key octets. ssh2's key generator can
+  // discard a leading zero octet and return a key its own parser rejects.
+  const generate = (path) => execFileSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', '', '-f', path],
+    { stdio: ['ignore', 'ignore', 'pipe'] });
+  const hostKeyPath = join(options.directory, 'fixture-host-ed25519');
+  const clientKeyPath = join(options.directory, 'dashboard-proxy-ed25519');
+  generate(hostKeyPath);
+  generate(clientKeyPath);
+  const allowed = utils.parseKey(readFileSync(clientKeyPath + '.pub', 'utf8'));
   if (allowed instanceof Error) throw allowed;
 
-  const clientKeyPath = join(options.directory, 'dashboard-proxy-ed25519');
-  writeFileSync(clientKeyPath, clientKey.private, { mode: 0o600 });
   const authorizationsPath = join(options.directory, 'hermes-ssh-authorizations.json');
   writeFileSync(authorizationsPath, `${JSON.stringify({
     version: 1,
@@ -58,13 +63,13 @@ export async function startHermesSshFixture(options) {
         nodeId: options.nodeId,
         hostname: options.address,
         addresses: [options.address],
-        hostKeySha256: [fingerprint(hostKey.public)],
+        hostKeySha256: [fingerprint(readFileSync(hostKeyPath + '.pub', 'utf8'))],
       },
     },
   }, null, 2)}\n`, { mode: 0o600 });
 
   const forwarded = [];
-  const server = new Server({ hostKeys: [hostKey.private] }, (client) => {
+  const server = new Server({ hostKeys: [readFileSync(hostKeyPath)] }, (client) => {
     client.on('error', () => undefined);
     client.on('authentication', (ctx) => {
       const keyMatches = ctx.method === 'publickey'

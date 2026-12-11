@@ -25,9 +25,9 @@ import {
 import type { ArdentDependency } from '@hivemagnus/magnus-contracts/browser';
 import { HttpError } from '../middleware/error-handler.js';
 import { AgentResponseError } from '../sdk/node-api-client.js';
-import { emberpathUrl, startArdentDefinitionDeploy, type ArdentOperationActor, type ArdentStoredDefinition } from './ardent-agent-deploy.js';
+import { emberpathUrl, nodeEmberpathTarget, startArdentDefinitionDeploy, type ArdentOperationActor, type ArdentStoredDefinition } from './ardent-agent-deploy.js';
 import { ardentHiveSkillsUrl, checkArdentSkillRelease } from './ardent-hiveskills.js';
-import { requireArdentHiveMemSettings, type ArdentHiveMemSettings } from './ardent-hivemem.js';
+import { requireNodeArdentHiveMemSettings, type ArdentHiveMemSettings } from './ardent-hivemem.js';
 import { getArdentInstallation, getArdentProfileResource, getArdentSkillReceipts } from './ardent-service.js';
 import { dependencyReport } from './discovery.js';
 import { checkEmberpathClientKey, EMBERPATH_KEY_MISSING, EMBERPATH_KEY_NOT_EXPLICIT, type EmberpathKeyCheck } from './ardent-emberpath-key.js';
@@ -39,7 +39,7 @@ export interface ArdentDefinitionDeps {
   dependencies(): Promise<ArdentDependency[]>;
   /** The digest HiveSkills states for a release Magnus can fetch (pinned), or a 404/409/503 HttpError. */
   skillRelease(request: ArdentSkillInstall): Promise<{ sha256: string; promoted: boolean }>;
-  hivemem(): ArdentHiveMemSettings;
+  hivemem(nodeId: string): ArdentHiveMemSettings | Promise<ArdentHiveMemSettings>;
   /** The Emberpath base URL New Agent writes for an alias; throws when there is none. */
   emberpath(): string;
   /** Whether that URL is the explicit MAGNUS_ARDENT_EMBERPATH_URL rather than one the Hive Registry resolved. */
@@ -47,7 +47,7 @@ export interface ArdentDefinitionDeps {
   /** The HiveSkills registry, or null. Throws on an unusable setting. */
   hiveskills(): string | null;
   /** Ask Emberpath whether a client key may use an alias; throws a 422 HttpError on a definite refusal. */
-  emberpathKey(baseUrl: string, key: string, alias: string): Promise<EmberpathKeyCheck>;
+  emberpathKey(baseUrl: string, key: string, alias: string, fetcher?: typeof fetch): Promise<EmberpathKeyCheck>;
   start(input: unknown, definition: ArdentStoredDefinition, actor: ArdentOperationActor): Promise<string>;
   now(): Date;
 }
@@ -58,11 +58,11 @@ const defaultDeps: ArdentDefinitionDeps = {
   skillReceipts: getArdentSkillReceipts,
   dependencies: () => dependencyReport(),
   skillRelease: request => checkArdentSkillRelease(request),
-  hivemem: requireArdentHiveMemSettings,
+  hivemem: requireNodeArdentHiveMemSettings,
   emberpath: emberpathUrl,
   emberpathExplicit: () => Boolean(process.env['MAGNUS_ARDENT_EMBERPATH_URL']),
   hiveskills: () => ardentHiveSkillsUrl(),
-  emberpathKey: (baseUrl, key, alias) => checkEmberpathClientKey(baseUrl, key, alias),
+  emberpathKey: checkEmberpathClientKey,
   start: startArdentDefinitionDeploy,
   now: () => new Date(),
 };
@@ -185,7 +185,8 @@ export async function exportArdentAgentDefinition(nodeId: string, profile: strin
   let alias: string | undefined;
   if (backend === 'llamacpp') {
     let gateway: string | null = null;
-    try { gateway = deps.emberpath(); } catch { gateway = null; } // no-reason-needed: without Emberpath no model is an alias, which `omitted` says
+    try { gateway = process.env['MAGNUS_INSTALLATION_KIND'] === 'ops' ? (await nodeEmberpathTarget(nodeId)).url : deps.emberpath(); }
+    catch { gateway = null; } // no-reason-needed: without Emberpath no model is an alias, which `omitted` says
     const model = llamacpp['model'];
     if (sameUrl(llamacpp['base_url'], gateway) && typeof model === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/u.test(model)) alias = model;
     else omitted.push({ kind: 'model', name: 'providers.llamacpp', reason: 'The model is not an Emberpath alias Magnus serves; the target binds model to an alias' });
@@ -325,7 +326,7 @@ async function preflight(definition: AgentDefinition, bindings: AgentDefinitionB
   for (const [key, kind] of required) if (given[key] === undefined) problem('MISSING_BINDING', `Bind ${key} (${kind})`);
   // New Agent always enrolls the agent in HiveMem.
   let hivemem: ArdentHiveMemSettings | null = null;
-  try { hivemem = deps.hivemem(); }
+  try { hivemem = await deps.hivemem(installation.nodeId); }
   catch (error: unknown) { problem('MISSING_BINDING', `hivemem: ${message(error)}`); }
   if (hivemem && given['hivemem'] !== undefined && !['default', hivemem.workspaceId].includes(given['hivemem']))
     problem('MISSING_BINDING', `hivemem: Magnus enrolls agents into the HiveMem workspace ${hivemem.workspaceId}; bind default or ${hivemem.workspaceId}`);
@@ -337,14 +338,24 @@ async function preflight(definition: AgentDefinition, bindings: AgentDefinitionB
     else if (model !== undefined && !/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/u.test(model)) problem('MISSING_BINDING', 'model: an Emberpath alias is letters, digits and ._:/-');
     else if (model !== undefined) {
       let gateway: string | null = null;
-      try { gateway = deps.emberpath(); }
+      let fetcher: typeof fetch | undefined;
+      try {
+        if (process.env['MAGNUS_INSTALLATION_KIND'] === 'ops') {
+          const target = await nodeEmberpathTarget(installation.nodeId);
+          gateway = target.url;
+          fetcher = target.fetcher;
+        } else gateway = deps.emberpath();
+      }
       catch (error: unknown) { problem('MISSING_BINDING', `model: ${message(error)}`); }
       const emberpath = (await dependencies()).find(item => item.name === 'emberpath');
-      if (emberpath?.status === 'missing' && emberpath.source !== 'none') problem('MISSING_BINDING', `model: ${emberpath.reason ?? 'Emberpath does not answer'}`);
+      if (!fetcher && emberpath?.status === 'missing' && emberpath.source !== 'none') problem('MISSING_BINDING', `model: ${emberpath.reason ?? 'Emberpath does not answer'}`);
       // The key goes only to an explicitly configured Emberpath, which is asked whether it may use the alias.
-      if (clientKey !== undefined && gateway !== null && !deps.emberpathExplicit()) problem('SECRET_UNBOUND', `emberpath_client_key: ${EMBERPATH_KEY_NOT_EXPLICIT}`);
+      if (clientKey !== undefined && gateway !== null && !fetcher && !deps.emberpathExplicit()) problem('SECRET_UNBOUND', `emberpath_client_key: ${EMBERPATH_KEY_NOT_EXPLICIT}`);
       else if (clientKey !== undefined && gateway !== null) {
-        try { await deps.emberpathKey(gateway, clientKey, model); }
+        try {
+          if (fetcher) await deps.emberpathKey(gateway, clientKey, model, fetcher);
+          else await deps.emberpathKey(gateway, clientKey, model);
+        }
         catch (error: unknown) {
           if (!(error instanceof HttpError)) throw error;
           problem(error.code === 'EMBERPATH_ALIAS_UNAVAILABLE' ? 'MISSING_BINDING' : 'SECRET_UNBOUND',

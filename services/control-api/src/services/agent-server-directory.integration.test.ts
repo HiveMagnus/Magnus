@@ -1,8 +1,14 @@
 import { randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:https';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createInstallationDirectory } from '@hivemagnus/hive-common/link';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { disconnectDb, getDb } from '../db/index.js';
-import { refreshAgentServerDirectory } from './agent-server-directory.js';
+import { linkedAgentProduct, refreshAgentServerDirectory } from './agent-server-directory.js';
+import { prepareArdentHiveMem, requireNodeArdentHiveMemSettings } from './ardent-hivemem.js';
 import { assertArdentProfileHost } from './control-host-reach.js';
 import { nodeCredentialStore } from './node-credential-store.js';
 
@@ -15,6 +21,8 @@ describe.skipIf(!process.env['TEST_DATABASE_URL'])('Agent server directory on mi
     token: randomUUID(), os: 'linux', arch: 'x64', agentServerId: first.id, metadata: '{"managedControlHost":true}' };
   const enrollHost = { ...host, id: prefix + '-enroll', name: prefix + '-enroll', hostname: 'enroll.example.com',
     ipAddress: '192.0.2.52', token: randomUUID(), agentServerId: null, metadata: '{}' };
+  const targetHost = { ...enrollHost, id: prefix + '-target', name: prefix + '-target', hostname: 'target.example.com',
+    ipAddress: '192.0.2.53', token: randomUUID(), agentServerId: first.id };
 
   beforeAll(() => {
     const url = process.env['TEST_DATABASE_URL']!;
@@ -24,10 +32,56 @@ describe.skipIf(!process.env['TEST_DATABASE_URL'])('Agent server directory on mi
 
   afterAll(async () => {
     const db = getDb();
-    await db.node.deleteMany({ where: { id: { in: [host.id, enrollHost.id] } } });
+    await db.node.deleteMany({ where: { id: { in: [host.id, enrollHost.id, targetHost.id] } } });
     await db.agentServer.deleteMany({ where: { id: { in: [first.id, second.id] } } });
     await disconnectDb();
     vi.unstubAllEnvs();
+  });
+
+  it('uses a bound Agent server CA and audience for product enrollment', async () => {
+    const work = mkdtempSync(join(tmpdir(), 'magnus-agent-product-'));
+    const key = join(work, 'key.pem'), certificate = join(work, 'cert.pem');
+    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=localhost',
+      '-addext', 'subjectAltName=DNS:localhost', '-keyout', key, '-out', certificate], { stdio: 'ignore' });
+    const ca = readFileSync(certificate, 'utf8');
+    const inbound = vi.fn();
+    const service = createServer({ key: readFileSync(key), cert: ca }, (req, response) => {
+      inbound(req.url, req.headers.authorization);
+      req.resume();
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end(JSON.stringify({ workspace_id: 'ardent-agents' }));
+    });
+    try {
+      await new Promise<void>(resolve => { service.listen(0, resolve); });
+      const address = service.address() as { port: number };
+      const agentOrigin = `https://localhost:${address.port}`;
+      vi.stubEnv('MAGNUS_INSTALLATION_KIND', 'ops');
+      vi.stubEnv('MAGNUS_AGENT_DIRECTORY_URL', source);
+      vi.stubEnv('MAGNUS_ARDENT_HIVEMEM_CLIENT_ID', 'fixture-magnus');
+      vi.stubEnv('MAGNUS_ARDENT_HIVEMEM_CLIENT_SECRET', 'fixture-service-credential-for-enrollment');
+      vi.stubEnv('MAGNUS_ARDENT_HIVEMEM_TOKEN_URL', 'https://identity.example.com/api/v1/oauth/token');
+      vi.stubEnv('MAGNUS_ARDENT_HIVEMEM_URL', 'https://old.example.com/memory');
+      await refreshAgentServerDirectory(source, { list: async () => [{ ...first, origin: agentOrigin, ca }, second] });
+      const db = getDb();
+      await db.node.create({ data: targetHost });
+      const settings = await requireNodeArdentHiveMemSettings(targetHost.id);
+      expect(settings).toMatchObject({ ca, agentServerId: first.id, apiUrl: agentOrigin + '/memory/',
+        auth: { audience: 'hivemem@' + first.id } });
+      const askOps = vi.fn<typeof fetch>().mockImplementation(async (url, init) => {
+        expect(url).toEqual('https://identity.example.com/api/v1/oauth/token');
+        expect(new URLSearchParams(String(init?.body)).get('audience')).toBe('hivemem@' + first.id);
+        return Response.json({ access_token: 'fixture-scoped-product-token', expires_in: 900, token_type: 'Bearer' });
+      });
+      await prepareArdentHiveMem(settings, askOps);
+      expect(inbound).toHaveBeenCalledExactlyOnceWith('/memory/v1/workspaces', 'Bearer fixture-scoped-product-token');
+      await expect(linkedAgentProduct(targetHost.id, 'hiveskills')).rejects.toMatchObject({ code: 'AGENT_PRODUCT_UNAVAILABLE' });
+      await refreshAgentServerDirectory(source, { list: async () => [{ ...first, origin: agentOrigin, ca, status: 'suspended' }] });
+      await expect(requireNodeArdentHiveMemSettings(targetHost.id)).rejects.toMatchObject({ code: 'AGENT_SERVER_UNAVAILABLE' });
+    } finally {
+      await new Promise<void>(resolve => { service.close(() => resolve()); });
+      rmSync(work, { recursive: true, force: true });
+      vi.stubEnv('MAGNUS_INSTALLATION_KIND', undefined);
+    }
   });
 
   it('binds the enrollment key and Agent server together, with no reassignment or use after suspension', async () => {
