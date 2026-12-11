@@ -75,6 +75,7 @@ export type AuditAction =
   | 'file.read'
   | 'skill.create'
   | 'skill.push'
+  | 'skill.pull'
   | 'skill.install.receipt'
   | 'skill.pull'
   | 'skill.update'
