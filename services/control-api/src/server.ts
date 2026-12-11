@@ -20,6 +20,7 @@ import { commandsRouter } from './routes/commands.js';
 import { cronRouter } from './routes/cron.js';
 import { filesRouter } from './routes/files.js';
 import { embermendRouter } from './routes/embermend.js';
+import { embermendReader } from './routes/embermend-reader.js';
 import { hiveskillsRouter } from './routes/hiveskills.js';
 import { skillsRouter } from './routes/skills.js';
 import { logsRouter } from './routes/logs.js';
@@ -146,6 +147,7 @@ v1.use('/codex/*', rateLimitMiddleware({ windowMs: 60_000, max: 60, keyPrefix: '
 // Ardent reads (600 a minute per person) and actions (60) have separate budgets; see ARDENT_RATE_LIMITS.
 v1.use('/ardent/*', ardentRateLimitMiddleware());
 v1.use('/security-fusion/*', rateLimitMiddleware({ windowMs: 60_000, max: 120, keyPrefix: 'rl:security-fusion', failClosed: true }));
+v1.use('/embermend-read/*', rateLimitMiddleware({ windowMs: 60_000, max: 120, keyPrefix: 'rl:embermend-read', failClosed: true }));
 // Wide ceilings for the assistant, file, cron, skill and log routes; see CONSOLE_RATE_LIMITS.
 mountConsoleRateLimits(v1);
 
@@ -158,6 +160,7 @@ v1.route('/files', filesRouter);
 v1.route('/skills', skillsRouter);
 v1.route('/hiveskills', hiveskillsRouter);
 v1.route('/embermend', embermendRouter);
+v1.route('/embermend-read', embermendReader);
 v1.route('/logs', logsRouter);
 v1.route('/health', healthRouter);
 v1.route('/audit', auditRouter);

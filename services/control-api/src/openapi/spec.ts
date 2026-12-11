@@ -1,4 +1,5 @@
 import { skillJobRequest } from '../routes/hiveskills.js';
+import { embermendReaderPaths } from '../routes/embermend-reader.js';
 import { embermendOperationSchema } from '@hivemagnus/magnus-contracts/embermend';
 import { z as zSchema } from 'zod';
 import { agentIdentitySchema, hiveEventFeedResponseSchema } from '@hivemagnus/magnus-contracts/browser';
@@ -3125,6 +3126,7 @@ export function buildOpenApiSpec() {
     components: {
       securitySchemes: {
         embermendExecutorBearer: { type: 'http', scheme: 'bearer', description: 'Endpoint-scoped Embermend credential with exact installation, targets and action versions. Never a node or administrator credential.' },
+        embermendReaderBearer: { type: 'http', scheme: 'bearer', description: 'Scoped Ops reader credential bound to a linked Agent node.' },
         skillsExecutorBearer:{type:'http',scheme:'bearer',bearerFormat:'opaque',description:'An Oathweave client-credentials token (audience magnus, permission magnus:hiveskills) of a client linked with role HIVESKILLS_SERVICE to the registry, or the deprecated dedicated static registry credential; only configured targets and exact native sync operations, never general commands.'},
         cindertraceSignature: { type: 'apiKey', in: 'header', name: 'x-cindertrace-signature', description: 'Dedicated response HMAC bound to method, path, exact body, x-cindertrace-time and x-cindertrace-nonce. Responses are signed against the same request binding.' },
         apiSecret: {
@@ -3181,6 +3183,17 @@ function inlinePaths(): Record<string, Record<string, unknown>> {
       '/embermend/capabilities': { get: { summary: 'Read enrolled Embermend target capabilities within an exact product grant', tags: ['Operations'], security: [{embermendExecutorBearer:[]}], responses: {200:{description:'Installation identity, compatible targets and supported action versions'},401:{description:'Endpoint-scoped credential required'}} } },
       '/embermend/operations': { post: { summary: 'Dispatch an exact authorized Embermend operation or separately approved quiescent-owner settlement', tags: ['Operations'], security: [{embermendExecutorBearer:[]}], requestBody: {required:true,content:{'application/json':{schema:zod(embermendOperationSchema)}}}, responses:{202:{description:'Durable original operation queued for managed admission'},200:{description:'Original receipt, request binding and retained outcome; success is not security verification'},403:{description:'Target or action outside product grant'},409:{description:'Incompatible enrollment, changed identity or uncertain execution'}} } },
       '/embermend/operations/{id}': { get: { summary: 'Reconcile the original signed Embermend operation without replay', tags: ['Operations'], security: [{embermendExecutorBearer:[]}], parameters:[{name:'id',in:'path',required:true,schema:{type:'string'}}], responses:{200:{description:'Original signed completion and ownership state'},404:{description:'No operation reserved for this integration'}} } },
+      ...Object.fromEntries(embermendReaderPaths.map(path => [
+        '/embermend-read' + path.replace(':id', '{id}'),
+        { get: { summary: 'Relay a scoped Embermend read on the Ops Agent listener', tags: ['Operations'],
+          security: [{ embermendReaderBearer: [] }],
+          parameters: path.includes(':id') ? [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }]
+            : path === '/recommendations' ? [{ name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 200 } },
+              { name: 'after', in: 'query', schema: { type: 'string', maxLength: 512 } }] : [],
+          responses: { 200: { description: 'Authorized Embermend response' }, 401: { description: 'Reader credential required' },
+            403: { description: 'The current binding or requested scope does not permit this read' } },
+        } },
+      ])),
       '/hiveskills/jobs/{id}': { post: { summary: 'Execute one exact approved HiveSkills publication through enrolled native admission', tags:['Skills'], requestBody:{required:true,content:{'application/json':{schema:zSchema.toJSONSchema(skillJobRequest)}}}, security: [{skillsExecutorBearer:[]}], parameters:[{name:'id',in:'path',required:true,schema:{type:'string',format:'uuid'}}], responses:{200:{description:'Bounded durable outcome; admitted operations are never replayed'},409:{description:'Publication conflict, not admitted or uncertain'}} }, get:{summary:'Reconcile only the original signed HiveSkills operation receipt',tags:['Skills'],security:[{skillsExecutorBearer:[]}],parameters:[{name:'id',in:'path',required:true,schema:{type:'string',format:'uuid'}},{name:'target',in:'query',required:true,schema:{type:'string'}}],responses:{200:{description:'Existing durable outcome'}}} },
       '/security-integration/response/execute': { post: { summary: 'Execute an exact Cindertrace-approved response through managed node admission', tags: ['Cindertrace'], security: [{cindertraceSignature:[]}], requestBody: {required:true,content:{'application/json':{schema:zSchema.toJSONSchema(responseRequestSchema)}}}, responses: { 200: { description: 'Signed completion receipt' }, 409: { description: 'Expired, already claimed, blocked, or uncertain execution' } } } },
       '/security-integration/response/{id}': { get: { summary: 'Read an existing Cindertrace execution without replay', tags: ['Cindertrace'], security: [{cindertraceSignature:[]}], parameters:[{name:'id',in:'path',required:true,schema:{type:'string'}}], responses: { 200: { description: 'Signed existing execution status' } } } },

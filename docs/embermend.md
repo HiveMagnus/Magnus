@@ -6,6 +6,21 @@ execution, resource admission and signed receipts. The integration is disabled
 unless the server has explicit product grants and the node has reviewed local
 resource configuration. Existing node credentials are never exposed to Embermend.
 
+## Read relay on Hive Ops
+
+`MAGNUS_EMBERMEND_READER_CONFIG` points to an owner-only JSON file read by
+the control API. It holds the fixed `upstream` origin and a `grants` array.
+Each grant has a `tokenSha256`, `nodeId`, `agentServerId`, and its own Oathweave
+`clientId` and `clientSecret`. Set `evidence` to true only for a reader with a
+corresponding evidence grant. Register each service identity in Embermend with
+the exact installation, applications and targets that this profile may read.
+
+Put the random 32-byte base64url bearer in the profile's protected environment.
+Magnus verifies the hash and current Agent server binding before requesting the
+scoped upstream token. The Ops Agent port serves the read route at
+`/api/v1/embermend-read`. Rotate a reader credential by replacing its hash in
+the protected file and updating the corresponding profile.
+
 `MAGNUS_EMBERMEND_GRANTS_JSON` binds a distinct hashed service credential to an
 installation, product installation, stable logical targets, environments and
 allowed versioned actions. It grants no console administration authority.

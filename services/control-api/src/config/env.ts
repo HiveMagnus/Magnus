@@ -175,6 +175,7 @@ export const envSchema = z.object({
   MAGNUS_AGENT_DIRECTORY_URL: z.url({ protocol: /^https$/ }).optional(),
   MAGNUS_AGENT_DIRECTORY_CLIENT_ID: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/).optional(),
   MAGNUS_AGENT_DIRECTORY_CLIENT_SECRET: z.string().min(32).optional(),
+  MAGNUS_EMBERMEND_READER_CONFIG: z.string().startsWith('/').optional(),
   /** Deprecated, one release: `legacy` reads the caller-written x-acting-subject header on the Ardent bridge again. */
   MAGNUS_ARDENT_ACTING_SUBJECT_HEADER: z.enum(['off', 'legacy']).optional(),
 

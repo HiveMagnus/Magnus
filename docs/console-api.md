@@ -11,7 +11,7 @@ moved without updating it.
 | Class | Meaning | Rows | At the ingress |
 |---|---|---|---|
 | `browser` | A person's console drives it with a user token | 171 | Allow the exact method and path |
-| `machine` | Agents, services and integrations, with their own credentials | 83 | Deny |
+| `machine` | Agents, services and integrations, with their own credentials | 93 | Deny |
 | `exclude` | Reachable with a user token, but no console needs it, or it was written for a server-side caller | 148 | Deny until a feature needs it and it is reviewed |
 | `retired` | Always answers 404 or 410 | 10 | Deny |
 
@@ -663,6 +663,16 @@ consent route also serve plugin and MCP revisions, as they did before. `GET
 | GET | `/api/v1/embermend/capabilities` | machine | `service-secret:embermend` | Exact product target and action grants; no node credentials or general administration. |
 | GET | `/api/v1/embermend/operations/:id` | machine | `service-secret:embermend` | Original signed receipt and retained ownership; no replay. |
 | POST | `/api/v1/embermend/operations` | machine | `service-secret:embermend` | Durable asynchronous managed admission; target environment and action versions are bounded. |
+| GET | `/api/v1/embermend-read/builds` | machine | `service-secret:embermend-reader` | Scoped Ops relay. |
+| GET | `/api/v1/embermend-read/campaigns/:id/report` | machine | `service-secret:embermend-reader` | Scoped Ops relay. |
+| GET | `/api/v1/embermend-read/entities` | machine | `service-secret:embermend-reader` | Scoped Ops relay. |
+| GET | `/api/v1/embermend-read/evidence/:id` | machine | `service-secret:embermend-reader` | Requires the reader's evidence grant. |
+| GET | `/api/v1/embermend-read/exceptions` | machine | `service-secret:embermend-reader` | Scoped Ops relay. |
+| GET | `/api/v1/embermend-read/findings` | machine | `service-secret:embermend-reader` | Scoped Ops relay. |
+| GET | `/api/v1/embermend-read/jobs/:id` | machine | `service-secret:embermend-reader` | Scoped Ops relay. |
+| GET | `/api/v1/embermend-read/policies` | machine | `service-secret:embermend-reader` | Scoped Ops relay. |
+| GET | `/api/v1/embermend-read/readiness` | machine | `service-secret:embermend-reader` | Scoped Ops relay. |
+| GET | `/api/v1/embermend-read/recommendations` | machine | `service-secret:embermend-reader` | Scoped Ops relay with validated pagination. |
 
 ## Explicit denies
 
