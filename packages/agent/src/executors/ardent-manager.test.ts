@@ -4,9 +4,10 @@ import { lstat, mkdtemp, mkdir, readFile, readdir, rename, rm, symlink, writeFil
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
 import { ARDENT_MANAGEMENT_BODY_LIMIT_BYTES, ardentActionBodyLimit, ardentActionReachesProfile, ardentArtifactMaxBytes, ardentPackageNames, ardentUserUnit, createArdentInstallStage, createArdentRoutes, type OwnerRunner, hermesTrafficConsumersDisabled, installSkill, ownerCommand, packageTreeDigest, promoteArdentPackage, readArdentState, readSkillReceipts, relayBody, SkillInstallRefused, verifiedInstalledArdentPackage, withArdentLifecycle, writeProfileCredential, writeProfileEnv } from './ardent-manager.js';
+import { writeLinkedProfileCredential } from './ardent-manager.js';
 
 const dirs: string[] = [];
 const servers: Server[] = [];
@@ -1064,6 +1065,30 @@ describe('relayBody', () => {
 });
 
 describe('profile HiveMem credential', () => {
+  it('installs the bound CA privately and retries the restart for the same credential only', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'magnus-ardent-linked-ca-'));
+    dirs.push(dir);
+    const fixture = join(dir, 'fixture.pem');
+    execFileSync('openssl', ['req', '-x509', '-newkey', 'ed25519', '-nodes', '-days', '1', '-subj', '/CN=agents.example.com',
+      '-keyout', join(dir, 'cert.key'), '-out', fixture], { stdio: 'ignore' });
+    const linkedCa = await readFile(fixture, 'utf8');
+    const env = join(dir, '.env');
+    await writeFile(env, 'ARDENT_API_TOKEN=private-fixture-token\n', { mode: 0o600 });
+    expect(await writeLinkedProfileCredential(dir, { token: 'first.fixture.token', linkedCa })).toBe(true);
+    expect(await writeLinkedProfileCredential(dir, { token: 'first.fixture.token', linkedCa })).toBe(true);
+    const saved = await readFile(env, 'utf8');
+    const selected = saved.match(/^NODE_EXTRA_CA_CERTS=(.+)$/m)?.[1];
+    expect(selected).toMatch(/hive-agent-server-ca-[a-f0-9]{64}\.pem$/);
+    expect(await readFile(selected!, 'utf8')).toBe(linkedCa);
+    expect((await lstat(selected!)).mode & 0o777).toBe(0o600);
+    expect(saved).toContain('ARDENT_API_TOKEN=private-fixture-token');
+    expect(await writeLinkedProfileCredential(dir, { token: 'second.fixture.token', linkedCa })).toBe(false);
+    expect(await readFile(env, 'utf8')).not.toContain('MAGNUS_HIVE_CA_RESTART_FOR_CREDENTIAL');
+    await writeFile(env, 'NODE_EXTRA_CA_CERTS=/opt/example/other-ca.pem\n', { mode: 0o600 });
+    await expect(writeLinkedProfileCredential(dir, { token: 'second.fixture.token', linkedCa })).rejects.toThrow(/already uses/);
+    expect(await readFile(env, 'utf8')).toBe('NODE_EXTRA_CA_CERTS=/opt/example/other-ca.pem\n');
+  });
+
   it('sets the token key atomically and keeps every other line private', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'magnus-ardent-credential-'));
     dirs.push(dir);

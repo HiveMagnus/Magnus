@@ -20,7 +20,7 @@ import { createNotification } from './notification-service.js';
 import { getArdentInstallation, getArdentProfileResource, performArdentAction } from './ardent-service.js';
 import {
   ardentHiveMemAgentId, ardentHiveMemCredentialRequest, ardentHiveMemDisplayName, ardentHiveMemSettings, ardentHiveMemSupportsRenewal, HiveMemEnrollmentError,
-  requestArdentHiveMemCredential, requireNodeArdentHiveMemSettings, type ArdentHiveMemPlan, type ArdentHiveMemSettings,
+  requestArdentHiveMemCredential, requireNodeArdentHiveMemSettings, linkedHiveMemAuthority, type ArdentHiveMemPlan, type ArdentHiveMemSettings,
 } from './ardent-hivemem.js';
 
 /** How often the job looks for credentials to renew. */
@@ -206,13 +206,15 @@ function reloadUnsupported(error: unknown): boolean {
 type Activation = 'reloaded' | 'restarted' | 'deferred';
 
 /** Make the running gateway use the token just written to its `.env`. A stopped profile reads it when it starts. */
-async function activate(row: Row, running: boolean): Promise<Activation> {
+async function activate(row: Row, running: boolean, restartForTrust: boolean): Promise<Activation> {
   if (!running) return 'deferred';
-  try {
-    await deps.action(row.nodeId, row.profile, 'hivemem-credential-reload');
-    return 'reloaded';
-  } catch (error: unknown) {
-    if (!reloadUnsupported(error)) throw error;
+  if (!restartForTrust) {
+    try {
+      await deps.action(row.nodeId, row.profile, 'hivemem-credential-reload');
+      return 'reloaded';
+    } catch (error: unknown) {
+      if (!reloadUnsupported(error)) throw error;
+    }
   }
   await assertClaim(row);
   await deps.action(row.nodeId, row.profile, 'service-restart');
@@ -252,7 +254,7 @@ async function renew(row: Row, settings: ArdentHiveMemSettings): Promise<{ expir
   // The entire wire policy and its destination/principal binding are durable BEFORE issuance.
   // A retry also freezes scopes, descriptions and the display name across upgrades/settings drift.
   let pending: { plan: ArdentHiveMemPlan; authority: string; startedAt: string };
-  const authority = createHash('sha256').update(JSON.stringify([settings.apiUrl, settings.auth.kind,
+  const authority = linkedHiveMemAuthority(settings) ?? createHash('sha256').update(JSON.stringify([settings.apiUrl, settings.auth.kind,
     settings.auth.kind === 'token' ? settings.auth.token : [settings.auth.tokenUrl, settings.auth.clientId]])).digest('hex');
   if (row.pendingJson) pending = JSON.parse(row.pendingJson) as typeof pending;
   else {
@@ -271,9 +273,12 @@ async function renew(row: Row, settings: ArdentHiveMemSettings): Promise<{ expir
   // Neither delivery nor activation failure advances the key. Repeat the SAME token, even when
   // the node committed a credential write but its response was lost.
   await assertClaim(row);
-  await deps.action(row.nodeId, row.profile, 'hivemem-credential-set', undefined, { token: issued.token });
+  const written = await deps.action(row.nodeId, row.profile, 'hivemem-credential-set', undefined,
+    { token: issued.token, ...(settings.ca ? { linkedCa: settings.ca } : {}) }) as { restartForTrust?: unknown };
+  if (settings.ca && typeof written?.restartForTrust !== 'boolean')
+    throw new Error('The Magnus node agent cannot confirm linked HiveMem trust; upgrade it before retrying');
   await assertClaim(row);
-  const activation = await activate(row, profile.running);
+  const activation = await activate(row, profile.running, written?.restartForTrust === true);
   const warning = activation === 'deferred' ? null : await verify(row);
   return { expiresAt: issued.expiresAt ?? pending.plan.expiresAt, activation, operationId: issued.operationId,
     previousCredentialValidUntil: new Date(Date.parse(pending.startedAt) + RENEWAL_GRACE_SECONDS * 1000).toISOString(),

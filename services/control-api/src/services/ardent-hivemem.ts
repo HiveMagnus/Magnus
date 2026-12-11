@@ -110,6 +110,17 @@ export async function requireNodeArdentHiveMemSettings(nodeId: string): Promise<
   return { ...settings, agentServerId: target.id, ca: target.ca, auth: { ...settings.auth, audience: target.audience } };
 }
 
+/** A pending linked credential operation must keep the Agent server, endpoint, trust and audience
+ * with which it was first made. Existing standalone receipts do not carry an installation binding. */
+export function linkedHiveMemAuthority(settings: ArdentHiveMemSettings): string | undefined {
+  if (!settings.agentServerId) return undefined;
+  if (!settings.ca || settings.auth.kind !== 'oathweave' || !settings.auth.audience)
+    throw new HttpError(503, 'HIVEMEM_ENROLLMENT_UNAVAILABLE', 'The linked HiveMem authority is incomplete');
+  return createHash('sha256').update(JSON.stringify([
+    settings.agentServerId, settings.apiUrl, settings.ca, settings.auth.audience, settings.auth.tokenUrl, settings.auth.clientId,
+  ])).digest('hex');
+}
+
 /** A stable HiveMem agent ID for a node profile: readable, unique, and within HiveMem's 2-32 `[a-z0-9_-]`. */
 export function ardentHiveMemAgentId(nodeId: string, profile: string): string {
   const slug = profile.toLowerCase().replace(/[^a-z0-9_-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 16) || 'agent';

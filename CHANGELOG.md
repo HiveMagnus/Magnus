@@ -14,6 +14,8 @@ All notable changes to this project are documented in this file. The format is b
   current Agent server connection. Profile setup uses that connection for Emberpath as well.
 - Hive 4 Ops pulls approved HiveSkills deployment jobs from linked Agent servers and reports
   results and target readiness. The existing durable job ledger handles retries and reconciliation.
+- The node agent loads the linked server's CA when an Ardent profile starts. A renewal restarts a
+  running profile when its trust bundle changes and uses credential reload for an unchanged bundle.
 
 - Rebuilds the suite container images with Node.js 26.15.0.
 

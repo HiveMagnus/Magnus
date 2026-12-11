@@ -2,7 +2,7 @@ import { constants } from 'node:fs';
 import { readFile, readdir, lstat, realpath, rename } from 'node:fs/promises';
 import { userInfo } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, X509Certificate } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import { execFile } from 'node:child_process';
 import { Hono } from 'hono';
@@ -1002,6 +1002,56 @@ export async function writeProfileCredential(dir: string, key: typeof ARDENT_HIV
   await writeProfileEnv(dir, key, value);
 }
 
+const linkedCa = z.string().max(48 * 1024).refine(bundle => {
+  const certificate = /-----BEGIN CERTIFICATE-----[A-Za-z0-9+/=\r\n]+-----END CERTIFICATE-----/g;
+  const entries = bundle.match(certificate);
+  if (!entries || bundle.replace(certificate, '').trim()) return false;
+  try {
+    return entries.every(entry => Boolean(new X509Certificate(entry).raw.length));
+  } catch {
+    return false;
+  }
+});
+const hiveMemCredential = z.strictObject({ token: jwt, linkedCa: linkedCa.optional() });
+const linkedCaFile = /^hive-agent-server-ca-[a-f0-9]{64}\.pem$/;
+const caRestartKey = 'MAGNUS_HIVE_CA_RESTART_FOR_CREDENTIAL';
+
+/** Add the linked Agent server's CA to this Ardent profile. The native launcher loads this file
+ * before Node starts. Remember which credential needs a restart so a lost reply cannot turn it
+ * into a hot reload when the same credential is sent again. */
+export async function writeLinkedProfileCredential(dir: string, input: { token: string; linkedCa: string },
+  overrides: Partial<OwnerFsDeps> = {}): Promise<boolean> {
+  hiveMemCredential.parse(input);
+  const files = await ownerFs(dir, overrides);
+  const file = join(dir, '.env');
+  const caPath = join(dir, `hive-agent-server-ca-${createHash('sha256').update(input.linkedCa).digest('hex')}.pem`);
+  const info = await files.read(file, { maxBytes: 64_000 }).catch(invalidCredentialFile);
+  if ((info.mode & 0o077) !== 0) throw new Error('Ardent credential file is invalid');
+  const environment = parseEnv(info.data);
+  const priorPath = environment['NODE_EXTRA_CA_CERTS'];
+  if (priorPath && (dirname(priorPath) !== dir || !linkedCaFile.test(basename(priorPath))))
+    throw new Error('This Ardent profile already uses a different extra CA file');
+  // Dotenv's JSON quoting cannot safely represent every valid filesystem path.
+  if (!/^[A-Za-z0-9_./-]+$/.test(caPath)) throw new Error('Hive Agent server CA needs a standard profile path');
+  const priorCa = await files.read(caPath, { maxBytes: 48 * 1024 }).then(content => content.data.toString('utf8')).catch((error: unknown) => {
+    if (error instanceof OwnerFsError && error.code === 'ENOENT') return undefined;
+    throw error;
+  });
+  const credential = createHash('sha256').update(input.token).digest('hex');
+  const trustChanged = priorCa !== input.linkedCa || environment['NODE_EXTRA_CA_CERTS'] !== caPath;
+  const restart = trustChanged || environment[caRestartKey] === credential;
+  const lines = info.data.toString('utf8').split(/\r?\n/).filter(line =>
+    !/^\s*(?:export\s+)?(?:ARDENT_HIVEMEM_TOKEN|NODE_EXTRA_CA_CERTS|MAGNUS_HIVE_CA_RESTART_FOR_CREDENTIAL)\s*=/.test(line));
+  while (lines.at(-1) === '') lines.pop();
+  const signedEnvironment = [...lines, `${ARDENT_HIVEMEM_TOKEN_ENV}=${input.token}`, `NODE_EXTRA_CA_CERTS=${caPath}`,
+    ...(restart ? [`${caRestartKey}=${credential}`] : []), ''].join('\n');
+  const owner = { uid: info.uid, gid: info.gid };
+  // Keep the old bundle available until the environment has switched to the new fingerprint.
+  if (priorCa !== input.linkedCa) await files.write(caPath, input.linkedCa, { mode: 0o600, owner });
+  if (!info.data.equals(Buffer.from(signedEnvironment))) await files.write(file, signedEnvironment, { mode: 0o600, owner });
+  return restart;
+}
+
 /** Write ARDENT_INSTANCE_REF into one profile's `.env`. Root only, like the HiveMem credential. */
 async function setInstanceRef(root: ArdentRoot, profile: string, body: unknown): Promise<object> {
   if (process.getuid?.() !== 0) throw new Error('Ardent profile environment management requires a root node manager');
@@ -1037,11 +1087,14 @@ async function setInstanceRefs(root: ArdentRoot, nodeId: string): Promise<{ writ
 
 async function setHiveMemCredential(root: ArdentRoot, profile: string, body: unknown): Promise<object> {
   if (process.getuid?.() !== 0) throw new Error('Ardent credential management requires a root node manager');
-  const input = z.object({ token: jwt }).strict().parse(body);
+  const input = hiveMemCredential.parse(body);
   const { dir } = await profileConfig(root.root, profile);
-  await writeProfileCredential(dir, ARDENT_HIVEMEM_TOKEN_ENV, input.token);
+  let restartForTrust = false;
+  if (input.linkedCa === undefined) await writeProfileCredential(dir, ARDENT_HIVEMEM_TOKEN_ENV, input.token);
+  else restartForTrust = await writeLinkedProfileCredential(dir, { token: input.token, linkedCa: input.linkedCa });
   // Report only that the key is set: the token never leaves the node again.
-  return { profile, tokenEnv: ARDENT_HIVEMEM_TOKEN_ENV, configured: true, activationRequired: true };
+  return { profile, tokenEnv: ARDENT_HIVEMEM_TOKEN_ENV, configured: true, activationRequired: true,
+    ...(input.linkedCa === undefined ? {} : { restartForTrust }) };
 }
 
 /**

@@ -24,6 +24,7 @@ import { fetchArdentSkillRelease, type ArdentSkillRelease } from './ardent-hives
 import { dependencyReport, discoveredEndpoint } from './discovery.js';
 import {
   ARDENT_HIVEMEM_TOKEN_ENV, ardentHiveMemAgentId, ardentHiveMemSupportsRenewal, HiveMemEnrollmentError, planArdentHiveMemCredential,
+  linkedHiveMemAuthority,
   prepareArdentHiveMem, requestArdentHiveMemCredential, requireNodeArdentHiveMemSettings, type ArdentHiveMemAction, type ArdentHiveMemPlan,
   type ArdentHiveMemSettings,
 } from './ardent-hivemem.js';
@@ -585,7 +586,13 @@ const STEPS: Record<StepName, (context: Context) => Promise<Result>> = {
       nodeId: context.row.nodeId, nodeName: name, profile: context.row.profile, action });
     // The plan is stored before the request, so a retry repeats it and HiveMem replays the same credential.
     let current = (context.step.receipt?.['plan'] as ArdentHiveMemPlan | undefined) ?? plan('enroll');
-    const remember = async () => { context.step.receipt = { ...context.step.receipt, plan: current }; await context.save(); };
+    const authority = linkedHiveMemAuthority(settings);
+    if (context.step.receipt?.['plan'] && context.step.receipt['authority'] !== authority)
+      throw new HttpError(409, 'HIVEMEM_BINDING_CHANGED', 'HiveMem link changed during credential provisioning');
+    const remember = async () => {
+      context.step.receipt = { ...context.step.receipt, plan: current, ...(authority ? { authority } : {}) };
+      await context.save();
+    };
     await remember();
     let issued: Awaited<ReturnType<ArdentDeployDeps['credential']>> | undefined;
     let fallbacks: ArdentHiveMemAction[] | undefined;
@@ -611,10 +618,13 @@ const STEPS: Record<StepName, (context: Context) => Promise<Result>> = {
         await remember();
       }
     }
-    await deps.action(context.row.nodeId, context.row.profile, 'hivemem-credential-set', undefined, { token: issued.token });
+    const written = await deps.action(context.row.nodeId, context.row.profile, 'hivemem-credential-set', undefined,
+      { token: issued.token, ...(settings.ca ? { linkedCa: settings.ca } : {}) }) as { restartForTrust?: unknown };
+    if (settings.ca && typeof written?.restartForTrust !== 'boolean')
+      throw new HttpError(409, 'AGENT_UPGRADE_REQUIRED', 'The Magnus node agent cannot confirm linked HiveMem trust');
     await deps.record({ nodeId: context.row.nodeId, profile: context.row.profile, agentId: issued.agentId, workspaceId: current.workspaceId,
       expiresAt: issued.expiresAt });
-    return { receipt: { plan: current, agentId: issued.agentId, workspaceId: settings.workspaceId, expiresAt: issued.expiresAt,
+    return { receipt: { plan: current, ...(authority ? { authority } : {}), agentId: issued.agentId, workspaceId: settings.workspaceId, expiresAt: issued.expiresAt,
       action: current.action, tokenEnv: ARDENT_HIVEMEM_TOKEN_ENV } };
   },
 
