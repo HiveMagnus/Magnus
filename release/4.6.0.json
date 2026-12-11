@@ -1,5 +1,5 @@
 {
-  "summary": "Draft for the 4.6.0 release. Add the Oathweave Agent server directory and placement safeguards for Hive 4.",
+  "summary": "Add Hive 4 Ops Agent server binding, scoped product access, and linked HiveSkills pull deployments.",
   "breaking": false,
   "minUpgradeFrom": "4.0.0",
   "newRequiredEnv": [],
@@ -8,6 +8,7 @@
     { "name": "MAGNUS_AGENT_DIRECTORY_URL", "component": "server", "description": "Oathweave HTTPS API base URL for the Agent server directory." },
     { "name": "MAGNUS_AGENT_DIRECTORY_CLIENT_ID", "component": "server", "description": "Oathweave directory machine client ID." },
     { "name": "MAGNUS_AGENT_DIRECTORY_CLIENT_SECRET", "component": "server", "secret": true, "description": "Secret for the directory machine client." },
+    { "name": "MAGNUS_EMBERMEND_READER_CONFIG", "component": "server", "description": "Protected configuration file for scoped Embermend readers on Hive Ops." },
     { "name": "MAGNUS_AGENT_INSTALLATION_KIND", "component": "agent", "description": "Hive 4 host kind that controls Ardent profile placement." }
   ],
   "removedEnv": [],
