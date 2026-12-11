@@ -71,6 +71,7 @@ let now: Date;
 let running: boolean;
 let profilePresent: boolean;
 let reloadSupported: boolean;
+let restartForTrust: boolean;
 let actions: string[];
 let delivered: string[];
 const credential = vi.fn();
@@ -87,6 +88,7 @@ beforeEach(() => {
   running = true;
   profilePresent = true;
   reloadSupported = true;
+  restartForTrust = false;
   actions = [];
   delivered = [];
   credential.mockReset();
@@ -108,7 +110,7 @@ beforeEach(() => {
       actions.push(action);
       if (action === 'hivemem-credential-reload' && !reloadSupported) throw new AgentResponseError(404, null);
       if (action === 'hivemem-credential-set') delivered.push((body as { token: string }).token);
-      return {};
+      return { restartForTrust };
     },
     delay: async () => undefined,
     now: () => now,
@@ -191,6 +193,29 @@ describe('Ardent HiveMem credential renewal', () => {
     expect(await renewal.renewDueArdentHiveMemCredentials()).toMatchObject({ renewed: 1, failed: 0 });
     expect(settingsForNode.mock.calls).toEqual([['node-1'], ['node-1']]);
     expect(credential).toHaveBeenCalledWith(linkedSettings, expect.objectContaining({ action: 'renew' }));
+  });
+
+  it('restarts after delivering changed linked trust and holds a pending renewal if the link changes', async () => {
+    vi.stubEnv('MAGNUS_INSTALLATION_KIND', 'ops');
+    await enrolled();
+    now = new Date(START.getTime() + 361 * HOUR);
+    const linkedSettings = { ...settings, apiUrl: 'https://agents.example.com/memory/', agentServerId: 'agents-linked',
+      ca: 'fixture-ca', auth: { kind: 'oathweave', tokenUrl: 'https://ops.example.com/oauth/token',
+        audience: 'hivemem@agents-linked', scope: 'hivemem:workspaces:write', clientId: 'fixture', clientSecret: 'fixture-client-secret' } };
+    settingsForNode.mockResolvedValue(linkedSettings);
+    restartForTrust = true;
+    expect(await renewal.renewDueArdentHiveMemCredentials()).toMatchObject({ renewed: 1, failed: 0 });
+    expect(actions).toEqual(['hivemem-credential-set', 'service-restart']);
+
+    now = new Date(now.getTime() + 361 * HOUR);
+    credential.mockRejectedValueOnce(new HiveMemEnrollmentError(503, 'HiveMem is unavailable'));
+    expect(await renewal.renewDueArdentHiveMemCredentials()).toMatchObject({ failed: 1 });
+    const calls = credential.mock.calls.length;
+    settingsForNode.mockResolvedValue({ ...linkedSettings, ca: 'another-fixture-ca' });
+    now = new Date(now.getTime() + 60_000);
+    expect(await renewal.renewDueArdentHiveMemCredentials()).toMatchObject({ failed: 1 });
+    expect(credential).toHaveBeenCalledTimes(calls);
+    expect([...store.rows.values()][0]).toMatchObject({ recoveryRequired: true, lastError: expect.stringContaining('identity changed') });
   });
 
   it('records a failure, retries with backoff, alerts, and goes critical near the deadline', async () => {
