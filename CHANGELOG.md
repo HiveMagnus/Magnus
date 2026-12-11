@@ -6,9 +6,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## [4.6.0] - 2026-12-11
+
+### Added
+
 - Hive Ops can relay scoped Embermend reads for an Ardent profile on a currently bound node.
   Each reader credential has a dedicated upstream Oathweave service client.
-
 - Mirror linked Agent servers from Oathweave on a Hive 4 Ops server. On Ops, the control API and
   host agent refuse to create, start or restart Ardent profiles on the control host.
 - An Ops-issued node enrollment token can name an active Agent server. Enrollment binds the
@@ -17,12 +20,25 @@ All notable changes to this project are documented in this file. The format is b
   current Agent server connection. Profile setup uses that connection for Emberpath as well.
 - Hive 4 Ops pulls approved HiveSkills deployment jobs from linked Agent servers and reports
   results and target readiness. The existing durable job ledger handles retries and reconciliation.
+
+### Changed
+
 - The node agent loads the linked server's CA when an Ardent profile starts. A renewal restarts a
   running profile when its trust bundle changes and uses credential reload for an unchanged bundle.
+- The suite container images run on Node.js 26.15.0.
 
-- Rebuilds the suite container images with Node.js 26.15.0.
+### New environment variables
 
-- Update the node agent and dashboard to Undici 8.14.1 for outbound HTTP client security fixes.
+- `MAGNUS_INSTALLATION_KIND` enables the Agent server directory on Hive 4 Ops.
+- `MAGNUS_AGENT_DIRECTORY_URL`, `MAGNUS_AGENT_DIRECTORY_CLIENT_ID` and
+  `MAGNUS_AGENT_DIRECTORY_CLIENT_SECRET` configure the scoped Oathweave directory client for Ops.
+- `MAGNUS_EMBERMEND_READER_CONFIG` points to the Ops configuration for scoped Embermend readers.
+- `MAGNUS_AGENT_INSTALLATION_KIND` controls profile placement on the node agent.
+
+### Migration impact
+
+- The two PostgreSQL migrations add the Agent server directory and optional enrollment bindings.
+  The server applies them through its normal migration command before startup.
 
 ## [4.5.5] - 2026-12-06
 
