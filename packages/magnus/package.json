@@ -1,6 +1,6 @@
 {
   "name": "@hivemagnus/magnus",
-  "version": "4.6.0",
+  "version": "4.6.1",
   "description": "Install, upgrade and roll back a Magnus server and console with one command: `npx @hivemagnus/magnus init`, then `magnus upgrade`. Pins exact, tested component versions, backs up PostgreSQL before every migration and reverts automatically when the new version fails its health check.",
   "keywords": [
     "magnus",
@@ -47,7 +47,7 @@
     "clean": "node -e \"const fs=require('node:fs');fs.rmSync('dist',{recursive:true,force:true});fs.rmSync('tsconfig.tsbuildinfo',{force:true})\""
   },
   "dependencies": {
-    "@hivemagnus/magnus-contracts": "4.6.0"
+    "@hivemagnus/magnus-contracts": "4.6.1"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
@@ -56,77 +56,29 @@
   },
   "magnusRelease": {
     "schema": 1,
-    "version": "4.6.0",
+    "version": "4.6.1",
     "engines": {
       "node": "^24.22.3 || ^26.13.1"
     },
     "components": {
-      "@hivemagnus/magnus-server": "4.6.0",
-      "@hivemagnus/magnus-ui": "4.6.0",
-      "@hivemagnus/magnus-contracts": "4.6.0",
-      "@hivemagnus/magnus-agent": "4.6.0"
+      "@hivemagnus/magnus-server": "4.6.1",
+      "@hivemagnus/magnus-ui": "4.6.1",
+      "@hivemagnus/magnus-contracts": "4.6.1",
+      "@hivemagnus/magnus-agent": "4.6.1"
     },
     "breaking": false,
     "minUpgradeFrom": "4.0.0",
     "engineProtocol": 2,
     "newRequiredEnv": [],
-    "newOptionalEnv": [
-      {
-        "name": "MAGNUS_INSTALLATION_KIND",
-        "component": "server",
-        "secret": false,
-        "description": "Set to ops on a Hive 4 Ops server."
-      },
-      {
-        "name": "MAGNUS_AGENT_DIRECTORY_URL",
-        "component": "server",
-        "secret": false,
-        "description": "Oathweave HTTPS API base URL for the Agent server directory."
-      },
-      {
-        "name": "MAGNUS_AGENT_DIRECTORY_CLIENT_ID",
-        "component": "server",
-        "secret": false,
-        "description": "Oathweave directory machine client ID."
-      },
-      {
-        "name": "MAGNUS_AGENT_DIRECTORY_CLIENT_SECRET",
-        "component": "server",
-        "secret": true,
-        "description": "Secret for the directory machine client."
-      },
-      {
-        "name": "MAGNUS_EMBERMEND_READER_CONFIG",
-        "component": "server",
-        "secret": false,
-        "description": "Protected configuration file for scoped Embermend readers on Hive Ops."
-      },
-      {
-        "name": "MAGNUS_AGENT_INSTALLATION_KIND",
-        "component": "agent",
-        "secret": false,
-        "description": "Hive 4 host kind that controls Ardent profile placement."
-      }
-    ],
+    "newOptionalEnv": [],
     "removedEnv": [],
-    "migrations": [
-      {
-        "name": "20261210210000_agent_servers",
-        "impact": "fast",
-        "note": ""
-      },
-      {
-        "name": "20261210224500_agent_server_enrollment",
-        "impact": "fast",
-        "note": ""
-      }
-    ],
+    "migrations": [],
     "agent": {
       "selfUpgradeProtocol": 1,
       "minLauncher": 1
     },
-    "summary": "Add Hive 4 Ops Agent server binding, scoped product access, and linked HiveSkills pull deployments.",
-    "notesUrl": "https://github.com/HiveMagnus/Magnus/releases/tag/v4.6.0",
+    "summary": "Stage Ardent 3.10.3 with reviewed Lucent 0.3.2 and check the pair before release.",
+    "notesUrl": "https://github.com/HiveMagnus/Magnus/releases/tag/v4.6.1",
     "allowScripts": {
       "@prisma/engines": true,
       "argon2": true,

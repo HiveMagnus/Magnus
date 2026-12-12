@@ -1,0 +1,9 @@
+{
+  "summary": "Stage Ardent 3.10.3 with reviewed Lucent 0.3.2 and check the pair before release.",
+  "breaking": false,
+  "minUpgradeFrom": "4.0.0",
+  "newRequiredEnv": [],
+  "newOptionalEnv": [],
+  "removedEnv": [],
+  "migrations": []
+}
