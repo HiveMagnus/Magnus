@@ -6,6 +6,24 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## [4.7.0] - 2026-12-12
+
+### Removed
+
+- The control API no longer accepts HiveSkills job submissions, job queries
+  or posture requests from registries. Use linked pull deployments. Finish
+  or reconcile pending operations before upgrading and remove static
+  registry bearer hashes and obsolete service links.
+
+### New environment variables
+
+None. The existing target map needs the approved Agent server ID.
+
+### Migration impact
+
+No database migrations. Use HiveSkills 1.15 with pull delivery and upgrade
+the host agent alongside the server. Suite 3 stays on its signed versions.
+
 ## [4.6.1] - 2026-12-12
 
 ### Fixed

@@ -11,7 +11,7 @@ moved without updating it.
 | Class | Meaning | Rows | At the ingress |
 |---|---|---|---|
 | `browser` | A person's console drives it with a user token | 171 | Allow the exact method and path |
-| `machine` | Agents, services and integrations, with their own credentials | 93 | Deny |
+| `machine` | Agents, services and integrations, with their own credentials | 90 | Deny |
 | `exclude` | Reachable with a user token, but no console needs it, or it was written for a server-side caller | 148 | Deny until a feature needs it and it is reviewed |
 | `retired` | Always answers 404 or 410 | 10 | Deny |
 
@@ -108,11 +108,7 @@ the client ID as the subject:
 {"issuer": "https://identity.example.com", "subject": "ardent-studio", "localUserId": "ardent-studio", "role": "ARDENT_SERVICE"}
 ```
 
-A HiveSkills registry executor is linked the same way with role `HIVESKILLS_SERVICE`, its
-`localUserId` naming the registry in `MAGNUS_HIVESKILLS_DEPLOYMENTS_JSON`, and its tokens need the
-permission `magnus:hiveskills`. Such a link reaches only `/api/v1/hiveskills/*` for that registry
-([server README](../services/control-api/README.md#hiveskills-execution-bridge)); every other route
-answers 403, and an Ardent service link cannot use the HiveSkills routes.
+HiveSkills deployments use a scoped pull worker on Ops. There is no inbound registry executor endpoint.
 
 The token needs audience `magnus`, `actorType` `SERVICE_ACCOUNT`, `token_type` `access`, a subject equal
 to its `clientId`, no `sessionId`, a lifetime of at most 15 minutes and the permission `magnus:ardent`
@@ -722,9 +718,6 @@ Each row is a non-browser route that a broader `browser` pattern also matches. D
 | GET | `/api/v1/hermes-registry/status` | machine | `user:any` | Hermes registry, machine-only by instruction. |
 | POST | `/api/v1/hermes-registry/targets` | machine | `user:ADMIN\|OPERATOR` | Hermes registry, machine-only by instruction. |
 | POST | `/api/v1/hermes-registry/tool-surface` | machine | `service-digest:hermes-registry-client` | Hermes registry, machine-only by instruction. |
-| GET | `/api/v1/hiveskills/jobs/:id` | machine | `oathweave-service:hiveskills\|service-digest:hiveskills` | Registry executor with an Oathweave service token, or the deprecated endpoint-scoped credential. |
-| POST | `/api/v1/hiveskills/jobs/:id` | machine | `oathweave-service:hiveskills\|service-digest:hiveskills` | Registry executor with an Oathweave service token, or the deprecated endpoint-scoped credential. |
-| GET | `/api/v1/hiveskills/targets/:target` | machine | `oathweave-service:hiveskills\|service-digest:hiveskills` | Registry executor with an Oathweave service token, or the deprecated endpoint-scoped credential. |
 | POST | `/api/v1/logs/ingest` | machine | `hmac` | Agent ingest with a per-node signed credential; the dashboard error reporter cannot supply it. |
 | GET | `/api/v1/mcp` | machine | `user:any` | Read-only MCP integration, machine-only by instruction. |
 | POST | `/api/v1/mcp` | machine | `user:any` | Read-only MCP integration, machine-only by instruction. |
