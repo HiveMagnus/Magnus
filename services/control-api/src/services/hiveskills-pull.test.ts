@@ -100,3 +100,18 @@ it('reconciles a prior admission without replay and leaves an expired lease alon
   expect(fixture.sync).not.toHaveBeenCalled();
   expect(fixture.receipt).not.toHaveBeenCalled();
 });
+
+it('rejects a stale registry bearer and never dispatches using an unbound or expired lease', async () => {
+  const { readSkillsExecutorSettings, dispatchSkillsJob, skillJobRequest } = await import('./hiveskills-executor.js');
+  vi.stubEnv('MAGNUS_HIVESKILLS_DEPLOYMENTS_JSON', JSON.stringify({ [first.id]: { tokenSha256: 'a'.repeat(64), targets: {} } }));
+  expect(() => readSkillsExecutorSettings()).toThrow(/Invalid/);
+  const { id, target, approvedBy, publicationSha256, manifest: publication } = makeOffer();
+  const body = { target, approvedBy, publicationSha256, manifest: publication };
+  const registry = { registryId: first.id, authentication: { method: 'linked-pull' as const, origin: first.origin, ca: first.ca },
+    targets: { [target]: { nodeId: 'node-1', agentTarget: 'native' } } };
+  expect(skillJobRequest.safeParse({ ...body, command: 'unexpected' }).success).toBe(false);
+  await expect(dispatchSkillsJob(registry, id, { ...body, target: 'other' }, Date.now()+10000)).rejects.toThrow();
+  await expect(dispatchSkillsJob(registry, id, { ...body, publicationSha256: 'b'.repeat(64) }, Date.now()+10000)).rejects.toThrow();
+  await expect(dispatchSkillsJob(registry, id, body, Date.now()-1)).rejects.toThrow(/expired/);
+  expect(fixture.sync).not.toHaveBeenCalled();
+});

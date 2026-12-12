@@ -207,14 +207,10 @@ them, and `magnus-server check` and `magnus-ui check` print which ones are on.
 
 ### HiveSkills deployments
 
-Optional HiveSkills deployments use a dedicated server-owned registry grant and an
-explicit already-enrolled node/profile map. Before enabling a registry, its
-operator may read `GET /api/v1/hiveskills/targets/{target}` with that registry's
-executor credential: an Oathweave service token linked with role `HIVESKILLS_SERVICE`, or the
-deprecated static bearer. This performs no dispatch: it checks current
-resource enrollment, heartbeat, retained ownership and the authenticated native
-client's configuration and file digests. An unavailable or changed target stays
-held for operator review. It does not enroll nodes or install software.
+Magnus pulls approved skill deployments from active Agent servers and
+reports readiness to the linked registry. Review the latest posture in
+HiveSkills before approving a publication. The registry cannot call a
+Magnus execution endpoint. Keep each target bound to its own server.
 
 The native target credential file must contain only `HIVE_SKILLS_URL`,
 `HIVE_SKILLS_TARGET_TOKEN`, `HIVE_SKILLS_HERMES_VERSION`, `HIVE_SKILLS_TARGET`,

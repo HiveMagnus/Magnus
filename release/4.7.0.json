@@ -1,0 +1,9 @@
+{
+  "summary": "Retire inbound HiveSkills push execution. Magnus leases approved deployments only from linked registries.",
+  "breaking": false,
+  "minUpgradeFrom": "4.0.0",
+  "newRequiredEnv": [],
+  "newOptionalEnv": [],
+  "removedEnv": [],
+  "migrations": []
+}

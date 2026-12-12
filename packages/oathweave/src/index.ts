@@ -30,8 +30,8 @@ export const OATHWEAVE_AUDIENCE = 'magnus';
 /**
  * A link's role is a ceiling for a person. A service role instead links an Oathweave machine
  * client (its subject is the client ID) to one fixed route set: `ARDENT_SERVICE` to the Ardent
- * bridge, `HIVESKILLS_SERVICE` to the HiveSkills executor routes of the registry its `localUserId`
- * names. A service link never authenticates a person and never grants a role.
+ * bridge. Keep the retired HIVESKILLS_SERVICE name reserved so old links never
+ * become people or acquire another service role.
  */
 export const oathweaveRoleSchema = z.enum(['ADMIN', 'OPERATOR', 'VIEWER', 'ARDENT_SERVICE', 'HIVESKILLS_SERVICE']);
 

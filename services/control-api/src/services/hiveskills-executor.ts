@@ -13,7 +13,6 @@ import { logAuditEvent } from './audit-service.js';
 export const skillsTargetSlug = z.string().regex(/^[a-z0-9][a-z0-9-]{1,62}$/);
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
 const executorSettings = z.record(skillsTargetSlug, z.strictObject({
-  tokenSha256: digest.optional(),
   targets: z.record(skillsTargetSlug, z.strictObject({ nodeId: z.string().min(1).max(128), agentTarget: skillsTargetSlug })),
 }));
 export const skillJobRequest = z.strictObject({
@@ -23,8 +22,7 @@ export const skillJobRequest = z.strictObject({
 
 export type SkillsExecutionRegistry = z.infer<typeof executorSettings>[string] & {
   registryId: string;
-  authentication: { method: 'oathweave'; clientId: string } | { method: 'static' }
-    | { method: 'linked-pull'; origin: string; ca: string };
+  authentication: { method: 'linked-pull'; origin: string; ca: string };
 };
 type JobOutcome = {
   jobId: string;
@@ -50,7 +48,7 @@ async function targetClient(registry: SkillsExecutionRegistry, target: string) {
   if (!binding) throw new HttpError(403, 'FORBIDDEN', 'Target is outside this registry executor grant');
   const node = await getDb().node.findUnique({ where: { id: binding.nodeId } });
   if (!node || node.status === 'DECOMMISSIONED') throw new HttpError(409, 'TARGET_UNAVAILABLE', 'Configured target is unavailable');
-  if (registry.authentication.method === 'linked-pull') {
+  {
     const link = await linkedAgentProduct(node.id, 'hiveskills');
     if (!link || link.id !== registry.registryId || link.origin !== registry.authentication.origin || link.ca !== registry.authentication.ca) {
       throw new HttpError(403, 'FORBIDDEN', 'Target is outside this Agent server installation');
@@ -107,7 +105,7 @@ export async function readSkillsTargetPosture(registry: SkillsExecutionRegistry,
 }
 
 export async function dispatchSkillsJob(registry: SkillsExecutionRegistry, id: string, body: z.infer<typeof skillJobRequest>,
-  leaseExpiresAt?: number): Promise<JobOutcome> {
+  leaseExpiresAt: number): Promise<JobOutcome> {
   const jobId = skillsCommandId(registry.registryId, id);
   if (createHash('sha256').update(JSON.stringify(body.manifest)).digest('hex') !== body.publicationSha256)
     throw new HttpError(409, 'PUBLICATION_CONFLICT', 'Publication digest differs');
@@ -122,15 +120,14 @@ export async function dispatchSkillsJob(registry: SkillsExecutionRegistry, id: s
     return observeSkillsJob(registry, body.target, id);
   }
   // A lease that ran out during preflight can be offered again by the registry.
-  if (leaseExpiresAt !== undefined && Date.now() >= leaseExpiresAt)
+  if (!Number.isFinite(leaseExpiresAt) || Date.now() >= leaseExpiresAt)
     throw new HttpError(409, 'SKILLS_LEASE_EXPIRED', 'The approval lease expired before admission');
-  const context = { action: registry.authentication.method === 'linked-pull' ? 'skill.pull' : 'skill.push',
+  const context = { action: 'skill.pull',
     actorId, targetType: 'node', targetId: node.id } as const;
   const details = { jobId, target: body.target, publicationSha256: body.publicationSha256, approvedBy: body.approvedBy,
-    authentication: registry.authentication.method,
-    ...(registry.authentication.method === 'oathweave' ? { clientId: registry.authentication.clientId } : {}) };
+    authentication: registry.authentication.method };
   await logAuditEvent({ ...context, details: { ...details, outcome: 'requested' } });
-  if (leaseExpiresAt !== undefined && Date.now() >= leaseExpiresAt)
+  if (!Number.isFinite(leaseExpiresAt) || Date.now() >= leaseExpiresAt)
     throw new HttpError(409, 'SKILLS_LEASE_EXPIRED', 'The approval lease expired before admission');
   try {
     const result = await client.syncHiveSkills(request, jobId);
