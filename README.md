@@ -1,10 +1,18 @@
 # Magnus
 
-[Project site: UI previews and installation walkthroughs](https://hivemagnus.com/).
+F4
 
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+![Fleet health and managed hosts in Magnus](https://hivemagnus.com/captures/fleet-overview.webp)
 
-**Magnus is self-hosted fleet management for Linux hosts and AI agents.** A small agent on each
+**Try it on its own.** Run `npx --yes @hivemagnus/magnus init --help` to inspect installer options. The [standalone quick start](#quick-start-standalone) covers PostgreSQL, Redis and the console.
+
+**In Hive 4.** The control API runs on Ops. Enroll the native host agent on each Agent server that will run managed profiles.
+
+[Hive:Magnus](https://hivemagnus.com/) · [Magnus guide](https://hivemagnus.com/guides/magnus.md)
+
+## Fleet management
+
+A small agent on each
 host reports to a central API server, and a browser console lets you see and operate the whole fleet:
 inventory and health, commands, cron jobs, files, logs, skills, rollouts, incidents and an
 append-only audit log. Magnus can also manage the AI agents that run on those hosts (Hermes Agent,
