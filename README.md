@@ -250,6 +250,11 @@ Secrets stay server-side, and a missing required secret stops the process instea
 to a default. TLS verification is never disabled. Please report vulnerabilities privately; see
 [SECURITY.md](SECURITY.md).
 
+## Community
+
+Ask usage questions and share examples in [Hive Discussions](https://github.com/HiveMagnus/Hive/discussions).
+For a reproducible bug, [open an issue in Magnus](https://github.com/HiveMagnus/Magnus/issues/new/choose).
+
 ## Contributing
 
 Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and the
