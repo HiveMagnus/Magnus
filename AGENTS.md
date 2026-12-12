@@ -55,8 +55,8 @@ Each workspace has its own `AGENTS.md` with package-specific guidance. Read it b
 - Never edit an applied Prisma migration; add a new one.
 - Published packages follow semver. Note user-facing changes in `CHANGELOG.md`.
 - Use Conventional Commits (`feat:`, `fix(server):`, `docs:` and so on).
-- Magnus manages Ardent agents, so it tracks the latest `@hivemagnus/ardent` release. After an Ardent
-  release, bump the three pins (root and agent `package.json`, agent `npm-shrinkwrap.json`), run
+- Magnus manages Ardent agents, so it tracks the latest `@hivemagnus/ardent` release. Coordinate both
+  releases in one window. After Ardent ships, bump the three pins (root and agent `package.json`, agent `npm-shrinkwrap.json`), run
   `npm install` and `npm run ardent:openapi:write`, and allow any new management routes in the node
   agent. `npm run ardent:latest:check` fails while Magnus is behind.
 
@@ -80,6 +80,15 @@ Ardent client, npm packs, release manifest and documentation checks). On a fresh
 server. `npm run lint` exists in `services/control-api` and `apps/dashboard`. The server's
 integration tests need a disposable PostgreSQL database named `magnus_ideas_*` and Redis; see the
 [server README](services/control-api/README.md#develop).
+
+## Stable release policy
+
+- Batch routine fixes into weekly patches and features into monthly minor releases.
+  Skip empty releases. Follow SemVer for breaking changes.
+- Expedite critical security fixes and repairs for broken installation or authentication.
+  Keep all required reviews, tests, signatures and publishing approvals.
+- Merge documentation and housekeeping to `main` without cutting a release.
+- Test exact `main` commits privately without public tags or publication. Never move release tags.
 
 ## Releases
 
