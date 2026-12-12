@@ -3,67 +3,27 @@
 Magnus is the fleet and agent manager of the Hive:Magnus suite: an API server, a node agent on each
 managed Linux host, shared contracts, and management of Ardent, Hermes Agent and Codex CLI agents.
 [HiveXUI](https://github.com/HiveMagnus/HiveXUI) is the suite's UI; Magnus keeps its own API and also
-runs on its own. The current release line is 3.x: node authentication uses per-node Ed25519 keys and
-`NODE_AUTH_MODE` defaults to `enforce` ([per-node credentials](docs/NODE_CREDENTIALS.md)).
+runs on its own. Use [per-node Ed25519 credentials](docs/NODE_CREDENTIALS.md).
+For Hive 4 Ops, keep managed profiles on linked Agent nodes. Distinguish a suite upgrade
+from a [standalone Magnus upgrade](UPGRADING.md).
 
-These instructions apply to AI coding agents (Claude Code, Codex, Copilot and others) and to human
-contributors. This is a **public repository**: everything committed, including commit messages, is
-published.
+## Public repository safeguards
 
-## Local context
-
-If an `AGENTS.local.md` exists in the repository root or in the directory you are working in, read it
-too. It holds the maintainer's private operational context, such as hosts and deployment notes.
-**Never commit it, quote it, or copy its contents into tracked files or commit messages.** The same
-applies to `CLAUDE.local.md`.
-
-## Privacy and secrets: hard rules
-
-1. **Never commit secrets.** This includes `.env` and `.env.*` (except `.env.example`), `.npmrc`,
-   private keys, certificates, `certs/`, databases (`*.db`, `*.sqlite`), backups, `state/`,
-   `artifacts/`, tokens, passwords, and API keys. Each of these is already covered by `.gitignore`.
-   Never force-add them (`git add -f`).
-2. **Never commit private infrastructure details.** This includes real hostnames, private network
-   domains (for example Tailscale MagicDNS names), IP addresses of real machines, SSH users, SSH host
-   keys, home directory paths (`/home/<user>`), TLS fingerprints of real hosts, account IDs, and
-   personal email addresses. Use placeholders instead:
-   - hosts: `magnus.example.com`, `node-1.example.com`
-   - IPs: the documentation ranges `192.0.2.0/24`, `198.51.100.0/24` and `203.0.113.0/24`, or RFC 1918
-     addresses in tests
-   - users: `admin` for application logins, `deploy` for SSH, `operator` for home directories
-   - paths: `/opt/<package>`, `~`, `$HOME`
-3. **Configuration comes from the environment.** Code reads hosts, users, and secrets from
-   environment variables or config files. It never ships personal defaults or fallback secret values.
-   A required secret that is missing must fail fast. Generating a strong random secret on first
-   install is fine.
-4. **Integrations stay optional.** Oathweave, Emberpath, HiveMem, an external security console,
-   Hermes Agent and Codex are optional. When one is not configured, the feature is off and
-   everything else keeps working. Never hard-code their URLs. Some of their settings keep the
-   products' former names (Hive IAM, Hive Router): `HIVE_OAUTH_*`, `HIVE_ROUTER_*`.
-   Call the products by their current names, but never rename a variable operators set.
-5. **Keep commit messages and PR text generic.** Describe what changed in the code. Don't mention
-   private machines, private projects, customers, or internal program names.
-6. **Test fixtures use fake data only**, such as `example.com`, `alice@example.com`, and obviously
-   fake tokens. Never use values copied from a real environment, even expired ones.
-7. **When in doubt, leave it out** and ask the maintainer.
-
-## Enforcement
-
-Run `npm run hooks:install` once per clone. The hooks in `.githooks/` run on every commit and push:
-
-| Hook | Checks |
-|---|---|
-| `pre-commit` | `scripts/check-private-data.sh --staged` (forbidden files and private terms) and `scripts/scan-secrets.sh` |
-| `commit-msg` | private terms in the commit message |
-| `pre-push` | all tracked files, plus the messages of every outgoing commit |
-
-Private terms come from an optional, gitignored `.private-terms` file in the repository root. It
-holds one case-insensitive extended regex per line, so the denylist itself is never published. CI
-runs `npm run scan:secrets` and `npm run check:private` on every push and pull request.
-
-**Never bypass the hooks** (`--no-verify`) or edit them to make a commit pass. If a check fails,
-remove or genericize the data. If the check itself is wrong, fix the check in a separate, reviewed
-change.
+- Read applicable `AGENTS.local.md` privately. Never commit, quote or copy local instructions
+  (including `CLAUDE.local.md`), secrets, environment files except `.env.example`, keys,
+  certificates, databases, backups, credentials or local state into public material.
+- Keep real hosts, IPs, domains, user paths, account IDs, fingerprints, personal emails and
+  private project names out of code, examples, fixtures, commits and PRs. Use synthetic data,
+  `example.com`, documentation addresses and `$HOME`. Ask if unsure.
+- Keep Oathweave, Emberpath, HiveMem, security console, Hermes and Codex integrations optional.
+  Disable only the missing integration. Preserve operator settings like `HIVE_OAUTH_*` and
+  `HIVE_ROUTER_*` while using current product names.
+- Read configuration from environment or config files. Fail on missing required secrets. First installs
+  may generate strong random secrets. Never ship fallbacks or force-add ignored files.
+- Install hooks once with `npm run hooks:install` and pinned Gitleaks with
+  `bash scripts/install-gitleaks.sh`. Keep optional private regexes in ignored `.private-terms`.
+  Hooks check staged files, messages and outgoing history for private data and secrets.
+  Never bypass or weaken them. Remove sensitive data or fix a faulty check in separate review.
 
 ## Repository layout
 
