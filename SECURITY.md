@@ -3,7 +3,7 @@
 ## Supported versions
 
 Security fixes are released for the latest major version (currently `3.x`) of each `@hivemagnus/magnus-*` package
-and the `ghcr.io/cheftaco/magnus-*` images.
+and the `ghcr.io/hivemagnus/magnus-*` images.
 Ardent (`@hivemagnus/ardent`) has its own repository and
 [security policy](https://github.com/HiveMagnus/Ardent/security/policy); report Ardent vulnerabilities there.
 

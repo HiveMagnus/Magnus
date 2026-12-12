@@ -25,7 +25,7 @@ module passes acceptance. Published versions stay available.
 The browser web terminal in HiveXUI needs [`services/fleet-gateway`](services/fleet-gateway), a
 separate gateway that is off by default. Opening a terminal requires an `ADMIN` account link, the
 `magnus:terminal` permission and fresh identity verification. Each release publishes its image as
-`ghcr.io/cheftaco/magnus-fleet-gateway` (see its [README](services/fleet-gateway/README.md)).
+`ghcr.io/hivemagnus/magnus-fleet-gateway` (see its [README](services/fleet-gateway/README.md)).
 
 ## Components
 
@@ -49,7 +49,7 @@ for registry setup and release verification.
 |---|---|---|
 | `apps/dashboard` | [`@hivemagnus/magnus-ui`](https://www.npmjs.com/package/@hivemagnus/magnus-ui) | The standalone web console (`magnus-ui start`), shipped as a prebuilt Next.js standalone server |
 | `services/control-api` | [`@hivemagnus/magnus-server`](https://www.npmjs.com/package/@hivemagnus/magnus-server) | The API server (`magnus-server migrate`, `magnus-server start`) with its Prisma schema and migrations |
-| `services/fleet-gateway` | `@hivemagnus/magnus-fleet-gateway` (container image `ghcr.io/cheftaco/magnus-fleet-gateway`, not on npm) | The web terminal gateway (`magnus-fleet-gateway start`, `magnus-fleet-gateway trust`) |
+| `services/fleet-gateway` | `@hivemagnus/magnus-fleet-gateway` (container image `ghcr.io/hivemagnus/magnus-fleet-gateway`, not on npm) | The web terminal gateway (`magnus-fleet-gateway start`, `magnus-fleet-gateway trust`) |
 | `packages/oathweave` | `@hivemagnus/magnus-oathweave` (private, bundled into the server and gateway, not on npm) | Oathweave resource token verification shared by the server and fleet gateway |
 | `packages/agent` | [`@hivemagnus/magnus-agent`](https://www.npmjs.com/package/@hivemagnus/magnus-agent) | The node agent (`magnus-agent`) with example systemd units |
 | `packages/contracts` | [`@hivemagnus/magnus-contracts`](https://www.npmjs.com/package/@hivemagnus/magnus-contracts) | Zod schemas and types shared by the server, the standalone console and the agent |
