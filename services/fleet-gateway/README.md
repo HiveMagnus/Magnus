@@ -141,7 +141,7 @@ yet. The gateway reports this as `RESOURCE_ADMISSION_REFUSED`.
 
 ## Running it
 
-The gateway ships as the container image `ghcr.io/cheftaco/magnus-fleet-gateway`, tagged `X.Y.Z`, `X.Y`
+The gateway ships as the container image `ghcr.io/hivemagnus/magnus-fleet-gateway`, tagged `X.Y.Z`, `X.Y`
 and `X`. It is not published to npm.
 
 ```bash
