@@ -34,6 +34,11 @@ export function fetchPublished(name, version, directory) {
   return join(directory, report.filename);
 }
 
+export function checkLucentPair(extensions, version) {
+  assert.equal(extensions.lucentCore, version,
+    `Staged Ardent ${version} needs a reviewed Lucent pair before release`);
+}
+
 export async function checkPinnedPackages(candidate, manifest, work, fetcher = fetchPublished, log = console.log) {
   const lock = JSON.parse(readFileSync(join(candidate, 'npm-shrinkwrap.json'), 'utf8'));
   const ardent = lock.packages['node_modules/@hivemagnus/ardent'];
@@ -46,8 +51,7 @@ export async function checkPinnedPackages(candidate, manifest, work, fetcher = f
 
   const extensions = await import(pathToFileURL(join(candidate, 'dist/executors/ardent-extensions.js')).href);
   const { packageTreeDigest } = await import(pathToFileURL(join(candidate, 'dist/executors/ardent-manager.js')).href);
-  if (extensions.lucentCore !== ardent.version)
-    console.log(`::warning::The reviewed Lucent core (${extensions.lucentCore}) is not the staged Ardent ${ardent.version}: new agents get no reviewed Lucent`);
+  checkLucentPair(extensions, ardent.version);
   const pins = new Map();
   for (const pin of [extensions.reviewedLucent, ...extensions.previouslyReviewedLucent]) {
     const key = `${pin.name}@${pin.version}`, known = pins.get(key);
