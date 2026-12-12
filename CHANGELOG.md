@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+- Stage Ardent 3.10.3 with reviewed Lucent 0.3.2. Stopped profiles with permanent projection rejections can pass native journal inspection. Release checks require a reviewed pair.
+
 ## [4.6.0] - 2026-12-11
 
 ### Added

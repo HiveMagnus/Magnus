@@ -13,6 +13,22 @@ beforeEach(async () => { directory = await mkdtemp(join(tmpdir(), 'magnus-journa
 afterEach(async () => { await rm(directory, { recursive: true, force: true }); });
 
 describe('built journal module', () => {
+  it('recognizes a stopped Lucent profile while preserving pending delivery holds', async () => {
+    const path = join(directory, 'stopped.sqlite');
+    const db = new DatabaseSync(path);
+    db.exec(`CREATE TABLE lucent_projection_v1(revision TEXT PRIMARY KEY, content TEXT NOT NULL, memory_id TEXT);
+      CREATE TABLE lucent_projection_rejections_v1(revision TEXT PRIMARY KEY, status INTEGER NOT NULL);
+      INSERT INTO lucent_projection_v1 VALUES ('rejected','{}',NULL);
+      INSERT INTO lucent_projection_rejections_v1 VALUES ('rejected',422);`);
+    db.close();
+    const { inspectJournalFile } = await import(built) as typeof import('./journal.js');
+    expect(inspectJournalFile(path)).toMatchObject({ idle: true, active: 0, unsupported: 0 });
+    const pending = new DatabaseSync(path);
+    pending.exec("INSERT INTO lucent_projection_v1 VALUES ('pending','{}',NULL)");
+    pending.close();
+    expect(inspectJournalFile(path)).toMatchObject({ idle: false, active: 1, unsupported: 0 });
+  });
+
   it('iterates A2A task and team child claim rows through the agent SQLite driver', async () => {
     const path = join(directory, 'ardent.sqlite'), db = new DatabaseSync(path);
     db.exec('CREATE TABLE a2a_tasks(id TEXT PRIMARY KEY, status TEXT NOT NULL, task_json TEXT NOT NULL);'

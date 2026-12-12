@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { buildManifest, changelogSection, checkRelease } from './check-release-manifest.mjs';
+import { checkLucentPair } from './check-pinned-install.mjs';
 import { bumpVersion } from './bump-version.mjs';
 import { PACKAGE_DIRECTORIES, UNPUBLISHED_DIRECTORIES } from './publish-packages.mjs';
 
@@ -109,4 +110,10 @@ test('the Compose file and its example env default to the current major version'
   assert.ok(defaults.length >= 2, 'docker/compose.yml names the Magnus images by MAGNUS_VERSION');
   assert.deepEqual(new Set(defaults), new Set([major]));
   assert.match(readFileSync(join(repo, 'docker/.env.example'), 'utf8'), new RegExp(`^MAGNUS_VERSION=${major}$`, 'm'));
+});
+
+test('rejects a staged Ardent without a current reviewed Lucent pair', () => {
+  const extensions = { lucentCore: '3.10.1' };
+  assert.throws(() => checkLucentPair(extensions, '3.10.2'), /needs a reviewed Lucent pair/);
+  assert.doesNotThrow(() => checkLucentPair(extensions, '3.10.1'));
 });
