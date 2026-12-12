@@ -16,16 +16,16 @@
         "@hivemagnus/magnus-contracts": "4.7.0",
         "@hivemagnus/magnus-oathweave": "4.7.0",
         "@hono/node-server": "^2.1.11",
-        "@hono/swagger-ui": "^0.6.2",
+        "@hono/swagger-ui": "^0.6.3",
         "@prisma/adapter-pg": "7.10.1",
         "@prisma/client": "^7.10.1",
         "argon2": "^0.45.2",
-        "bullmq": "^6.7.10",
+        "bullmq": "^6.7.13",
         "dotenv": "^18.0.10",
         "hono": "4.13.23",
         "ioredis": "^6.1.0",
-        "jose": "^6.2.19",
-        "ky": "^2.2.0",
+        "jose": "^6.3.1",
+        "ky": "^2.3.0",
         "nanoid": "^6.0.2",
         "pg": "^8.23.1",
         "ssh2": "^1.17.0",
@@ -145,9 +145,9 @@
       }
     },
     "node_modules/@hono/swagger-ui": {
-      "version": "0.6.2",
-      "resolved": "https://registry.npmjs.org/@hono/swagger-ui/-/swagger-ui-0.6.2.tgz",
-      "integrity": "sha512-EDLlBS+LwpAhhh5K45YH85Yyk9GJuD2E7rKdjTZsBObksXaBz+8jPsen5XZqOS9unw6H1CDq0LKzp0c51K6lsA==",
+      "version": "0.6.3",
+      "resolved": "https://registry.npmjs.org/@hono/swagger-ui/-/swagger-ui-0.6.3.tgz",
+      "integrity": "sha512-shRXUV9E71kIdjF8+1xK/ocPrHNngy+mLA7ZlKmZ0wJxPeA2Lv60z1iIlV8fjJgz4qVtZty/Dzh5DolhmG//JA==",
       "license": "MIT",
       "peerDependencies": {
         "hono": ">=4.0.0"
@@ -937,9 +937,9 @@
       }
     },
     "node_modules/bullmq": {
-      "version": "6.7.12",
-      "resolved": "https://registry.npmjs.org/bullmq/-/bullmq-6.7.12.tgz",
-      "integrity": "sha512-BX/l7E8qRIT1XEhi6rPBdK5o8Es1UsuDi3mFCJBOaPXg1YYmGg19gthPn1U0dI0D/NUv6npVxSk9kEosrFmM6A==",
+      "version": "6.7.14",
+      "resolved": "https://registry.npmjs.org/bullmq/-/bullmq-6.7.14.tgz",
+      "integrity": "sha512-2K39D958zVZhtV1L+1HO1EpRxuLd+isCedyas3vf0jRrjcodm0Q3TozPndz6OEK7yzrUaIHkJQV5kSVt5/Qa8Q==",
       "license": "MIT",
       "dependencies": {
         "cron-parser": "5.10.7",
@@ -1582,18 +1582,18 @@
       }
     },
     "node_modules/jose": {
-      "version": "6.3.0",
-      "resolved": "https://registry.npmjs.org/jose/-/jose-6.3.0.tgz",
-      "integrity": "sha512-LlJZRLi7aBKfJWPFaikQ28HrxWWDU6a0j6zW0L/N+4rpZ5zdTWuf6QlBwGlsJufZuh/rajqt1Hx4JIZ6LaSqFg==",
+      "version": "6.3.1",
+      "resolved": "https://registry.npmjs.org/jose/-/jose-6.3.1.tgz",
+      "integrity": "sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==",
       "license": "MIT",
       "funding": {
         "url": "https://github.com/sponsors/panva"
       }
     },
     "node_modules/ky": {
-      "version": "2.2.0",
-      "resolved": "https://registry.npmjs.org/ky/-/ky-2.2.0.tgz",
-      "integrity": "sha512-4+B63kyZt+Y8snQiUGydK1vgY9xYQJZEh9K/nIAIEts+gYJzy1EiAw3BbK8xpWRuWUpN70SNCMjqRGTm75xxIA==",
+      "version": "2.3.0",
+      "resolved": "https://registry.npmjs.org/ky/-/ky-2.3.0.tgz",
+      "integrity": "sha512-xHHet508jUmMN2J7v50YZLirF6+exNSm9EfBWZ3mDyO3bEhV6c77AWKws51SX7VIElm8UHU5TvDZCQ3mTnScIw==",
       "license": "MIT",
       "engines": {
         "node": ">=22"

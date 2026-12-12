@@ -12,9 +12,9 @@
         "@hivemagnus/hive-common": "0.12.2",
         "argon2": "^0.45.2",
         "ioredis": "^6.1.0",
-        "jose": "^6.2.19",
+        "jose": "^6.3.1",
         "ssh2": "^1.17.0",
-        "ws": "^8.23.1"
+        "ws": "^8.23.2"
       },
       "bin": {
         "magnus-ui": "bin/magnus-ui.mjs"
@@ -34,11 +34,11 @@
         "clsx": "^2.1.0",
         "dotenv": "^18.0.10",
         "eslint": "^10.16.0",
-        "ky": "^2.2.0",
-        "lucide-react": "^1.82.0",
-        "motion": "^14.14.0",
+        "ky": "^2.3.0",
+        "lucide-react": "^1.89.0",
+        "motion": "^15.0.2",
         "nanoid": "^6.0.2",
-        "next": "16.5.0",
+        "next": "16.5.1",
         "postcss": "8.5.34",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
@@ -239,9 +239,9 @@
       "license": "ISC"
     },
     "node_modules/jose": {
-      "version": "6.3.0",
-      "resolved": "https://registry.npmjs.org/jose/-/jose-6.3.0.tgz",
-      "integrity": "sha512-LlJZRLi7aBKfJWPFaikQ28HrxWWDU6a0j6zW0L/N+4rpZ5zdTWuf6QlBwGlsJufZuh/rajqt1Hx4JIZ6LaSqFg==",
+      "version": "6.3.1",
+      "resolved": "https://registry.npmjs.org/jose/-/jose-6.3.1.tgz",
+      "integrity": "sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==",
       "license": "MIT",
       "funding": {
         "url": "https://github.com/sponsors/panva"
@@ -370,9 +370,9 @@
       }
     },
     "node_modules/ws": {
-      "version": "8.23.1",
-      "resolved": "https://registry.npmjs.org/ws/-/ws-8.23.1.tgz",
-      "integrity": "sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==",
+      "version": "8.23.2",
+      "resolved": "https://registry.npmjs.org/ws/-/ws-8.23.2.tgz",
+      "integrity": "sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==",
       "license": "MIT",
       "engines": {
         "node": ">=10.0.0"
