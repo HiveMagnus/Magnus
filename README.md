@@ -1,6 +1,6 @@
 # Magnus
 
-F4
+Magnus helps administrators manage Linux hosts and deploy AI agents across a fleet.
 
 ![Fleet health and managed hosts in Magnus](https://hivemagnus.com/captures/fleet-overview.webp)
 
