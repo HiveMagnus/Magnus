@@ -1,10 +1,16 @@
 # Upgrading Magnus
 
-Magnus releases the server, the console, the agent and the shared contracts together, under one
-version number. Same-major releases retain their documented mixed-version behavior; individual
-capabilities can require matching server and agent versions. Releases follow [semver](https://semver.org/). Read the
-[CHANGELOG](CHANGELOG.md) entry of each release you skip, in particular its **New environment
-variables** and **Migration impact** sections.
+## Choose your installation
+
+- **Hive-managed server** — follow the [Hive upgrade guide](https://github.com/HiveMagnus/Hive/blob/main/UPGRADING.md).
+  The signed suite controls the image and storage migration. Upgrade Ops before linked Agent servers.
+- **Standalone server** — follow [managed install](#managed-install-magnus-init),
+  [manual npm](#manual-npm-install) or [Docker Compose](#docker-compose), then
+  [update node agents](#agents). A Hive Agent server and a Magnus node agent are different components.
+
+Magnus packages share a version. Same-major releases retain documented mixed-version behavior,
+though some capabilities need matching versions. Review **New environment variables** and
+**Migration impact** in the [changelog](CHANGELOG.md) for every release crossed.
 
 The rules every upgrade path follows:
 
@@ -18,6 +24,21 @@ The rules every upgrade path follows:
 - **Slow and one-way migrations ask first.** Each release lists the impact of its migrations (`fast`,
   `slow` or `one-way`). Upgrades print slow and one-way migrations and wait for confirmation
   (`--yes`). Startup auto-migrate refuses them unless `MAGNUS_AUTO_MIGRATE_ALLOW_SLOW=true` is set.
+
+## 4.6.0
+
+Back up PostgreSQL. Apply the two migrations for the Agent server directory and enrollment
+bindings before server startup. Review the [4.6.0 settings](CHANGELOG.md#460---2026-12-11)
+for the Ops directory client, scoped readers and node placement. Check the linked inventory
+and profile connectivity after upgrading. For a suite-managed server, use the signed
+controller to rehearse and apply the storage transition.
+
+## 4.5.x
+
+For the Ardent bridge, upgrade Magnus before enabling the Oathweave token exchange policy,
+then upgrade the calling service. Follow the [4.5.0 checklist](CHANGELOG.md#450---2026-12-03)
+for permissions, Node.js access by profile owners and management token placement.
+From 4.5.4 set `MAGNUS_HERMES_EXPECTED=true` where Hermes CLI health is required.
 
 ## 4.4.1
 
