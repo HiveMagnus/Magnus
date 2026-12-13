@@ -12,10 +12,10 @@
       ],
       "license": "Apache-2.0",
       "dependencies": {
-        "@hivemagnus/hive-common": "^0.12.2",
+        "@hivemagnus/hive-common": "^0.13.1",
         "@hivemagnus/magnus-oathweave": "4.7.0",
         "@hono/node-server": "^2.1.11",
-        "hono": "4.13.23",
+        "hono": "5.0.2",
         "jose": "^6.3.1",
         "ssh2": "^1.17.0",
         "zod": "^4.6.7"
@@ -34,9 +34,9 @@
       }
     },
     "node_modules/@hivemagnus/hive-common": {
-      "version": "0.12.2",
-      "resolved": "https://registry.npmjs.org/@hivemagnus/hive-common/-/hive-common-0.12.2.tgz",
-      "integrity": "sha512-YBZjfXAsZJV6wHJiDpiCSoI01RYIWXjb+6T1+Xz1i0wnPzVsfSrTvmYyfb5stjkAV1L8Ks0dYEJsiK4BMsshEA==",
+      "version": "0.13.1",
+      "resolved": "https://registry.npmjs.org/@hivemagnus/hive-common/-/hive-common-0.13.1.tgz",
+      "integrity": "sha512-oCY1WYOKaZ8eqePs9DXg2xy1TNF3BbcbVmH/elE975d+AkZSMetowWkwnMQvl3/UcrkGORiHi2IhqirBw72EFA==",
       "license": "Apache-2.0",
       "dependencies": {
         "jose": "^6.2.15"
@@ -45,7 +45,7 @@
         "node": "^24.22.3 || ^26.13.1"
       },
       "peerDependencies": {
-        "hono": "^4.13.18"
+        "hono": "^4.13.18 || ^5.0.0"
       },
       "peerDependenciesMeta": {
         "hono": {
@@ -115,12 +115,12 @@
       }
     },
     "node_modules/hono": {
-      "version": "4.13.23",
-      "resolved": "https://registry.npmjs.org/hono/-/hono-4.13.23.tgz",
-      "integrity": "sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==",
+      "version": "5.0.2",
+      "resolved": "https://registry.npmjs.org/hono/-/hono-5.0.2.tgz",
+      "integrity": "sha512-vaAqPgcBs82Oe037YZbFX8gzufCZ6iUQWuRRbAdOI1Gw2CWXaJ0Ytdi0BAFyiKfMn6t7HimkOWtpldE9ne547w==",
       "license": "MIT",
       "engines": {
-        "node": ">=16.9.0"
+        "node": ">=22.12.0"
       }
     },
     "node_modules/jose": {

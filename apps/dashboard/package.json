@@ -58,7 +58,7 @@
     "prepack": "node scripts/stage-package.mjs"
   },
   "dependencies": {
-    "@hivemagnus/hive-common": "0.12.2",
+    "@hivemagnus/hive-common": "0.13.1",
     "argon2": "^0.45.2",
     "ioredis": "^6.1.0",
     "jose": "^6.3.1",

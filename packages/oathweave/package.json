@@ -42,7 +42,7 @@
     "test": "npm run build && node --test test/*.test.mjs"
   },
   "devDependencies": {
-    "@hivemagnus/hive-common": "^0.12.2",
+    "@hivemagnus/hive-common": "^0.13.1",
     "@types/node": "^24.19.4",
     "typescript": "^6.0.3",
     "jose": "^6.3.1",
