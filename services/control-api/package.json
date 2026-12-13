@@ -86,7 +86,7 @@
     "prepublishOnly": "npm run db:generate && npm run clean && npm run build"
   },
   "dependencies": {
-    "@hivemagnus/hive-common": "^0.13.0",
+    "@hivemagnus/hive-common": "^0.13.1",
     "@hivemagnus/magnus-contracts": "4.7.0",
     "@hivemagnus/magnus-oathweave": "4.7.0",
     "@hono/node-server": "^2.1.11",
@@ -96,7 +96,7 @@
     "argon2": "^0.45.2",
     "bullmq": "^6.7.13",
     "dotenv": "^18.0.10",
-    "hono": "4.13.23",
+    "hono": "5.0.2",
     "ioredis": "^6.1.0",
     "jose": "^6.3.1",
     "ky": "^2.3.0",
