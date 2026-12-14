@@ -255,7 +255,7 @@ export function classifyAgentRequestError(error: unknown, dispatched: boolean): 
 const UNSIGNED_REQUEST = 'x-magnus-internal-unsigned';
 /** A 2.10.0 or 2.10.1 agent with a node key that this server cannot reach on its managed HTTP route. */
 export const AGENT_MANAGED_HTTP_NEEDS_UPGRADE = 'AGENT_MANAGED_HTTP_NEEDS_UPGRADE';
-type ManagedPing = { version?: unknown; features?: { managedMutations?: number; nodeAuth?: unknown; restrictedFileWrite?: number } };
+type ManagedPing = { version?: unknown; features?: { managedMutations?: number; nodeAuth?: unknown; restrictedFileWrite?: number; managedSystemUpdates?: number } };
 
 export class NodeApiClient {
   private api: KyInstance;
@@ -345,6 +345,8 @@ export class NodeApiClient {
         throw new Error('Native mutation resource classification differs from its lease');
       const capability = await this.api.get('ping').json<ApiResponse<ManagedPing>>();
       if (!capability.success || capability.data?.features?.managedMutations !== 1) throw new Error('Node does not support managed mutations; operation not dispatched');
+      if (descriptor.id === 'system-updates-enable' && capability.data.features.managedSystemUpdates !== 1)
+        throw new NotDispatchedError('AGENT_SYSTEM_UPDATES_UNSUPPORTED', 'Upgrade the node agent to enable automatic updates from Magnus.');
       const authentication = await this.managedHttpHeaders(capability.data);
       await markResourceDispatched(admission);
       dispatch?.onDispatch();
@@ -478,7 +480,7 @@ export class NodeApiClient {
   }
 
   async enableSystemUpdates(): Promise<ApiResponse<SystemUpdateInfo>> {
-    return this.mutate('POST', 'health/system-updates/enable', undefined, 20 * 60_000);
+    return this.mutate('POST', 'health/system-updates/enable', undefined, 21 * 60_000);
   }
 
   // ── Commands ──

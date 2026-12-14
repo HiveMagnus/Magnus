@@ -6,13 +6,13 @@ import { embermendCanonical, embermendOperationSchema, embermendResultPointerSch
 import { commandFenceSchema, type CommandFence } from './command-ledger.js';
 import { privateDirectory, readJson, writeJson, requestDigest, type SupervisorInput } from './execution-supervisor-state.js';
 import type { ExecutionSupervisor } from './execution-supervisor.js';
-import { NATIVE_COMPLETION_REGISTRY_SHA256 } from '../security/native-completion-registry.js';
+import { NATIVE_COMPLETION_REGISTRY_SHA256, knownNativeCompletionIdentity } from '../security/native-completion-registry.js';
 import { loadEmbermendConfig } from './embermend-config.js';
 import { observeReboot } from './embermend-reboot.js';
 import { workerContainerGone } from './embermend-scan.js';
 const sha = (value: string): string => createHash('sha256').update(value).digest('hex');
 const digest = (value: unknown): string => sha(embermendCanonical(value));
-const bindingSchema = z.object({ version: z.literal(1), registrySha256: z.literal(NATIVE_COMPLETION_REGISTRY_SHA256), commandId: z.string(), requestSha256: z.string().regex(/^[a-f0-9]{64}$/), coordination: commandFenceSchema, operation: embermendOperationSchema, supervisorCommandId: z.string(), supervisorRequestSha256: z.string().regex(/^[a-f0-9]{64}$/) }).strict();
+const bindingSchema = z.object({ version: z.literal(1), registrySha256: z.string().refine(sha => knownNativeCompletionIdentity(1, sha, 'embermend-action')), commandId: z.string(), requestSha256: z.string().regex(/^[a-f0-9]{64}$/), coordination: commandFenceSchema, operation: embermendOperationSchema, supervisorCommandId: z.string(), supervisorRequestSha256: z.string().regex(/^[a-f0-9]{64}$/) }).strict();
 const directory = (): string => resolve(process.env['AGENT_INSTALL_DIR'] ?? process.cwd(), '.magnus/embermend-bindings');
 export async function retainEmbermendExecution(context: { commandId: string; requestSha256: string; coordination?: CommandFence }, operation: EmbermendOperation, input: SupervisorInput): Promise<void> {
   const row = bindingSchema.parse({ version: 1, registrySha256: NATIVE_COMPLETION_REGISTRY_SHA256, commandId: context.commandId, requestSha256: context.requestSha256, coordination: context.coordination, operation, supervisorCommandId: input.commandId, supervisorRequestSha256: requestDigest(input) });

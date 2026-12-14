@@ -397,8 +397,8 @@ nodesRouter.post('/:nodeId/system-updates/enable', requireRole('ADMIN', 'OPERATO
     const client = new NodeApiClient({
       baseUrl: getNodeBaseUrl(node.ipAddress, node.port),
       resourceNodeId: node.id,
+      resourceActorId: user.userId,
       nodeToken: getNodeManagerSecret(),
-      timeout: 20 * 60_000,
     });
     const response = await client.enableSystemUpdates();
     if (!response.success || !response.data) throw new Error('Node agent rejected the update policy change');

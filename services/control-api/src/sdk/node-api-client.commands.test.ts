@@ -93,6 +93,44 @@ it('dispatches enrolled Codex updates through the exact managed HTTP claim and s
   expect(fetch).toHaveBeenCalledTimes(2);
 });
 
+describe('automatic system updates on an enrolled node', () => {
+  const path = '/health/system-updates/enable';
+  beforeEach(() => {
+    mocks.admit.mockImplementation(async (_context, identity) => ({
+      leaseId: 'updates-lease', commandId: identity.commandId, nodeId: 'fixture', nodeFqdn: 'node-1.example.com',
+      payload: { ...identity, coordination: input().coordination },
+    }));
+  });
+
+  it('does not dispatch on older agents that lack the update capability', async () => {
+    const fetch = vi.fn(async (_request: Request) => Response.json({ success: true, data: { features: { managedMutations: 1 } } }));
+    vi.stubGlobal('fetch', fetch);
+    await expect(client().enableSystemUpdates()).rejects.toThrow('Upgrade the node agent');
+    expect(fetch.mock.calls.map(([request]) => request.method)).toEqual(['GET']);
+    expect(mocks.mark).not.toHaveBeenCalled();
+    expect(mocks.fail).toHaveBeenCalledOnce();
+  });
+
+  it('settles only a signed result from the exact managed action', async () => {
+    const fetch = vi.fn(async (request: Request) => {
+      if (request.url.endsWith('/ping')) return Response.json({ success: true, data: { features: { managedMutations: 1, managedSystemUpdates: 1 } } });
+      expect(request.url).toBe('http://node.invalid/api/v1/commands/managed-http');
+      const claim = await request.json();
+      expect(claim).toMatchObject({ method: 'POST', path, body: '', timeoutSeconds: 1260, claim: { leaseId: 'updates-lease', nodeId: 'fixture' } });
+      const response = { status: 200, body: JSON.stringify({ success: true, data: { automaticUpdates: 'enabled' } }) };
+      const identity = { ...httpIdentity(claim.commandId, 'POST', path, '', 1260), coordination: claim.coordination };
+      const unsigned = { commandId: claim.commandId, exitCode: 0, stdout: httpReceiptBody('POST', path, 200, response.body),
+        stderr: '', durationMs: 1, truncated: false, coordination: { ...claim.coordination, requestSha256: agentDigest(identity) } };
+      return Response.json({ success: true, data: { response, receipt: { ...unsigned, signature: signCommandResult(unsigned, secret) } } });
+    });
+    vi.stubGlobal('fetch', fetch);
+    expect((await client().enableSystemUpdates()).data.automaticUpdates).toBe('enabled');
+    expect(mocks.mark).toHaveBeenCalledOnce();
+    expect(mocks.settle).toHaveBeenCalledOnce();
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('credential-bearing native mutations', () => {
   const password = 'fixture-password';
   const calls: Array<[string, (c: NodeApiClient) => Promise<unknown>, object]> = [

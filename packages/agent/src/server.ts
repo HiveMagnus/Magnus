@@ -119,6 +119,7 @@ export async function createApp(): Promise<Hono> {
           commandReceipts: ENABLE_NODE_MANAGEMENT ? 1 : 0,
           commandFencing: ENABLE_NODE_MANAGEMENT ? 1 : 0,
           managedMutations: ENABLE_NODE_MANAGEMENT ? 1 : 0,
+          managedSystemUpdates: ENABLE_NODE_MANAGEMENT ? 1 : 0,
           // POST /files/write checks the path (and MAGNUS_AGENT_FILE_ROOTS) before its optional backup and atomic
           // write (1), and applies the system-path rule to the verified, symlink-resolved destination (2).
           restrictedFileWrite: ENABLE_NODE_MANAGEMENT ? 2 : 0,
@@ -209,6 +210,7 @@ export async function createApp(): Promise<Hono> {
           commandReceipts: ENABLE_NODE_MANAGEMENT ? 1 : 0,
           commandFencing: ENABLE_NODE_MANAGEMENT ? 1 : 0,
           managedMutations: ENABLE_NODE_MANAGEMENT ? 1 : 0,
+          managedSystemUpdates: ENABLE_NODE_MANAGEMENT ? 1 : 0,
           // POST /files/write checks the path (and MAGNUS_AGENT_FILE_ROOTS) before its optional backup and atomic
           // write (1), and applies the system-path rule to the verified, symlink-resolved destination (2).
           restrictedFileWrite: ENABLE_NODE_MANAGEMENT ? 2 : 0,

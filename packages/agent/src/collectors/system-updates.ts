@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { promisify } from 'node:util';
 import type { SystemUpdateInfo } from '../types/index.js';
 import { childEnvironment } from '../utils/child-env.js';
@@ -120,21 +121,26 @@ export async function enableSystemUpdates(): Promise<SystemUpdateInfo> {
     throw new Error(`Automatic apt updates are not supported on platform ${current.platform}`);
   }
 
-  await execFileAsync('apt-get', ['update', '-qq'], {
-    timeout: 10 * 60_000,
-    env: childEnvironment({ DEBIAN_FRONTEND: 'noninteractive' }),
-  });
-  await execFileAsync('apt-get', ['install', '-y', 'unattended-upgrades'], {
-    timeout: 10 * 60_000,
-    env: childEnvironment({ DEBIAN_FRONTEND: 'noninteractive' }),
-  });
-  await writeFile(
-    MAGNUS_APT_CONFIG,
-    magnusAptConfig(),
-    { encoding: 'utf8', mode: 0o644 },
-  );
+  if (current.automaticUpdates === 'enabled' && current.timers.every(timer => timer.active)) return current;
+
+  if (!current.unattendedUpgradesInstalled) {
+    const options = { timeout: 10 * 60_000, env: childEnvironment({ DEBIAN_FRONTEND: 'noninteractive' }) };
+    await execFileAsync('apt-get', ['update', '-qq'], options);
+    await execFileAsync('apt-get', ['install', '-y', 'unattended-upgrades'], options);
+  }
+  if (!current.periodicUpdateListsEnabled || !current.periodicUnattendedUpgradeEnabled || !current.fullUpgradePolicyEnabled) {
+    const staging = await mkdtemp('/etc/apt/apt.conf.d/.magnus-');
+    try {
+      const config = join(staging, 'auto-upgrades');
+      await writeFile(config, magnusAptConfig(), { encoding: 'utf8', mode: 0o644 });
+      await rename(config, MAGNUS_APT_CONFIG);
+    } finally {
+      await rm(staging, { recursive: true, force: true });
+    }
+  }
   await execFileAsync('systemctl', ['enable', '--now', 'apt-daily.timer', 'apt-daily-upgrade.timer'], {
     timeout: 30_000,
+    env: childEnvironment(),
   });
 
   return collectSystemUpdates();
