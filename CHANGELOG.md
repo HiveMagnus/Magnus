@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+### Fixed
+
+- Enable automatic APT updates on enrolled nodes through the signed managed operation.
+
 ### Changed
 
 - Upgrade the server, fleet gateway and node agent to Hono 5.0.2. HiveCommon 0.13.1 supports both Hono majors. The staged Ardent package retains its own Hono 4 dependency.

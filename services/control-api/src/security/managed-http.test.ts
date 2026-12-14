@@ -17,9 +17,9 @@ describe('native HTTP wire compatibility', () => {
   it('shares the exact versioned native completion registry and digest', () => {
     expect(controlRegistry.NATIVE_COMPLETION_REGISTRY).toEqual(nodeRegistry.NATIVE_COMPLETION_REGISTRY);
     expect(controlRegistry.NATIVE_COMPLETION_REGISTRY_SHA256).toBe(nodeRegistry.NATIVE_COMPLETION_REGISTRY_SHA256);
-    expect(controlRegistry.NATIVE_COMPLETION_REGISTRY_SHA256).toBe('68e3d69a5fac7ab624a209c44b36004dcb8cb54ae4851562ac17553d646f7b42');
+    expect(controlRegistry.NATIVE_COMPLETION_REGISTRY_SHA256).toBe('4decdafd419d2a66e75c13d4fb583431fdab42dfae37d9ba54298516ad426557');
     expect(controlRegistry.NATIVE_COMPLETION_REGISTRY.version).toBe(1);
-    expect(controlRegistry.NATIVE_COMPLETION_REGISTRY.descriptors).toHaveLength(13);
+    expect(controlRegistry.NATIVE_COMPLETION_REGISTRY.descriptors).toHaveLength(14);
     // Agent self-upgrade is the one lifecycle mutation in the registry: exact version and integrity, launcher-confirmed.
     expect(controlRegistry.nativeCompletionDescriptor('POST', '/agent-upgrade')).toMatchObject({ id: 'agent-self-upgrade', resourceClassifier: 'node-filesystem' });
   });
@@ -60,6 +60,14 @@ describe('native HTTP wire compatibility', () => {
     for (const path of ['/skills/a/b', '/skills/a%2Fb', '/cron/a/b', '/cron/a%2Fb'])
       expect(controlRegistry.nativeCompletionDescriptor('DELETE', path), path).toBeUndefined();
   });
+  it('admits only the exact automatic update action on the node-wide lease', () => {
+    const path = '/health/system-updates/enable';
+    const descriptor = controlRegistry.nativeCompletionDescriptor('POST', path);
+    expect(descriptor).toMatchObject({ id: 'system-updates-enable', timeoutCeilingSeconds: 1260, completionMode: 'buffered-synchronous-http' });
+    expect(controlRegistry.nativeCompletionResourceKey(descriptor!, 'fixture')).toBe('node:fixture');
+    expect(controlRegistry.nativeCompletionDescriptor('GET', path)).toBeUndefined();
+    expect(controlRegistry.nativeCompletionDescriptor('POST', path + '/other')).toBeUndefined();
+  });
   it('shares exact nonce-bound authoritative legacy admission schemas', () => {
     const value = { nodeFqdn: 'fixture.lab', nonce: '00000000-0000-4000-8000-000000000000',
       nodeId: 'fixture', enrolled: true, gateEnabled: false, allowedLegacy: false };
@@ -96,4 +104,12 @@ it('preserves existing native settlements without granting Codex authority to hi
     expect(controlRegistry.knownNativeCompletionIdentity(1, digest, 'codex-update')).toBe(false);
   }
   expect(controlRegistry.knownNativeCompletionIdentity(1, controlRegistry.NATIVE_COMPLETION_REGISTRY_SHA256, 'codex-update')).toBe(true);
+});
+
+it('preserves pre-update leases without authenticating update actions against the old digest', () => {
+  const previous = '68e3d69a5fac7ab624a209c44b36004dcb8cb54ae4851562ac17553d646f7b42';
+  expect(controlRegistry.knownNativeCompletionIdentity(1, previous, 'embermend-action')).toBe(true);
+  expect(controlRegistry.knownNativeCompletionIdentity(1, previous, 'codex-update')).toBe(true);
+  expect(controlRegistry.knownNativeCompletionIdentity(1, previous, 'system-updates-enable')).toBe(false);
+  expect(controlRegistry.knownNativeCompletionIdentity(1, controlRegistry.NATIVE_COMPLETION_REGISTRY_SHA256, 'system-updates-enable')).toBe(true);
 });
