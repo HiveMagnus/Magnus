@@ -1,3 +1,4 @@
+import { updateEnrollmentRequired, updatePolicyError } from '../services/system-update-enrollment.js';
 import { optional } from '../utils/optional.js';
 import { intQuery, pagination } from '../utils/query.js';
 import { Hono, type Context } from 'hono';
@@ -357,6 +358,7 @@ nodesRouter.get('/system-updates/summary', async (c) => {
       },
     },
   });
+  const enrollmentRequired = await updateEnrollmentRequired(nodes);
   const inventory = nodes.map((node) => {
     const snapshot = node.healthSnapshots[0] ?? null;
     return {
@@ -364,6 +366,7 @@ nodesRouter.get('/system-updates/summary', async (c) => {
       name: node.name,
       hostname: node.hostname,
       nodeStatus: node.status,
+      systemUpdateEnrollmentRequired: enrollmentRequired.has(node.id),
       lastHeartbeatAt: node.lastHeartbeatAt,
       observedAt: snapshot?.timestamp ?? null,
       systemUpdates: snapshot ? parseSystemUpdatePosture(snapshot.systemUpdates) : null,
@@ -419,7 +422,7 @@ nodesRouter.post('/:nodeId/system-updates/enable', requireRole('ADMIN', 'OPERATO
       targetId: nodeId,
       details: { hostname: node.hostname, error: message },
     });
-    throw new HttpError(502, 'NODE_UPDATE_POLICY_FAILED', message);
+    throw updatePolicyError(err);
   }
 });
 
@@ -629,9 +632,9 @@ nodesRouter.get('/:nodeId', async (c) => {
   });
   if (!node) throw new HttpError(404, 'NOT_FOUND', 'Node not found');
   const safeNode = nodeForRole(node, getUser(c).role);
-  const [readiness, credentials, legacy] = await Promise.all([readinessOfNodes([safeNode]), nodeCredentialStore.credentialsOfNode(safeNode.id),
-    nodeCredentialStore.legacyUse([safeNode.id])]);
-  return c.json({ success: true, data: { ...safeNode, upgradeReadiness: readiness.get(safeNode.id) ?? null,
+  const [readiness, credentials, legacy, enrollmentRequired] = await Promise.all([readinessOfNodes([safeNode]), nodeCredentialStore.credentialsOfNode(safeNode.id),
+    nodeCredentialStore.legacyUse([safeNode.id]), updateEnrollmentRequired([safeNode])]);
+  return c.json({ success: true, data: { ...safeNode, systemUpdateEnrollmentRequired: enrollmentRequired.has(safeNode.id), upgradeReadiness: readiness.get(safeNode.id) ?? null,
     nodeCredential: credentialView(credentials, getUser(c).role === 'ADMIN', legacy) } });
 });
 
