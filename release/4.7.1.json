@@ -1,0 +1,9 @@
+{
+  "summary": "Enable automatic APT updates on enrolled nodes through a signed operation. Upgrade the server, gateway and node agent to Hono 5.0.2.",
+  "breaking": false,
+  "minUpgradeFrom": "4.0.0",
+  "newRequiredEnv": [],
+  "newOptionalEnv": [],
+  "removedEnv": [],
+  "migrations": []
+}

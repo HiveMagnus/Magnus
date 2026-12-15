@@ -6,17 +6,25 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## [4.7.1] - 2026-12-15
+
 ### Fixed
 
 - Show when automatic APT updates require full node enrollment and return HTTP 409 for missing enrollment or agent support.
-
-### Fixed
 
 - Enable automatic APT updates on enrolled nodes through the signed managed operation.
 
 ### Changed
 
 - Upgrade the server, fleet gateway and node agent to Hono 5.0.2. HiveCommon 0.13.1 supports both Hono majors. The staged Ardent package retains its own Hono 4 dependency.
+
+### New environment variables
+
+None.
+
+### Migration impact
+
+No new database migrations.
 
 ## [4.7.0] - 2026-12-12
 
