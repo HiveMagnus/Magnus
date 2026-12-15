@@ -8,6 +8,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
+- Show when automatic APT updates require full node enrollment and return HTTP 409 for missing enrollment or agent support.
+
+### Fixed
+
 - Enable automatic APT updates on enrolled nodes through the signed managed operation.
 
 ### Changed

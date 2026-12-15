@@ -316,6 +316,7 @@ export const pendingBindingDecisionResponseSchema = ok(pendingBindingSchema);
 export const pendingBindingRejectRequestSchema = z.object({ reason: z.string().min(1).max(500).optional() }).strict();
 
 export const nodeWithRelationsSchema = nodeSchema.extend({
+  systemUpdateEnrollmentRequired: z.boolean().optional(),
   agent: nodeAgentSchema.nullable(),
   role: z.object({ id: z.string(), name: z.string() }).nullable(),
   upgradeReadiness: upgradeReadinessSchema.nullable(),
@@ -651,6 +652,7 @@ export const systemUpdatePostureSchema = z.object({
 
 // services/control-api/src/routes/nodes.ts
 export const systemUpdateInventoryItemSchema = z.object({
+  systemUpdateEnrollmentRequired: z.boolean().optional(),
   id: z.string(),
   name: z.string(),
   hostname: z.string(),

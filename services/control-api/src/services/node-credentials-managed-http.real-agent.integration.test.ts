@@ -27,6 +27,13 @@ const serverCall = vi.hoisted(() => ({ handle: null as null | ((url: string, ini
 vi.mock('../../../../packages/agent/src/tls.js', async original => ({ ...await original<object>(),
   controlApiFetch: (url: string, init: RequestInit) => serverCall.handle!(url, init) }));
 
+// Keep system configuration outside this test. Exercise the real signed transport,
+// handler, anti-replay and settlement against a disposable database.
+const enableUpdates = vi.hoisted(() => vi.fn(async () => ({ automaticUpdates: 'enabled' })));
+vi.mock('../../../../packages/agent/src/collectors/system-updates.js', async original => ({
+  ...await original<object>(), enableSystemUpdates: enableUpdates,
+}));
+
 const prefix = `mhttp-${randomUUID().slice(0, 8)}`;
 const nodeId = prefix;
 const nodeFqdn = `${prefix}.example.com`;
@@ -168,6 +175,21 @@ describe.skipIf(!process.env['TEST_DATABASE_URL'])('managed HTTP to a keyed agen
     expect(post?.headers['x-magnus-signature']).toBeUndefined();
     await (await import('./node-legacy-use.js')).flushLegacyUse();
     expect(await db.nodeLegacyCredentialUse.count({ where: { nodeId, channel: 'outbound' } })).toBeGreaterThan(0);
+  });
+
+  it('delivers automatic updates once to an enrolled agent and settles the signed result', async () => {
+    const update = await import('../../../../packages/agent/src/collectors/system-updates.js');
+    expect(update.enableSystemUpdates).toBe(enableUpdates);
+    expect((await signedHeartbeat()).status).toBe(200);
+    await expect(client().enableSystemUpdates()).resolves.toMatchObject({ success: true, data: { automaticUpdates: 'enabled' } });
+    expect(managedPosts()).toHaveLength(1);
+    const [post] = managedPosts();
+    expect(post?.headers['x-node-token']).toBeUndefined();
+    expect(post?.headers['x-magnus-signature']).toMatch(/^[A-Za-z0-9_-]{86}$/);
+    expect(await leasesOf()).toEqual([expect.objectContaining({ state: 'released', settlement: 'signed-command-result' })]);
+    const replay = await agentApp.request(captured!);
+    expect(replay.status).toBe(401);
+    expect(enableUpdates).toHaveBeenCalledTimes(1);
   });
 
   it('4. this agent with a key: managed HTTP is signed only, verified once, and a replay of it is refused', async () => {

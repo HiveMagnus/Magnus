@@ -47,6 +47,8 @@ vi.mock('../db/index.js', () => ({ getDb: () => ({
     create: async ({ data }: { data: Record<string, unknown> }) => ({ ...fixture.cron, ...data }),
     update: async ({ data }: { data: Record<string, unknown> }) => { fixture.written.push({ model: 'cron', data }); return { ...fixture.cron, ...data, node: fixture.node }; },
   },
+  resourceEnrollment: { findMany: async () => [] },
+  commandResourceLease: { groupBy: async () => [] },
   node: {
     findUnique: async () => ({ ...fixture.node }),
     create: async ({ data }: { data: Record<string, unknown> }) => ({ ...fixture.node, ...data, id: 'node-new' }),

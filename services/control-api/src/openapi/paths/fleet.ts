@@ -219,7 +219,7 @@ export const paths: Paths = {
       tags: ['Nodes'], summary: 'Turn on automatic system updates on a node',
       description: 'The agent applies the update policy (20-minute timeout). Audited as `node.system_updates.enable` or `node.system_updates.enable_failed`.',
       params: { nodeId: 'Node ID' },
-      errors: { 404: err404, 409: errorResponse('`INVALID_STATE`: the node is not ONLINE'), 502: errorResponse('`NODE_UPDATE_POLICY_FAILED`: the agent refused or failed') },
+      errors: { 404: err404, 409: errorResponse('`INVALID_STATE`, `RESOURCE_ENROLLMENT_REQUIRED` or `AGENT_SYSTEM_UPDATES_UNSUPPORTED`'), 502: errorResponse('`NODE_UPDATE_POLICY_FAILED`: the agent refused or failed') },
     }),
   },
 };
