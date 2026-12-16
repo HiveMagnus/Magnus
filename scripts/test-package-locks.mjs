@@ -173,3 +173,18 @@ test('a bundled package that declares peers is refused: a shrinkwrapped install 
   writeFileSync(path, JSON.stringify({ ...read(path), peerDependencies: { jose: '^6.0.0' } }));
   assert.match(lockProblems(root, 'server', { packs: packsFor(root, 'server') })[0], /must declare no peerDependencies/);
 });
+
+test('all standalone HTTP listeners ship the reviewed node-server adapter', () => {
+  const name = '@hono/node-server';
+  const key = 'node_modules/' + name;
+  const adapter = read(join(repo, 'package-lock.json')).packages[key];
+  assert.equal(adapter.version, read(join(repo, 'package.json')).overrides[name]);
+  const [major, minor, patch] = adapter.version.split('.').map(Number);
+  assert.ok(major > 2 || (major === 2 && (minor > 1 || (minor === 1 && patch >= 13))));
+  for (const directory of [LOCKED.server.directory, LOCKED.gateway.directory, 'packages/agent']) {
+    const { packages } = read(join(repo, directory, SHRINKWRAP));
+    assert.equal(packages[''].dependencies[name], read(join(repo, directory, 'package.json')).dependencies[name]);
+    assert.deepEqual(packages[key], adapter, directory);
+    assert.deepEqual(Object.keys(packages).filter(path => path.endsWith('/' + key)), [], directory);
+  }
+});

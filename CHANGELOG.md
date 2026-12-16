@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+### Security
+
+- Upgrade the HTTP adapter to `@hono/node-server` 2.1.13 in the server, fleet gateway and agent, including standalone installs.
+
 ## [4.7.1] - 2026-12-15
 
 ### Fixed
