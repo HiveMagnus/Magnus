@@ -57,7 +57,7 @@
       "effect": "3.22.1"
     },
     "@prisma/dev": {
-      "@hono/node-server": "2.1.11"
+      "@hono/node-server": "2.1.13"
     },
     "fast-uri": "3.1.9",
     "mysql2": "3.24.4"
@@ -89,7 +89,7 @@
     "@hivemagnus/hive-common": "^0.13.1",
     "@hivemagnus/magnus-contracts": "4.7.1",
     "@hivemagnus/magnus-oathweave": "4.7.1",
-    "@hono/node-server": "^2.1.11",
+    "@hono/node-server": "^2.1.13",
     "@hono/swagger-ui": "^0.6.3",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "^7.10.1",
