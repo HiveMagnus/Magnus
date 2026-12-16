@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { buildManifest, changelogSection, checkRelease } from './check-release-manifest.mjs';
 import { checkLucentPair } from './check-pinned-install.mjs';
 import { bumpVersion } from './bump-version.mjs';
+import { checkVersions } from './check-container-runtime.mjs';
 import { PACKAGE_DIRECTORIES, UNPUBLISHED_DIRECTORIES } from './publish-packages.mjs';
 
 const repo = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -116,4 +117,22 @@ test('rejects a staged Ardent without a current reviewed Lucent pair', () => {
   const extensions = { lucentCore: '3.10.1' };
   assert.throws(() => checkLucentPair(extensions, '3.10.2'), /needs a reviewed Lucent pair/);
   assert.doesNotThrow(() => checkLucentPair(extensions, '3.10.1'));
+});
+
+test('standalone and suite images use the same pinned runtime with patched embedded libraries', () => {
+  const images = ['packages/agent', 'apps/dashboard', 'services/control-api', 'services/fleet-gateway'];
+  const pins = images.map(dir => {
+    const file = readFileSync(join(repo, dir, 'Dockerfile'), 'utf8');
+    assert.match(file, /^FROM \$\{RUNTIME_IMAGE\} AS runtime$/mu);
+    return /^ARG RUNTIME_IMAGE=(.+)$/mu.exec(file)?.[1];
+  });
+  assert.equal(new Set(pins).size, 1);
+  assert.match(pins[0], /^ghcr\.io\/hivemagnus\/hive-node-runtime:[^@]+@sha256:[0-9a-f]{64}$/u);
+  const good = { node: '26.15.0', zstd: '1.6.0' };
+  checkVersions(good, '3.54.0');
+  assert.throws(() => checkVersions({ ...good, zstd: '1.5.7' }, '3.54.0'), /Zstandard/u);
+  assert.throws(() => checkVersions({ node: good.node }, '3.54.0'));
+  assert.throws(() => checkVersions({ ...good, zstd: '1.6.0-rc' }, '3.54.0'));
+  assert.throws(() => checkVersions({ ...good, node: '26.13.0' }, '3.54.0'), /Node/u);
+  assert.throws(() => checkVersions(good, '3.53.1'), /SQLite/u);
 });

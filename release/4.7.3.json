@@ -1,0 +1,9 @@
+{
+  "summary": "Refresh the standalone Magnus agent and dashboard container runtimes. Their 4.7.2 images include affected Zstandard 1.5.7. The server and fleet gateway images already use 1.6.0.",
+  "breaking": false,
+  "minUpgradeFrom": "4.0.0",
+  "newRequiredEnv": [],
+  "newOptionalEnv": [],
+  "removedEnv": [],
+  "migrations": []
+}
