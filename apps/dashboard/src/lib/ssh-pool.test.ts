@@ -159,9 +159,20 @@ describe('Hermes channels over a real SSH server', () => {
     return sshHostKeyFingerprint(parsed.getPublicSSH());
   }
 
+  // ssh2 occasionally rejects its own generated Ed25519 fixture before
+  // Server.listen. Only redraw malformed fixtures, never retry a connection.
+  function fixtureHostKey() {
+    for (let attempt = 1; ; attempt++) {
+      const pair = utils.generateKeyPairSync('ed25519');
+      const parsed = utils.parseKey(pair.private);
+      if (!(parsed instanceof Error)) return pair;
+      if (attempt >= 3 || parsed.message !== 'Malformed OpenSSH private key') throw parsed;
+    }
+  }
+
   /** A node: accepts the proxy account and answers every forwarded channel with `pong`. */
   async function startNode(port = 0) {
-    const hostKey = utils.generateKeyPairSync('ed25519');
+    const hostKey = fixtureHostKey();
     const clients: ssh2.Connection[] = [];
     const server = new Server({ hostKeys: [hostKey.private] }, (client) => {
       clients.push(client);

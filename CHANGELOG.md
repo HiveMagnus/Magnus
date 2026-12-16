@@ -6,6 +6,22 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## [4.7.3] - 2026-12-16
+
+### Security
+
+- Avoid the standalone `magnus-agent:4.7.2` and `magnus-ui:4.7.2` images on AMD64 and ARM64. Their Node runtime embeds Zstandard 1.5.7, affected by CVE-2026-124851. The replacement images use Node 26.15.0 with Zstandard 1.6.0.
+- The 4.7.2 server and fleet gateway containers already use the patched runtime. All four image checks now verify embedded Zstandard and SQLite on both the candidate and pushed digest before applying release tags.
+- Native npm installations use their host's Node executable. Check `node -p process.versions.zstd` and use a supported patched runtime such as Node 26.15.0. Installing the npm package alone does not update Node.
+
+### New environment variables
+
+None.
+
+### Migration impact
+
+No database or storage changes.
+
 ## [4.7.2] - 2026-12-16
 
 ### Security

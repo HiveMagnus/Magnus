@@ -1,20 +1,20 @@
 {
   "name": "@hivemagnus/magnus-server",
-  "version": "4.7.2",
+  "version": "4.7.3",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "@hivemagnus/magnus-server",
-      "version": "4.7.2",
+      "version": "4.7.3",
       "bundleDependencies": [
         "@hivemagnus/magnus-oathweave"
       ],
       "license": "Apache-2.0",
       "dependencies": {
         "@hivemagnus/hive-common": "^0.13.1",
-        "@hivemagnus/magnus-contracts": "4.7.2",
-        "@hivemagnus/magnus-oathweave": "4.7.2",
+        "@hivemagnus/magnus-contracts": "4.7.3",
+        "@hivemagnus/magnus-oathweave": "4.7.3",
         "@hono/node-server": "^2.1.13",
         "@hono/swagger-ui": "^0.6.3",
         "@prisma/adapter-pg": "7.10.1",
@@ -31,7 +31,7 @@
         "ssh2": "^1.17.0",
         "yaml": "2.9.1",
         "zod": "^4.6.7",
-        "@hivemagnus/magnus-skills": "4.7.2",
+        "@hivemagnus/magnus-skills": "4.7.3",
         "prisma": "^7.10.1"
       },
       "bin": {
@@ -103,9 +103,9 @@
       }
     },
     "node_modules/@hivemagnus/magnus-contracts": {
-      "version": "4.7.2",
-      "resolved": "https://registry.npmjs.org/@hivemagnus/magnus-contracts/-/magnus-contracts-4.7.2.tgz",
-      "integrity": "sha512-Y5egKQl+Vg6tL30ho79mIzTbLkNjpA5P8G8iC8CRkbKIg7SLc1ATClp4ZUY2RVKNcgPFwKZR7R0qewlP7R+UUA==",
+      "version": "4.7.3",
+      "resolved": "https://registry.npmjs.org/@hivemagnus/magnus-contracts/-/magnus-contracts-4.7.3.tgz",
+      "integrity": "sha512-WC4B3uMV5su2xN3ieAH4SW2JkbHuddcQqdtlVeUfUObnj+HzIHfhGaDwv1+0D0w5ju/JONayPbA99F0JZK/4ng==",
       "license": "Apache-2.0",
       "dependencies": {
         "openapi-fetch": "^0.17.0",
@@ -116,7 +116,7 @@
       }
     },
     "node_modules/@hivemagnus/magnus-oathweave": {
-      "version": "4.7.2",
+      "version": "4.7.3",
       "inBundle": true,
       "license": "Apache-2.0",
       "engines": {
@@ -124,9 +124,9 @@
       }
     },
     "node_modules/@hivemagnus/magnus-skills": {
-      "version": "4.7.2",
-      "resolved": "https://registry.npmjs.org/@hivemagnus/magnus-skills/-/magnus-skills-4.7.2.tgz",
-      "integrity": "sha512-s00VRN9cBVAIA/00NTMstxnjtzfHjcewFICN0BkdFHLhc4r7tCH8h7/fmM4J8h27D15E1El/Ga0O3AVi6vrvDw==",
+      "version": "4.7.3",
+      "resolved": "https://registry.npmjs.org/@hivemagnus/magnus-skills/-/magnus-skills-4.7.3.tgz",
+      "integrity": "sha512-owqvNffeQcFbQDBGzic6jaLkcCX/kRGOueEGZpVnPSy4unzfHcVn326fVi/YG+8Gwm5yb2vt0xra8/eCWYPsjg==",
       "license": "Apache-2.0",
       "engines": {
         "node": "^24.22.3 || ^26.13.1"

@@ -1,6 +1,6 @@
 {
   "name": "@hivemagnus/magnus",
-  "version": "4.7.2",
+  "version": "4.7.3",
   "description": "Install, upgrade and roll back a Magnus server and console with one command: `npx @hivemagnus/magnus init`, then `magnus upgrade`. Pins exact, tested component versions, backs up PostgreSQL before every migration and reverts automatically when the new version fails its health check.",
   "keywords": [
     "magnus",
@@ -47,7 +47,7 @@
     "clean": "node -e \"const fs=require('node:fs');fs.rmSync('dist',{recursive:true,force:true});fs.rmSync('tsconfig.tsbuildinfo',{force:true})\""
   },
   "dependencies": {
-    "@hivemagnus/magnus-contracts": "4.7.2"
+    "@hivemagnus/magnus-contracts": "4.7.3"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
@@ -56,15 +56,15 @@
   },
   "magnusRelease": {
     "schema": 1,
-    "version": "4.7.2",
+    "version": "4.7.3",
     "engines": {
       "node": "^24.22.3 || ^26.13.1"
     },
     "components": {
-      "@hivemagnus/magnus-server": "4.7.2",
-      "@hivemagnus/magnus-ui": "4.7.2",
-      "@hivemagnus/magnus-contracts": "4.7.2",
-      "@hivemagnus/magnus-agent": "4.7.2"
+      "@hivemagnus/magnus-server": "4.7.3",
+      "@hivemagnus/magnus-ui": "4.7.3",
+      "@hivemagnus/magnus-contracts": "4.7.3",
+      "@hivemagnus/magnus-agent": "4.7.3"
     },
     "breaking": false,
     "minUpgradeFrom": "4.0.0",
@@ -77,8 +77,8 @@
       "selfUpgradeProtocol": 1,
       "minLauncher": 1
     },
-    "summary": "Update the HTTP adapter on the server, fleet gateway and agent. Container migrations use a Prisma schema engine built without native Zstandard.",
-    "notesUrl": "https://github.com/HiveMagnus/Magnus/releases/tag/v4.7.2",
+    "summary": "Refresh the standalone Magnus agent and dashboard container runtimes. Their 4.7.2 images include affected Zstandard 1.5.7. The server and fleet gateway images already use 1.6.0.",
+    "notesUrl": "https://github.com/HiveMagnus/Magnus/releases/tag/v4.7.3",
     "allowScripts": {
       "@prisma/engines": true,
       "argon2": true,
