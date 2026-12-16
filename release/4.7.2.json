@@ -1,0 +1,9 @@
+{
+  "summary": "Update the HTTP adapter on the server, fleet gateway and agent. Container migrations use a Prisma schema engine built without native Zstandard.",
+  "breaking": false,
+  "minUpgradeFrom": "4.0.0",
+  "newRequiredEnv": [],
+  "newOptionalEnv": [],
+  "removedEnv": [],
+  "migrations": []
+}

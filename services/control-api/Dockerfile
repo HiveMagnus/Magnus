@@ -11,11 +11,15 @@
 # @hivemagnus/magnus-server, and packs the published ones with `npm pack`; the
 # server's tarball carries the Oathweave package and its npm-shrinkwrap.json. Stage 2
 # installs those tarballs exactly as `npm install @hivemagnus/magnus-server` would, so the
-# image runs the same artifact and dependency graph that is published to npm.
+# image runs the published package graph with its migration executable replaced
+# by a verified build from the same Prisma engine revision.
 # Services/control-api/Dockerfile.dockerignore limits what the context sends.
 
+ARG PRISMA_ENGINE_IMAGE=ghcr.io/hivemagnus/hive-prisma-engines:7.10.1-1@sha256:030f6523b24b38412aed0cc8bc6915ab9d98ae52c795e799fb88d3234388cc97
 ARG RUNTIME_IMAGE=ghcr.io/hivemagnus/hive-node-runtime:26.15.0-1@sha256:c552e2e4c18ebaffe176d2baf6e1fc8165b8e327161f5595949b374f764b10c5
 ARG NODE_IMAGE=node:24.22.3-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54
+
+FROM ${PRISMA_ENGINE_IMAGE} AS prisma-engine
 
 # ─── Stage 1: build and pack the workspace packages ──────────────────────────
 # JavaScript builds and packs are platform independent: build once on the runner.
@@ -76,6 +80,11 @@ RUN node /tmp/shrinkwrap-install-lock.mjs --out . --name magnus-server-runtime \
   && install -d -o node -g node -m 0700 /var/lib/magnus \
   && install -d -o node -g node -m 0755 /var/lib/magnus-cert
 
+# Install the reviewed native schema engine before the app enters the runtime layer.
+RUN --network=none --mount=from=prisma-engine,source=/engines,target=/engines,ro \
+    --mount=type=bind,source=scripts/install-prisma-engine.mjs,target=/tmp/install-prisma-engine.mjs,ro \
+    node /tmp/install-prisma-engine.mjs node_modules/@hivemagnus/magnus-server
+
 # Images upgrade by pull: apply pending migrations at startup, after a dump into
 # $MAGNUS_HOME/backups (slow or one-way migrations still need
 # MAGNUS_AUTO_MIGRATE_ALLOW_SLOW=true). Set MAGNUS_AUTO_MIGRATE=false to migrate by hand.
@@ -106,6 +115,8 @@ ENV NODE_ENV=production \
     CONTROL_API_BIND_HOST=0.0.0.0 \
     PATH=/usr/libexec/postgresql18:/opt/magnus-server/node_modules/.bin:$PATH
 USER node
+RUN --network=none --mount=type=bind,source=scripts/install-prisma-engine.mjs,target=/tmp/install-prisma-engine.mjs,ro \
+    node /tmp/install-prisma-engine.mjs node_modules/@hivemagnus/magnus-server --verify
 VOLUME ["/var/lib/magnus"]
 EXPOSE 4000
 # Startup may first dump and migrate the database (MAGNUS_AUTO_MIGRATE): allow ten minutes.

@@ -304,3 +304,18 @@ newer archive headers. Native Ardent 3 installs use packaged Node-API binaries
 without lifecycle scripts or a C++ toolchain.
 
 Every release image is built, executed as a non-root user and scanned on both supported architectures before publication, and the pushed digest is executed and scanned again before any tag points at it. HIGH/CRITICAL findings fail the gate even when no fix is available; raw reports remain attached to the workflow.
+
+## PostgreSQL migration engine in the server container
+
+The container replaces the Prisma CLI's downloaded schema engine before copying the
+installed package tree into the final image. Use the pinned Hive engine image built
+from the same Prisma revision. Review both architecture-specific SHA-256 values in
+`scripts/install-prisma-engine.mjs` against the published engine manifests whenever
+the input changes. Both executables must have a verified dependency graph without
+native Zstandard. The runtime build and the publication workflow verify the installed
+binary as a non-root user. A mismatch blocks publication.
+
+This replacement applies only to the server image. Standalone npm installs of the
+server still obtain the upstream Prisma engine. Use the verified container for
+migrations when the upstream executable still carries the affected dependency.
+The native Magnus agent does not run Prisma migrations.

@@ -8,6 +8,7 @@
 !packages/*/package.json
 !services/*/package.json
 !scripts/shrinkwrap-install-lock.mjs
+!scripts/install-prisma-engine.mjs
 !packages/contracts/**
 !packages/oathweave/**
 !packages/skills/**
