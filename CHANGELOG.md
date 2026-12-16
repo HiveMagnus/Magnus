@@ -6,9 +6,20 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## [4.7.2] - 2026-12-16
+
 ### Security
 
 - Upgrade the HTTP adapter to `@hono/node-server` 2.1.13 in the server, fleet gateway and agent, including standalone installs.
+- Use a verified Prisma schema engine without native Zstandard for server container migrations.
+
+### New environment variables
+
+None.
+
+### Migration impact
+
+No new database migrations. Existing migration history and checksums stay unchanged.
 
 ## [4.7.1] - 2026-12-15
 

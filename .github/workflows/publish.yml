@@ -107,9 +107,16 @@ jobs:
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          image: mirror.gcr.io/tonistiigi/binfmt@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
 
       - name: Set up Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
 
       - name: Build, execute and scan both architectures before publication
         env:
@@ -125,9 +132,14 @@ jobs:
             docker run --rm --platform "linux/$arch" --read-only --user 1000:1000 --cap-drop ALL \
               --security-opt no-new-privileges:true --entrypoint node "magnus-runtime-check:$arch" -e \
               'const [major,minor,patch]=process.versions.node.split(".").map(Number); if(process.getuid()!==1000 || !["x64","arm64"].includes(process.arch) || major!==26 || minor<13 || minor===13 && patch<1)throw Error("Unexpected or unpatched runtime"); const db=new (require("node:sqlite").DatabaseSync)(":memory:"); const v=db.prepare("select sqlite_version() v").get().v.split(".").map(Number); if(!(v[0]>3 || v[0]===3 && v[1]>=54))throw Error("Affected embedded SQLite"); db.close();'
+            if [[ "$DOCKERFILE" == services/control-api/Dockerfile ]]; then
+              docker run --rm --network none --platform "linux/$arch" --read-only --cap-drop ALL \
+                --security-opt no-new-privileges:true -v "$PWD/scripts/install-prisma-engine.mjs:/tmp/check.mjs:ro" \
+                --entrypoint node "magnus-runtime-check:$arch" /tmp/check.mjs node_modules/@hivemagnus/magnus-server --verify
+            fi
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
               -v "$TRIVY_CACHE_DIR:/root/.cache/trivy" -v "$IMAGE_REPORT_DIR:/reports" \
-              aquasec/trivy@sha256:be1190afcb28352bfddc4ddeb71470835d16462af68d310f9f4bca710961a41e image \
+              mirror.gcr.io/aquasec/trivy@sha256:be1190afcb28352bfddc4ddeb71470835d16462af68d310f9f4bca710961a41e image \
               --image-src docker --platform "linux/$arch" --scanners vuln --severity HIGH,CRITICAL \
               --format json --output "/reports/$arch.json" --exit-code 1 "magnus-runtime-check:$arch"
           done
@@ -264,9 +276,16 @@ jobs:
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          image: mirror.gcr.io/tonistiigi/binfmt@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
 
       - name: Set up Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
 
       - name: Log in to GHCR
         if: env.DRY_RUN != 'true'
@@ -321,12 +340,17 @@ jobs:
             docker pull --platform "linux/$arch" "$IMAGE_REF"
             docker run --rm --platform "linux/$arch" --read-only --user 1000:1000 --cap-drop ALL \
               --security-opt no-new-privileges:true --entrypoint node "$IMAGE_REF" -e 'if(process.getuid()!==1000)throw Error("Unexpected user")'
+            if [[ "$IMAGE_REF" == ghcr.io/hivemagnus/magnus-server@* ]]; then
+              docker run --rm --network none --platform "linux/$arch" --read-only --cap-drop ALL \
+                --security-opt no-new-privileges:true -v "$PWD/scripts/install-prisma-engine.mjs:/tmp/check.mjs:ro" \
+                --entrypoint node "$IMAGE_REF" /tmp/check.mjs node_modules/@hivemagnus/magnus-server --verify
+            fi
             # The classic image store binds a pulled digest to one platform and refuses to pull the
             # same index digest for the next ("cannot overwrite digest"), so drop the local copy.
             docker image rm "$IMAGE_REF"
             docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD \
               -v "$TRIVY_CACHE_DIR:/root/.cache/trivy" -v "$IMAGE_REPORT_DIR:/reports" \
-              aquasec/trivy@sha256:be1190afcb28352bfddc4ddeb71470835d16462af68d310f9f4bca710961a41e image \
+              mirror.gcr.io/aquasec/trivy@sha256:be1190afcb28352bfddc4ddeb71470835d16462af68d310f9f4bca710961a41e image \
               --image-src remote --platform "linux/$arch" --scanners vuln --severity HIGH,CRITICAL \
               --format json --output "/reports/published-$arch.json" --exit-code 1 "$IMAGE_REF"
           done
