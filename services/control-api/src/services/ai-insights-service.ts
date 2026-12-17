@@ -210,14 +210,6 @@ Generate 3-5 most important insights. No markdown, no explanation, ONLY the JSON
   }
 }
 
-/**
- * Clear the insights cache (e.g., after significant fleet changes).
- */
-export function clearInsightsCache(): void {
-  cachedInsights = null;
-  cacheTime = 0;
-}
-
 export async function listPinnedInsights(): Promise<PinnedAiInsight[]> {
   const db = getDb();
   const records = await db.aiMemory.findMany({

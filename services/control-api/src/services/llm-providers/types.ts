@@ -65,19 +65,6 @@ export type LlmStreamEvent =
   | { type: 'usage'; evalCount: number }
   | { type: 'done' };
 
-export interface LlmProviderHealth {
-  id: ProviderId;
-  name: string;
-  configured: boolean;
-  healthy: boolean;
-  baseUrl?: string;
-  error?: string;
-  checkedAt: string;
-  supportsStreaming: boolean;
-  supportsToolCalling: boolean;
-  supportsStructuredOutputs: boolean;
-}
-
 export interface LlmProvider {
   readonly id: ProviderId;
   readonly name: string;
@@ -88,7 +75,6 @@ export interface LlmProvider {
   isConfigured(): boolean;
   chat(request: LlmChatRequest): Promise<LlmChatResult>;
   streamChat?(request: LlmChatRequest): AsyncIterable<LlmStreamEvent>;
-  healthCheck(): Promise<LlmProviderHealth>;
 }
 
 export interface ProviderFallback {

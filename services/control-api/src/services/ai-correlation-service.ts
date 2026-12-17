@@ -224,45 +224,6 @@ async function buildGroup(
   };
 }
 
-/**
- * Get a concise summary of current anomaly correlations.
- */
-export async function getCorrelationSummary(): Promise<{
-  totalGroups: number;
-  fleetWidePatterns: number;
-  affectedNodes: number;
-  criticalGroups: number;
-  summary: string;
-}> {
-  const groups = await correlateAnomalies();
-  const fleetWide = groups.filter(g => g.affectedNodes.length > 1);
-  const allAffected = new Set(groups.flatMap(g => g.affectedNodes));
-  const critical = groups.filter(g =>
-    g.anomalies.some(a => a.severity === 'critical'),
-  );
-
-  const parts: string[] = [];
-  if (groups.length === 0) {
-    parts.push('No active anomaly correlations detected.');
-  } else {
-    parts.push(`${groups.length} anomaly group(s) detected.`);
-    if (fleetWide.length > 0) {
-      parts.push(`${fleetWide.length} fleet-wide pattern(s) affecting multiple nodes.`);
-    }
-    if (critical.length > 0) {
-      parts.push(`${critical.length} group(s) contain critical-severity anomalies.`);
-    }
-  }
-
-  return {
-    totalGroups: groups.length,
-    fleetWidePatterns: fleetWide.length,
-    affectedNodes: allAffected.size,
-    criticalGroups: critical.length,
-    summary: parts.join(' '),
-  };
-}
-
 export async function getAnomalyCorrelationDetails(anomalyId: string): Promise<AnomalyCorrelationDetails | null> {
   const db = getDb();
   const anomaly = await db.anomalyEvent.findUnique({ where: { id: anomalyId } });
