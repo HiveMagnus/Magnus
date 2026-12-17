@@ -293,7 +293,7 @@ describe.skipIf(!process.env['TEST_DATABASE_URL'])('browser contract against rea
     expect(data.nodes.find((row) => row.id === nodeId)).toMatchObject({
       systemUpdates: null,
       runtime: { freshness: 'current', node: '24.22.3', zstd: '1.5.7',
-        findings: [{ advisory: 'CVE-2026-124851', severity: 'high' }] },
+        findings: [{ advisory: 'CVE-2026-124851', severity: 'high' }, { component: 'node', severity: 'high' }] },
     });
   });
 
