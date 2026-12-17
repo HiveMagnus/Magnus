@@ -1,0 +1,9 @@
+{
+  "summary": "Show each agent's running Node.js and Zstandard versions and matching runtime advisories on the Nodes page and fleet API, from a reviewed catalog covering CVE-2026-124851 and the December 2026 Node.js security release. Agents report their runtime from 4.8.0.",
+  "breaking": false,
+  "minUpgradeFrom": "4.0.0",
+  "newRequiredEnv": [],
+  "newOptionalEnv": [],
+  "removedEnv": [],
+  "migrations": []
+}

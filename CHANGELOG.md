@@ -6,8 +6,33 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
-- Show running agent Node.js and Zstandard versions, report freshness and matching runtime advisories on the Nodes page. Rules cover CVE-2026-124851 and the December 2026 Node.js security bulletin.
-- Check Node.js and Zstandard advisory sources daily and flag changes for review.
+## [4.8.0] - 2026-12-17
+
+### Added
+
+- Node agents report the Node.js and Zstandard versions of their running process. The Nodes page (**Agent runtime security**) and the fleet summary API (`GET /nodes/system-updates/summary`, new `runtime` field) show them with report freshness and matching runtime advisories. The reviewed catalog covers Zstandard CVE-2026-124851 and the December 2026 Node.js security release.
+- Check the upstream Node.js and Zstandard advisory sources daily and flag changes for maintainer review. New rules ship in a reviewed server release.
+
+### Upgrade notes
+
+- **Update the native agent package** (`@hivemagnus/magnus-agent`) on every node. Agents report their runtime only from 4.8.0; older agents show unknown.
+- Updating the agent package does not replace Node. On a node that matches an advisory, update the Node executable its service uses (or its container image), restart the agent and confirm a fresh report.
+
+### Fixed
+
+- The node agent no longer blocks heartbeats and other requests while it lists network sockets.
+
+### Changed
+
+- Remove unused server code (retired orchestra services, unreachable AI assistant helpers) and share hashing and canonical JSON helpers with HiveCommon. No API changes.
+
+### New environment variables
+
+None.
+
+### Migration impact
+
+No database or storage changes.
 
 ## [4.7.3] - 2026-12-16
 
