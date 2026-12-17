@@ -1,0 +1,35 @@
+name: Runtime advisory review
+on:
+  schedule:
+    - cron: '43 8 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/runtime-advisories.yml'
+      - 'scripts/*runtime-advisories.mjs'
+      - 'scripts/runtime-review.json'
+      - 'services/control-api/src/services/runtime-catalog.ts'
+      - 'packages/agent/package.json'
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    name: Review Node.js and Zstandard advisories
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - run: node --test scripts/test-runtime-advisories.mjs
+      - name: Check current upstream evidence
+        if: github.event_name != 'pull_request'
+        run: |
+          set -o pipefail
+          node scripts/check-runtime-advisories.mjs 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

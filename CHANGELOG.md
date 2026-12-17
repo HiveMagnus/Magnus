@@ -6,7 +6,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
-- Show running agent Node.js and Zstandard versions, report freshness and matching runtime advisories on the Nodes page. The first rule covers CVE-2026-124851.
+- Show running agent Node.js and Zstandard versions, report freshness and matching runtime advisories on the Nodes page. Rules cover CVE-2026-124851 and the December 2026 Node.js security bulletin.
+- Check Node.js and Zstandard advisory sources daily and flag changes for review.
 
 ## [4.7.3] - 2026-12-16
 

@@ -71,3 +71,28 @@ tag pushes and dry runs use no bootstrap credential.
 contain tracked files, and it never touches `node_modules`, build output (`.next`, `dist`),
 `output/`, `artifacts/`, certificates, profile or agent state, or environment files. Without
 `--apply` it only lists what it would remove.
+
+## Runtime advisory review
+
+**Runtime advisory review** runs daily at 08:43 UTC and on manual dispatch. Run
+`npm run runtime:review` for the live check, or `npm run runtime:test` for offline tests.
+Only the maintenance job needs network access. It sends no host details. A failed Actions
+run and its summary identify upstream changes or unavailable sources. Rerun a transient
+failure. Do not replace the inventory to clear an outage.
+
+1. Compare the [Node.js notices](https://nodejs.org/en/blog/vulnerability) and
+   [security releases](https://nodejs.org/dist/index.json), the latest
+   [Zstandard release](https://github.com/meta/zstd/releases), and
+   [NVD](https://nvd.nist.gov/vuln/search) CVE changes. The inventory tracks notice file
+   hashes, security release versions, release update time and CVE modification times.
+   Search terms `zstd` and `zstandard` also match unrelated consumers and alternative
+   implementations. A record in the inventory does not imply a vulnerable runtime.
+2. Create the local `output` directory if needed. Run `node scripts/check-runtime-advisories.mjs --candidate > output/runtime-review-candidate.json`
+   and compare the result with `scripts/runtime-review.json`. Check changed and withdrawn
+   entries as well as additions. Confirm affected ranges, fixed versions and severity
+   with the vendor. Explain excluded records in the review.
+3. Update `services/control-api/src/services/runtime-catalog.ts` and add boundary cases in
+   `runtime-advisories.test.ts`. Each supported Node.js line must cover its latest security
+   release. Check that an affected runtime with a missing companion version still reports.
+   Replace the inventory with the reviewed candidate in the same PR, then run the live
+   check and `npm run verify`. The workflow never edits the catalog or upgrades hosts.
