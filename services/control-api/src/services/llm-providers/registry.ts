@@ -4,7 +4,7 @@ import { OllamaProvider } from './ollama.js';
 import { OpenAiCompatibleProvider } from './openai-compatible.js';
 import { LlamaCppProvider } from './llama-cpp.js';
 import { emberpathSettings } from './emberpath.js';
-import type { LlmProvider, LlmProviderHealth, ProviderId } from './types.js';
+import type { LlmProvider, ProviderId } from './types.js';
 
 const emberpath = emberpathSettings();
 
@@ -21,26 +21,6 @@ const providers: Record<ProviderId, LlmProvider> = {
   emberpath: new OpenAiCompatibleProvider({ id: 'emberpath', name: 'Emberpath', baseUrl: emberpath?.baseUrl ?? '', ...optional("apiKey", emberpath?.apiKey) }),
 };
 
-let providerHealthCache: { fetchedAt: number; statuses: LlmProviderHealth[] } | null = null;
-const PROVIDER_HEALTH_TTL_MS = 5 * 60 * 1000;
-
 export function getLlmProvider(id: ProviderId): LlmProvider {
   return providers[id];
-}
-
-export function listLlmProviders(): LlmProvider[] {
-  return Object.values(providers);
-}
-
-export async function getLlmProviderStatuses(force = false): Promise<LlmProviderHealth[]> {
-  if (!force && providerHealthCache && (Date.now() - providerHealthCache.fetchedAt) < PROVIDER_HEALTH_TTL_MS) {
-    return providerHealthCache.statuses;
-  }
-
-  const statuses = await Promise.all(listLlmProviders().map((provider) => provider.healthCheck()));
-  providerHealthCache = {
-    fetchedAt: Date.now(),
-    statuses,
-  };
-  return statuses;
 }

@@ -18,7 +18,7 @@ import { executeAiTool, listAvailableTools, type AiToolCall, type AiToolResult }
 import { logAuditEvent } from './audit-service.js';
 import { clientErrorMessage } from '../utils/safe-errors.js';
 import { autoStoreToolResult, listScratchpadEntries } from './ai-scratchpad-service.js';
-import { emberpathSettings, getLlmProvider, getLlmProviderStatuses, type LlmChatResult, type LlmMessage, type LlmToolDefinition, type ProviderFallback, type ProviderId, type ThinkingMode } from './llm-providers/index.js';
+import { emberpathSettings, getLlmProvider, type LlmChatResult, type LlmMessage, type LlmToolDefinition, type ProviderFallback, type ProviderId, type ThinkingMode } from './llm-providers/index.js';
 import { getOllamaThinkingCapability } from './llm-providers/ollama.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -258,11 +258,6 @@ export async function updateModelProfiles(profiles: ModelProfile[]): Promise<voi
 }
 
 // ── Context Window Management ──
-
-/** Approximate token count using character-based heuristic. */
-export function estimateTokens(text: string): number {
-  return Math.ceil(text.length / 4);
-}
 
 /**
  * Call the AI to summarize a conversation's messages.
@@ -2195,19 +2190,6 @@ async function upsertConfigurationEntry(key: string, content: string, source = '
   });
 }
 
-export async function updateToolApprovalPolicy(policy: {
-  alwaysAllow: string[];
-  requireApproval: string[];
-  alwaysDeny: string[];
-}): Promise<void> {
-  const normalized = {
-    alwaysAllow: [...new Set(policy.alwaysAllow)].sort(),
-    requireApproval: [...new Set(policy.requireApproval)].sort(),
-    alwaysDeny: [...new Set(policy.alwaysDeny)].sort(),
-  };
-  await upsertConfigurationEntry('tool_approval_policy', JSON.stringify(normalized));
-}
-
 export async function forkConversation(
   conversationId: string,
   options?: { fromMessageId?: string; createdBy?: string },
@@ -2381,29 +2363,6 @@ export async function getToolConfig(): Promise<ToolConfigEntry[]> {
     return JSON.parse(record.content) as ToolConfigEntry[];
   } catch {
     return [];
-  }
-}
-
-export async function updateToolConfig(entries: ToolConfigEntry[]): Promise<void> {
-  const db = getDb();
-  const content = JSON.stringify(entries);
-  const existing = await db.aiMemory.findUnique({ where: { key: 'tool_config' } });
-  if (existing) {
-    await db.aiMemory.update({
-      where: { key: 'tool_config' },
-      data: { content, updatedAt: new Date() },
-    });
-  } else {
-    await db.aiMemory.create({
-      data: {
-        id: nanoid(),
-        key: 'tool_config',
-        category: 'configuration',
-        content,
-        source: 'user',
-        relevance: 0.0, // excluded from AI context injection
-      },
-    });
   }
 }
 
@@ -2593,38 +2552,6 @@ export async function updateAiSettings(
       },
     });
   }
-}
-
-// ── Check Ollama availability ──
-
-export async function checkOllamaHealth(): Promise<{ available: boolean; model: string; url: string; error?: string }> {
-  try {
-    const response = await fetch(`${OLLAMA_BASE_URL}/api/tags`, {
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!response.ok) {
-      return { available: false, model: OLLAMA_MODEL, url: OLLAMA_BASE_URL, error: `HTTP ${response.status}` };
-    }
-    const data = (await response.json()) as { models?: Array<{ name: string }> };
-    const modelAvailable = data.models?.some((m) => m.name === OLLAMA_MODEL || m.name.startsWith(OLLAMA_MODEL.split(':')[0]!));
-    return {
-      available: !!modelAvailable,
-      model: OLLAMA_MODEL,
-      url: OLLAMA_BASE_URL,
-      ...optional("error", modelAvailable ? undefined : `Model ${OLLAMA_MODEL} not found`),
-    };
-  } catch (err) {
-    return {
-      available: false,
-      model: OLLAMA_MODEL,
-      url: OLLAMA_BASE_URL,
-      error: err instanceof Error ? err.message : 'Unknown error',
-    };
-  }
-}
-
-export async function getProviderStatuses(force = false) {
-  return getLlmProviderStatuses(force);
 }
 
 // ── Streaming Chat ──

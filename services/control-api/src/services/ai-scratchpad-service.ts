@@ -127,10 +127,6 @@ export function clearScratchpad(conversationId: string): void {
   scratchpad.delete(conversationId);
 }
 
-export function deleteScratchpadEntry(conversationId: string, name: string): boolean {
-  return getConversationStore(conversationId).delete(name);
-}
-
 export function transformScratchpadData(args: {
   conversationId: string;
   sourceName: string;

@@ -39,13 +39,6 @@ export function controlHostAgentTlsServername(): string | undefined {
   return configured && isIP(configured) === 0 ? configured : undefined;
 }
 
-export function controlApiLoopbackTlsOptions(): ReturnType<typeof verifiedLocalTlsOptions> {
-  return verifiedLocalTlsOptions(
-    process.env['CONTROL_API_CA_PATH'],
-    process.env['CONTROL_API_TLS_SERVERNAME'] ?? controlApiHostname(),
-  );
-}
-
 export function controlHostAgentTlsOptions(): ReturnType<typeof verifiedLocalTlsOptions> {
   return verifiedLocalTlsOptions(
     process.env['CONTROL_HOST_AGENT_CA_PATH'] ?? process.env['CONTROL_API_CA_PATH'],

@@ -26,7 +26,8 @@
  *    agent records it under its execution lock. The lease settles only when the
  *    node acknowledges that exact decision.
  */
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
+import { sha256Hex as sha256 } from '@hivemagnus/hive-common/secrets';
 import { HTTPError } from 'ky';
 import type { CommandReconcileDecision, CommandReconcileDecisionResult } from '@hivemagnus/magnus-contracts';
 import { getDb } from '../db/index.js';
@@ -141,7 +142,6 @@ async function decide(commandId: string, input: CommandReconcileDecision, actorI
   const decisions = await client.decisionCapabilities().catch(() => ({ serverSignatures: false, hmac: true }));
   if (!decisions.serverSignatures && commandReconciliationKey() === null)
     throw new HttpError(409, 'RECONCILIATION_UNAVAILABLE', 'The node agent has no node key yet; set an independent COMMAND_RECONCILIATION_SECRET (32+ characters) on the server and the node agent to record a decision about an unknown outcome');
-  const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
   const inventory = ardent ? await client.getArdentState(10_000).then(reply => JSON.stringify(reply.data ?? null),
     (error: unknown) => `unavailable: ${error instanceof Error ? error.message : String(error)}`) : null;
   const decisionId = randomUUID();

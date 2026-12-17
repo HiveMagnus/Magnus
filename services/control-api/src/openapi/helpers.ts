@@ -123,7 +123,6 @@ export const err403 = apiError('Forbidden — insufficient role/permissions');
 export const err404 = apiError('Resource not found');
 export const err409 = apiError('Conflict — duplicate or conflicting resource');
 export const err410 = apiError('Gone — the operation is retired');
-export const err429 = apiError('Too many requests');
 export const err502 = apiError('The node agent or upstream service failed');
 export const err503 = apiError('The feature is not configured or a dependency is unavailable');
 /** An error response with its own description. */

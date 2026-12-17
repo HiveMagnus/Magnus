@@ -1,4 +1,4 @@
-import type { LlmChatRequest, LlmChatResult, LlmMessage, LlmMessageImagePart, LlmProvider, LlmProviderHealth, LlmStreamEvent, LlmToolCall, ProviderId, ThinkingMode } from './types.js';
+import type { LlmChatRequest, LlmChatResult, LlmMessage, LlmMessageImagePart, LlmProvider, LlmStreamEvent, LlmToolCall, ProviderId, ThinkingMode } from './types.js';
 import { createHttpProviderError, LlmProviderError, normalizeProviderError } from './provider-error.js';
 
 interface OllamaShowResponse {
@@ -296,55 +296,5 @@ export class OllamaProvider implements LlmProvider {
     }
 
     yield { type: 'done' };
-  }
-
-  async healthCheck(): Promise<LlmProviderHealth> {
-    const checkedAt = new Date().toISOString();
-    if (!this.isConfigured()) {
-      return {
-        id: this.id,
-        name: this.name,
-        configured: false,
-        healthy: false,
-        baseUrl: this.baseUrl,
-        error: 'OLLAMA_URL is not configured',
-        checkedAt,
-        supportsStreaming: this.supportsStreaming,
-        supportsToolCalling: this.supportsToolCalling,
-        supportsStructuredOutputs: this.supportsStructuredOutputs,
-      };
-    }
-
-    try {
-      const response = await fetch(`${this.baseUrl}/api/tags`, { signal: AbortSignal.timeout(5_000) });
-      if (!response.ok) {
-        throw createHttpProviderError(this.id, response.status, `Ollama health check failed: ${response.status}`);
-      }
-      return {
-        id: this.id,
-        name: this.name,
-        configured: true,
-        healthy: true,
-        baseUrl: this.baseUrl,
-        checkedAt,
-        supportsStreaming: this.supportsStreaming,
-        supportsToolCalling: this.supportsToolCalling,
-        supportsStructuredOutputs: this.supportsStructuredOutputs,
-      };
-    } catch (error) {
-      const normalized = normalizeProviderError(this.id, error);
-      return {
-        id: this.id,
-        name: this.name,
-        configured: true,
-        healthy: false,
-        baseUrl: this.baseUrl,
-        error: normalized.message,
-        checkedAt,
-        supportsStreaming: this.supportsStreaming,
-        supportsToolCalling: this.supportsToolCalling,
-        supportsStructuredOutputs: this.supportsStructuredOutputs,
-      };
-    }
   }
 }

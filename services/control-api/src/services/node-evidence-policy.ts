@@ -101,12 +101,6 @@ export function resultKeyHmac(payload: string, signature: unknown, options: { pr
   return () => verifyCommandEvidence(payload, signature, RESULT_SIGNING_SECRET, options.previous === false ? '' : RESULT_SIGNING_PREVIOUS_SECRET);
 }
 
-/** A signed field, removed before an object is canonicalized for its signature. */
-export function withoutEvidenceSignatures<T extends object>(value: T): Omit<T, 'signature' | 'nodeSignature'> {
-  const { signature: _signature, nodeSignature: _nodeSignature, ...rest } = value as T & { signature?: unknown; nodeSignature?: unknown };
-  return rest as Omit<T, 'signature' | 'nodeSignature'>;
-}
-
 /** For tests. */
 export function resetEvidencePolicyState(): void {
   refusalAudits.clear();

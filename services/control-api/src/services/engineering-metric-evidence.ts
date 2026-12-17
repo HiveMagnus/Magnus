@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { localeOrderedCanonicalJson as canonical } from '../utils/canonical-json.js';
 
 export interface EngineeringMetricEvidenceInput {
   applicationId: string;
@@ -12,13 +13,6 @@ export interface EngineeringMetricEvidenceInput {
   method: string;
   path: string;
   httpStatus: number;
-}
-
-function canonical(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
-  if (value && typeof value === 'object') return `{${Object.entries(value as Record<string, unknown>)
-    .sort(([a], [b]) => a.localeCompare(b)).map(([key, field]) => `${JSON.stringify(key)}:${canonical(field)}`).join(',')}}`;
-  return JSON.stringify(value);
 }
 
 export function engineeringMetricEvidenceSha256(input: EngineeringMetricEvidenceInput): string {

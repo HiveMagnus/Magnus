@@ -63,18 +63,4 @@ describe('OpenAiCompatibleProvider', () => {
     expect(result.nativeToolCalls).toEqual([{ id: 'call_123', name: 'getFleetStatus', arguments: {} }]);
     expect(result.usedStructuredOutput).toBe(true);
   });
-
-  it('reports unconfigured health when API key is missing', async () => {
-    const provider = new OpenAiCompatibleProvider({
-      id: 'openai',
-      name: 'OpenAI-compatible',
-      baseUrl: 'https://example.test/v1',
-    });
-
-    const health = await provider.healthCheck();
-
-    expect(health.configured).toBe(false);
-    expect(health.healthy).toBe(false);
-    expect(health.error).toMatch(/not configured/i);
-  });
 });

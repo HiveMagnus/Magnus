@@ -1,5 +1,6 @@
 /** One-way Ardent-only authority, independent of the node enrollment state. */
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { sha256Hex as sha256 } from '@hivemagnus/hive-common/secrets';
 import { z } from 'zod';
 import type { Prisma } from '../db/generated/prisma/client.js';
 import { getDb } from '../db/index.js';
@@ -13,7 +14,6 @@ import { nodeEvidencePolicy, resultKeyHmac } from './node-evidence-policy.js';
 type Tx = Prisma.TransactionClient;
 const PARTICIPANTS = ['agent', 'api', 'dashboard'] as const;
 const HELD = ['reserved', 'running', 'unknown'];
-const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 const hex = z.string().regex(/^[a-f0-9]{64}$/);
 export const ardentScopeActivationSchema = z.object({
   version: z.literal(1), scope: z.literal('managed-ardent-actions-only'),
