@@ -416,7 +416,3 @@ export async function recoverSharedResourceLease(operationId: string, actorId: s
   if (!allowAdministrator) assertLeaseOwner(row, actorId);
   return leaseView(row);
 }
-
-export function sharedResourceResultTrustDigest(): string {
-  return createHash('sha256').update(process.env['SHARED_RESOURCE_RESULT_TRUST_JSON'] ?? '').digest('hex');
-}
