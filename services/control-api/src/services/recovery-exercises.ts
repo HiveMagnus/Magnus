@@ -3,6 +3,7 @@ import { closeSync, constants as fsConstants, fstatSync, openSync, readSync } fr
 import { z } from 'zod';
 import { getDb, type Prisma } from '../db/index.js';
 import { HttpError } from '../middleware/error-handler.js';
+import { canonicalEvidenceJson as canonical } from '../security/node-evidence.js';
 
 const id = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9:._/-]{0,159}$/);
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
@@ -255,13 +256,6 @@ export interface RecoveryExerciseRecord {
   inventorySnapshotSha256: string;
   recordSha256: string;
   createdAt: Date;
-}
-
-function canonical(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
-  if (value && typeof value === 'object') return `{${Object.entries(value as Record<string, unknown>)
-    .sort(([a], [b]) => codeUnitCompare(a, b)).map(([key, field]) => `${JSON.stringify(key)}:${canonical(field)}`).join(',')}}`;
-  return JSON.stringify(value);
 }
 
 function codeUnitCompare(a: string, b: string): number { return a < b ? -1 : a > b ? 1 : 0; }

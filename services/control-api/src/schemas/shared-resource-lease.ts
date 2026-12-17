@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { canonicalEvidenceJson as canonical } from '../security/node-evidence.js';
 
 const identifier = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/);
 export const sharedResourceOperationIdSchema = identifier;
@@ -135,13 +136,6 @@ export const sharedResourceLeaseViewSchema = sharedResourceLeaseIdentitySchema.e
 }).strict();
 
 export type SharedResourceLeaseView = z.infer<typeof sharedResourceLeaseViewSchema>;
-
-function canonical(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
-  if (value !== null && typeof value === 'object') return `{${Object.keys(value as object).sort()
-    .map(key => `${JSON.stringify(key)}:${canonical((value as Record<string, unknown>)[key])}`).join(',')}}`;
-  return JSON.stringify(value);
-}
 
 export function sharedResourceTerminalSigningPayload(
   value: Omit<SharedResourceTerminalEvidence, 'signature'>,

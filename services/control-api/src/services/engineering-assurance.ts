@@ -6,6 +6,7 @@ import { HttpError } from '../middleware/error-handler.js';
 import type { DeliveryEvidenceRecord } from './engineering-evidence-ledger.js';
 import { engineeringMetricEvidenceSha256 } from './engineering-metric-evidence.js';
 import { assessRecoveryExercise, type RecoveryExerciseRecord } from './recovery-exercises.js';
+import { localeOrderedCanonicalJson as canonical } from '../utils/canonical-json.js';
 
 const id = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9:._/-]{0,159}$/);
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
@@ -93,12 +94,6 @@ export const operationsCatalogSchema = z.object({
 });
 export type OperationsCatalog = z.infer<typeof operationsCatalogSchema>;
 
-function canonical(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
-  if (value && typeof value === 'object') return `{${Object.entries(value as Record<string, unknown>)
-    .sort(([a], [b]) => a.localeCompare(b)).map(([key, field]) => `${JSON.stringify(key)}:${canonical(field)}`).join(',')}}`;
-  return JSON.stringify(value);
-}
 export function sha256(value: unknown): string { return createHash('sha256').update(canonical(value)).digest('hex'); }
 function catalogDigest(catalog: OperationsCatalog): string {
   return sha256({ schemaVersion: catalog.schemaVersion, applications: catalog.applications, runbooks: catalog.runbooks });

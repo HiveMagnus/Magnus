@@ -7,6 +7,7 @@ import { createInterface } from 'node:readline';
 import path from 'node:path';
 import { nanoid } from 'nanoid';
 import type { AuditAction } from '../types/index.js';
+import { canonicalEvidenceJson as canonical } from '../security/node-evidence.js';
 
 /** Keys whose values must never appear in audit logs or console output. */
 const SENSITIVE_KEYS = new Set([
@@ -124,15 +125,6 @@ export function resolveAuditHmacSecret(): string {
 }
 
 /** Canonical JSON of the persisted record; object order is insignificant. */
-function canonical(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
-  if (value !== null && typeof value === 'object')
-    return `{${Object.keys(value)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${canonical((value as Record<string, unknown>)[key])}`)
-      .join(',')}}`;
-  return JSON.stringify(value);
-}
 function computeIntegrity(entry: Omit<AuditLogEntry, 'integrity'>, prevHash: string): string {
   let payload: string;
   if (entry.chainVersion === undefined || entry.chainVersion === 1) {
