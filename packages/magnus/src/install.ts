@@ -194,10 +194,6 @@ export async function migrationReport(io: Io, project: Project, version: string)
   };
 }
 
-export async function pendingMigrations(io: Io, project: Project, version: string): Promise<PendingMigration[]> {
-  return (await migrationReport(io, project, version)).pending;
-}
-
 /** Native modules the server and console load at startup, checked before anything changes. */
 const NATIVE_MODULES = ['argon2', 'better-sqlite3', '@photostructure/sqlite', 'ssh2', 'sharp'];
 

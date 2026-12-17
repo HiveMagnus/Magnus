@@ -1,4 +1,4 @@
-import type { LlmChatRequest, LlmChatResult, LlmProvider, LlmProviderHealth, LlmToolCall, ProviderId } from './types.js';
+import type { LlmChatRequest, LlmChatResult, LlmProvider, LlmToolCall, ProviderId } from './types.js';
 import { createHttpProviderError, LlmProviderError, normalizeProviderError } from './provider-error.js';
 
 interface OpenAiCompatibleConfig {
@@ -177,60 +177,6 @@ export class OpenAiCompatibleProvider implements LlmProvider {
     } catch (error) {
       if (error instanceof LlmProviderError) throw error;
       throw normalizeProviderError(this.id, error);
-    }
-  }
-
-  async healthCheck(): Promise<LlmProviderHealth> {
-    const checkedAt = new Date().toISOString();
-    if (!this.isConfigured()) {
-      return {
-        id: this.id,
-        name: this.name,
-        configured: false,
-        healthy: false,
-        baseUrl: this.baseUrl,
-        error: `${this.name} API URL or key is not configured`,
-        checkedAt,
-        supportsStreaming: this.supportsStreaming,
-        supportsToolCalling: this.supportsToolCalling,
-        supportsStructuredOutputs: this.supportsStructuredOutputs,
-      };
-    }
-
-    try {
-      const response = await fetch(`${this.baseUrl}/models`, {
-        headers: this.buildHeaders(),
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (!response.ok) {
-        const text = await response.text().catch(() => '');
-        throw createHttpProviderError(this.id, response.status, `${this.name} health check failed: ${text.slice(0, 200)}`);
-      }
-      return {
-        id: this.id,
-        name: this.name,
-        configured: true,
-        healthy: true,
-        baseUrl: this.baseUrl,
-        checkedAt,
-        supportsStreaming: this.supportsStreaming,
-        supportsToolCalling: this.supportsToolCalling,
-        supportsStructuredOutputs: this.supportsStructuredOutputs,
-      };
-    } catch (error) {
-      const normalized = normalizeProviderError(this.id, error);
-      return {
-        id: this.id,
-        name: this.name,
-        configured: true,
-        healthy: false,
-        baseUrl: this.baseUrl,
-        error: normalized.message,
-        checkedAt,
-        supportsStreaming: this.supportsStreaming,
-        supportsToolCalling: this.supportsToolCalling,
-        supportsStructuredOutputs: this.supportsStructuredOutputs,
-      };
     }
   }
 }

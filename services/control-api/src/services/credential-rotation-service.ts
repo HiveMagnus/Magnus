@@ -13,7 +13,6 @@ import {
   createDecipheriv,
   createHash,
   randomBytes,
-  timingSafeEqual,
 } from 'node:crypto';
 import {
   closeSync,
@@ -27,6 +26,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
+import { timingSafeEqualString as safeEqual } from '@hivemagnus/hive-common/secrets';
 
 export const DEFAULT_GRACE_MS = 60 * 60 * 1_000; // 1 hour
 const STORE_VERSION = 1;
@@ -469,14 +469,4 @@ export function listActiveRotations(currentValues: Partial<Record<CredentialName
       gracePeriodMs: record.gracePeriodMs ?? null,
     };
   });
-}
-
-function safeEqual(a: string, b: string): boolean {
-  const aBuf = Buffer.from(a);
-  const bBuf = Buffer.from(b);
-  if (aBuf.length !== bBuf.length) {
-    timingSafeEqual(aBuf, aBuf);
-    return false;
-  }
-  return timingSafeEqual(aBuf, bBuf);
 }

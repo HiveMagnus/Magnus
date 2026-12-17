@@ -6,7 +6,7 @@
  */
 
 import { Hono } from 'hono';
-import { execSync } from 'node:child_process';
+import { exec } from 'node:child_process';
 
 export const networkInfoRoutes = new Hono();
 
@@ -29,8 +29,7 @@ interface Connection {
  * Returns listening ports and established connections on this host.
  */
 networkInfoRoutes.get('/', async (c) => {
-  const listeningPorts = getListeningPorts();
-  const connections = getEstablishedConnections();
+  const [listeningPorts, connections] = await Promise.all([getListeningPorts(), getEstablishedConnections()]);
 
   return c.json({
     listeningPorts,
@@ -39,13 +38,17 @@ networkInfoRoutes.get('/', async (c) => {
   });
 });
 
-function getListeningPorts(): ListeningPort[] {
+/** Run a shell pipeline without blocking the event loop (heartbeats and other routes keep running). */
+function shellOutput(command: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    exec(command, { encoding: 'utf-8', timeout: 5000 }, (error, stdout) => (error ? reject(error) : resolve(stdout)));
+  });
+}
+
+async function getListeningPorts(): Promise<ListeningPort[]> {
   try {
     // Use ss to get listening sockets with process info
-    const output = execSync('ss -tlnp 2>/dev/null || netstat -tlnp 2>/dev/null', {
-      encoding: 'utf-8',
-      timeout: 5000,
-    });
+    const output = await shellOutput('ss -tlnp 2>/dev/null || netstat -tlnp 2>/dev/null');
 
     const ports: ListeningPort[] = [];
     const lines = output.split('\n').slice(1); // skip header
@@ -94,12 +97,9 @@ function getListeningPorts(): ListeningPort[] {
   }
 }
 
-function getEstablishedConnections(): Connection[] {
+async function getEstablishedConnections(): Promise<Connection[]> {
   try {
-    const output = execSync('ss -tn state established 2>/dev/null || netstat -tn 2>/dev/null | grep ESTABLISHED', {
-      encoding: 'utf-8',
-      timeout: 5000,
-    });
+    const output = await shellOutput('ss -tn state established 2>/dev/null || netstat -tn 2>/dev/null | grep ESTABLISHED');
 
     const connections: Connection[] = [];
     // The netstat fallback is already filtered and has no header. Do not

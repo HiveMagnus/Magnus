@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync } from 'node:fs';
 import { z } from 'zod';
+import { localeOrderedCanonicalJson as canonical } from '../utils/canonical-json.js';
 
 const id = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9:._/-]{0,159}$/);
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
@@ -62,12 +63,6 @@ export type DeliveryEvidenceRecord = z.infer<typeof deliveryEvidenceRecordSchema
 export type ExerciseEvidenceRecord = z.infer<typeof exerciseEvidenceRecordSchema>;
 export type EngineeringEvidenceLedger = z.infer<typeof engineeringEvidenceLedgerSchema>;
 
-function canonical(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
-  if (value && typeof value === 'object') return `{${Object.entries(value as Record<string, unknown>)
-    .sort(([a], [b]) => a.localeCompare(b)).map(([key, field]) => `${JSON.stringify(key)}:${canonical(field)}`).join(',')}}`;
-  return JSON.stringify(value);
-}
 function hash(value: unknown): string { return createHash('sha256').update(canonical(value)).digest('hex'); }
 
 export function engineeringEvidenceReceiptSha256(record: DeliveryEvidenceRecord | ExerciseEvidenceRecord): string {

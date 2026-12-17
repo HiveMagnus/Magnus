@@ -155,7 +155,3 @@ export function installationReport(now = Date.now()): InstallationReport {
   if (!cached || now - cached.at >= RECHECK_MS) cached = { at: now, report: buildInstallationReport(SERVER_PACKAGE_ROOT, new Date(now)) };
   return cached.report;
 }
-
-export function resetInstallationReportCache(): void {
-  cached = undefined;
-}

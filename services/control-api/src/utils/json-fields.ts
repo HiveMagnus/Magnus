@@ -62,23 +62,6 @@ export function parseStringRecord(value: unknown): Record<string, string> {
 }
 
 /**
- * Parse a JSON-encoded `Record<string, unknown>` from a Prisma field.
- * Falls back to an empty object if null, undefined, or invalid JSON.
- */
-export function parseJsonRecord(value: unknown): Record<string, unknown> {
-  if (!value) return {};
-  if (typeof value === 'object' && !Array.isArray(value)) return value as Record<string, unknown>;
-  try {
-    const parsed = JSON.parse(value as string);
-    return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : {};
-  } catch {
-    return {};
-  }
-}
-
-/**
  * Serialize a record to a JSON string for storage in a Prisma field.
  * Accepts undefined for convenience (returns '{}').
  */

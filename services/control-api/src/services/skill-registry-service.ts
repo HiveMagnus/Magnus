@@ -1,15 +1,10 @@
-import { createHash } from 'node:crypto';
+import { sha256Hex as sha256 } from '@hivemagnus/hive-common/secrets';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { getDb } from '../db/index.js';
 import * as skillService from './skill-service.js';
 
 // ─── Helpers ───
-
-/** Compute SHA-256 of content string. */
-function sha256(content: string): string {
-  return createHash('sha256').update(content, 'utf-8').digest('hex');
-}
 
 /** Default skills directory — same as skill-service */
 const DEFAULT_SKILLS_DIR = path.resolve(import.meta.dirname, '../../skills');
