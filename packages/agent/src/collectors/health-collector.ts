@@ -451,9 +451,14 @@ export async function collectSystemHealth(): Promise<
     network,
     services,
     wazuh,
-    systemUpdates,
+    systemUpdates: { ...systemUpdates, agentRuntime: runningAgentRuntime() },
     gpu,
     cockpitAvailable,
     source,
   };
+}
+
+/** The service may use a different Node binary than the login shell. */
+export function runningAgentRuntime() {
+  return { node: process.versions.node, zstd: process.versions.zstd ?? null };
 }

@@ -2,7 +2,7 @@ import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { collectDisks, parseDiskOutput, parseWazuhManagerAddresses } from './health-collector.js';
+import { runningAgentRuntime, collectDisks, parseDiskOutput, parseWazuhManagerAddresses } from './health-collector.js';
 
 describe('parseWazuhManagerAddresses', () => {
   it('reads a Wazuh 5 endpoint without the scheme, port, or path', () => {
@@ -130,4 +130,8 @@ echo '/dev/sda2 ext4 1000 400 600 40% /'
       await rm(directory, { recursive: true, force: true });
     }
   }, 20_000);
+});
+
+it('reports only versions from the running agent process', () => {
+  expect(runningAgentRuntime()).toEqual({ node: process.versions.node, zstd: process.versions.zstd ?? null });
 });

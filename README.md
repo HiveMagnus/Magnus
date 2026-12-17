@@ -19,6 +19,22 @@ append-only audit log. Magnus can also manage the AI agents that run on those ho
 the Codex CLI and the [Ardent](https://github.com/HiveMagnus/Ardent) runtime) and ships a catalogue of Ubuntu operations skills for
 them.
 
+### Agent runtime security
+
+Expand **Agent runtime security** on the Nodes page to see the Node.js and Zstandard versions
+read from the running agent's `process.versions`. The control API checks the latest authenticated
+health snapshot on each fleet summary request. A complete report is current only for an online
+node within five minutes of receipt. Offline or stale reports retain their last matches.
+Missing versions and older agents show unknown. No SSH, package scan or external lookup is required.
+
+The initial rule covers [CVE-2026-124851](https://github.com/advisories/GHSA-8hpw-86q9-rgx9).
+A match identifies a reported version in the affected range. Check vendor backports and exposure.
+Update the Node executable used by the service or replace its container image, restart the agent
+and confirm a fresh report with Zstandard 1.6.0 or later. Updating the native agent package alone
+does not replace Node. This inventory cannot attest a compromised host or rule out other CVEs.
+Add reviewed ranges and boundary tests in `services/control-api/src/services/runtime-advisories.ts`
+and its test file. Existing snapshots are reassessed when the server changes.
+
 ## Browser UI
 
 [HiveXUI](https://github.com/HiveMagnus/HiveXUI) is the UI of the Hive:Magnus suite,

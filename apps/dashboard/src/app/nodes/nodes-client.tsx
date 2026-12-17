@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useRef, useCallback } from 'react';
+import { RuntimePanel } from './runtime-panel';
 import { Card } from '@/components/ui/card';
 import { Badge, statusVariant } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -23,7 +24,7 @@ import {
   Server,
   ArrowUpCircle,
 } from 'lucide-react';
-import type { DiscoveredAgent, DiskInfo, SystemUpdateInfo, TailscaleExpirySummary } from '@/types/contracts';
+import type { DiscoveredAgent, DiskInfo, TailscaleExpirySummary } from '@/types/contracts';
 import { getUserDiskSeverity, getWorstPersistentDisk } from '@/lib/user-disk';
 import Link from 'next/link';
 import { EditNodeModal, RegisterNodeModal, AssignRoleModal } from '@/components/nodes/node-modals';
@@ -65,14 +66,7 @@ interface NodeHealth {
   disks: string | DiskInfo[];
 }
 
-interface SystemUpdateSummary {
-  total: number;
-  reporting: number;
-  enabled: number;
-  actionNeeded: number;
-  rebootRequired: number;
-  nodes: Array<{ id: string; systemUpdates: SystemUpdateInfo | null }>;
-}
+type SystemUpdateSummary = NonNullable<Awaited<ReturnType<typeof api.nodes.systemUpdatesSummary>>['data']>;
 
 function getNodeError(metadata: string): { label: string; message: string } | null {
   try {
@@ -112,6 +106,7 @@ export default function NodesPageClient({
   const [discovered, setDiscovered] = useState<DiscoveredAgent[]>([]);
   const [terminalNode, setTerminalNode] = useState<NodeRow | null>(null);
   const [nodeHealth, setNodeHealth] = useState<Record<string, NodeHealth>>({});
+  const [postureUnavailable, setPostureUnavailable] = useState(false);
   const [systemUpdateSummary, setSystemUpdateSummary] = useState<SystemUpdateSummary | null>(null);
   const [tailscaleSummary, setTailscaleSummary] = useState<TailscaleExpirySummary | null>(initialTailscaleSummary);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -137,7 +132,8 @@ export default function NodesPageClient({
           return override !== undefined ? { ...n, role: override } : n;
         });
         setNodes(data);
-        setSystemUpdateSummary((updateRes?.data as SystemUpdateSummary | undefined) ?? null);
+        setPostureUnavailable(!updateRes?.data);
+        if (updateRes?.data) setSystemUpdateSummary(updateRes.data);
         setTailscaleSummary(tailscaleRes?.data ?? null);
 
         const healthEntries = await Promise.all(
@@ -202,9 +198,10 @@ export default function NodesPageClient({
         }
         try {
           const updateRes = await api.nodes.systemUpdatesSummary();
-          setSystemUpdateSummary(updateRes.data as SystemUpdateSummary);
+          setPostureUnavailable(!updateRes.data);
+          if (updateRes.data) setSystemUpdateSummary(updateRes.data);
         } catch {
-          setSystemUpdateSummary(null);
+          setPostureUnavailable(true);
         }
         try {
           const tailscaleRes = await api.nodes.tailscaleSummary();
@@ -221,10 +218,26 @@ export default function NodesPageClient({
     setDiscovered([]);
     setNodeHealth({});
     setSystemUpdateSummary(null);
+    setPostureUnavailable(false);
     setTailscaleSummary(null);
     roleOverridesRef.current = {};
     void fetchNodes();
   }, [activeNode.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Refresh fleet posture without polling every node's health endpoint.
+  useEffect(() => {
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const refresh = async () => {
+      const response = await api.nodes.systemUpdatesSummary().catch(() => null);
+      if (stopped) return;
+      setPostureUnavailable(!response?.data);
+      if (response?.data) setSystemUpdateSummary(response.data);
+      timer = setTimeout(refresh, 30_000);
+    };
+    timer = setTimeout(refresh, 30_000);
+    return () => { stopped = true; clearTimeout(timer); };
+  }, [activeNode.id]);
 
   // Auto-refresh when any node is in a transient state
   useEffect(() => {
@@ -333,6 +346,11 @@ export default function NodesPageClient({
       )}
 
       {systemUpdateSummary && (
+        <PageItem><RuntimePanel nodes={systemUpdateSummary.nodes} unavailable={postureUnavailable} /></PageItem>
+      )}
+
+      {postureUnavailable && !systemUpdateSummary && <p role="status">Agent runtime reports unavailable.</p>}
+      {systemUpdateSummary && !postureUnavailable && (
         <PageItem>
           <section className="panel-corners overflow-hidden rounded-panel border border-border bg-surface" aria-label="System update readiness">
             <div className="grid grid-cols-2 divide-x divide-y divide-border/60 sm:grid-cols-4 sm:divide-y-0">
@@ -430,7 +448,7 @@ export default function NodesPageClient({
                   const userDiskSeverity = userDisk
                     ? getUserDiskSeverity(userDisk.usagePercent)
                     : null;
-                  const updates = systemUpdateSummary?.nodes.find((item) => item.id === node.id)?.systemUpdates ?? null;
+                  const updates = postureUnavailable ? null : systemUpdateSummary?.nodes.find((item) => item.id === node.id)?.systemUpdates ?? null;
                   const tailscale = tailscaleSummary?.nodes.find((item) => item.id === node.id)?.tailscale ?? null;
                   return (
                     <tr key={node.id} className="group/row relative transition-colors hover:bg-primary/[0.03] [&>td:first-child]:shadow-[inset_2px_0_0_transparent] hover:[&>td:first-child]:shadow-[inset_2px_0_0_var(--color-primary)]">

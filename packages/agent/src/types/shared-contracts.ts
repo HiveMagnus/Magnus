@@ -132,6 +132,7 @@ export interface WazuhAgentInfo {
 }
 
 export interface SystemUpdateInfo {
+  agentRuntime?: { node: string; zstd: string | null };
   supported: boolean;
   platform: string;
   automaticUpdates: 'enabled' | 'disabled' | 'partial' | 'unsupported' | 'unknown';

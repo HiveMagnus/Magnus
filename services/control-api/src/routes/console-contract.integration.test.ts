@@ -100,6 +100,7 @@ describe.skipIf(!process.env['TEST_DATABASE_URL'])('browser contract against rea
       memoryUsedBytes: 4_000_000_000n, memoryPercent: 50, swapTotalBytes: 0n, swapUsedBytes: 0n,
       disks: JSON.stringify([{ mountPoint: '/', totalBytes: 100, usedBytes: 50, freeBytes: 50, usagePercent: 50, filesystem: '/dev/sda1' }]),
       network: '[]', services: '[]',
+      systemUpdates: JSON.stringify({ agentRuntime: { node: '24.22.3', zstd: '1.5.7' } }),
     } });
     await db.gpuSnapshot.create({ data: { nodeId, sampledAt: now, status: 'ok', sampleIntervalSeconds: 60, devices: JSON.stringify([
       { index: 0, vendor: 'nvidia', name: 'Fixture GPU', uuid: null, utilizationPercent: 10, fanPercent: null, temperatureCelsius: 40 },
@@ -285,6 +286,16 @@ describe.skipIf(!process.env['TEST_DATABASE_URL'])('browser contract against rea
     }
     expect(failures).toEqual([]);
   }, 60_000);
+
+  it('checks the stored runtime independently of OS update support', async () => {
+    const response = await call('GET', '/nodes/system-updates/summary');
+    const { data } = contract.systemUpdatesSummaryResponseSchema.parse(response.json);
+    expect(data.nodes.find((row) => row.id === nodeId)).toMatchObject({
+      systemUpdates: null,
+      runtime: { freshness: 'current', node: '24.22.3', zstd: '1.5.7',
+        findings: [{ advisory: 'CVE-2026-124851', severity: 'high' }] },
+    });
+  });
 
   it('carries real values through the new reads', async () => {
     const list = expectParses('GET /anomalies', contract.anomalyListResponseSchema, (await call('GET', `/anomalies?nodeId=${nodeId}`)).json) as { data: { anomalies: Array<{ id: string; node: { name: string } }> } };

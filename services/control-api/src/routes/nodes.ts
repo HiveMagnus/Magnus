@@ -1,3 +1,4 @@
+import { assessAgentRuntime } from '../services/runtime-advisories.js';
 import { updateEnrollmentRequired, updatePolicyError } from '../services/system-update-enrollment.js';
 import { optional } from '../utils/optional.js';
 import { intQuery, pagination } from '../utils/query.js';
@@ -369,6 +370,7 @@ nodesRouter.get('/system-updates/summary', async (c) => {
       systemUpdateEnrollmentRequired: enrollmentRequired.has(node.id),
       lastHeartbeatAt: node.lastHeartbeatAt,
       observedAt: snapshot?.timestamp ?? null,
+      runtime: assessAgentRuntime(snapshot?.systemUpdates, snapshot?.timestamp, node.status),
       systemUpdates: snapshot ? parseSystemUpdatePosture(snapshot.systemUpdates) : null,
     };
   });
