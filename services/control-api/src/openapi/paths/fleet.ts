@@ -210,7 +210,7 @@ export const paths: Paths = {
   },
   '/nodes/system-updates/summary': {
     get: browserOperation('GET', '/nodes/system-updates/summary', {
-      tags: ['Nodes'], summary: 'Fleet automatic-update and reboot posture',
+      tags: ['Nodes'], summary: 'Fleet automatic updates, reboot posture and agent runtime advisories',
       description: 'From each node\'s latest health snapshot; sentinel nodes are left out.',
     }),
   },

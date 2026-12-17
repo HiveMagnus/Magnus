@@ -651,7 +651,21 @@ export const systemUpdatePostureSchema = z.object({
 });
 
 // services/control-api/src/routes/nodes.ts
+export const agentRuntimeAssessmentSchema = z.object({
+  node: z.string().nullable(),
+  zstd: z.string().nullable(),
+  freshness: z.enum(['current', 'stale', 'unknown']),
+  findings: z.array(z.object({
+    component: z.enum(['node', 'zstd']),
+    advisory: z.string(),
+    severity: z.enum(['critical', 'high', 'medium', 'low']),
+    remediation: z.string(),
+  })),
+});
+export type AgentRuntimeAssessment = z.infer<typeof agentRuntimeAssessmentSchema>;
+
 export const systemUpdateInventoryItemSchema = z.object({
+  runtime: agentRuntimeAssessmentSchema.optional(),
   systemUpdateEnrollmentRequired: z.boolean().optional(),
   id: z.string(),
   name: z.string(),

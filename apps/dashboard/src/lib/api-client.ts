@@ -205,6 +205,7 @@ class DashboardApiClient {
         nodeStatus: string;
         lastHeartbeatAt: string | null;
         observedAt: string | null;
+        runtime?: import('@hivemagnus/magnus-contracts/browser').AgentRuntimeAssessment;
         systemUpdates: import('@/types/contracts').SystemUpdateInfo | null;
       }>;
     }>('nodes/system-updates/summary'),

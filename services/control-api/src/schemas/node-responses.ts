@@ -35,6 +35,13 @@ export const quickCommandResponseSchema = z.object({
 });
 
 // ── Heartbeat health payload (from node-manager agent) ──
+// Malformed optional evidence must not discard CPU, disk or update telemetry.
+const runtimeVersion = z.string().max(20).regex(/^(?:0|[1-9]\d{0,5})(?:\.(?:0|[1-9]\d{0,5})){2}$/);
+export const runtimeObservationSchema = z.object({
+  node: runtimeVersion.nullable().catch(null),
+  zstd: runtimeVersion.nullable().catch(null),
+}).nullable().catch(null);
+
 export const heartbeatHealthSchema = z.object({
   cpu: z.object({
     usagePercent: z.number().min(0).max(100).optional().default(0),
@@ -59,6 +66,7 @@ export const heartbeatHealthSchema = z.object({
     managerAddresses: z.array(z.string()),
   }).optional(),
   systemUpdates: z.object({
+    agentRuntime: runtimeObservationSchema.optional(),
     supported: z.boolean(),
     platform: z.string(),
     automaticUpdates: z.enum(['enabled', 'disabled', 'partial', 'unsupported', 'unknown']),

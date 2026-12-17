@@ -1,0 +1,41 @@
+import { expect, it } from 'vitest';
+import { agentRuntimeAssessmentSchema } from '@hivemagnus/magnus-contracts/browser';
+import { heartbeatHealthSchema } from '../schemas/node-responses.js';
+import { assessAgentRuntime } from './runtime-advisories.js';
+
+const now = Date.now();
+function report(zstd: unknown, node: unknown = '24.24.0') {
+  const { systemUpdates } = heartbeatHealthSchema.parse({ systemUpdates: {
+    supported: false, platform: 'other', automaticUpdates: 'unsupported',
+    unattendedUpgradesInstalled: false, periodicUpdateListsEnabled: false,
+    periodicUnattendedUpgradeEnabled: false, fullUpgradePolicyEnabled: false,
+    timers: [], rebootRequired: false, rebootRequiredPackages: [],
+    agentRuntime: { node, zstd, findings: ['forged'], path: 'private' },
+  } });
+  expect(Object.keys(systemUpdates?.agentRuntime ?? {}).sort()).toEqual(['node', 'zstd']);
+  return JSON.stringify(systemUpdates);
+}
+
+it.each(['1.5.1', '1.5.4', '1.5.7'])('flags affected Zstandard %s even without OS update support', (version) => {
+  const result = assessAgentRuntime(report(version), new Date(now), 'ONLINE', now);
+  expect(agentRuntimeAssessmentSchema.parse(result)).toMatchObject({
+    freshness: 'current', node: '24.24.0', zstd: version,
+    findings: [{ advisory: 'CVE-2026-124851', component: 'zstd', severity: 'high' }],
+  });
+});
+it.each(['1.5.0', '1.5.8', '1.5.10', '1.6.0'])('does not expand the reviewed range to %s', (version) => {
+  expect(assessAgentRuntime(report(version), new Date(now), 'ONLINE', now))
+    .toMatchObject({ freshness: 'current', findings: [] });
+});
+it('keeps stale findings and refuses to count missing or malformed evidence as current', () => {
+  for (const raw of [undefined, '{}', '{', report(null), report('01.5.1'), report('1.5.7-beta'), report({})]) {
+    expect(assessAgentRuntime(raw, new Date(now), 'ONLINE', now).freshness).toBe('unknown');
+  }
+  expect(assessAgentRuntime(report('1.5.7', 'bad'), new Date(now), 'ONLINE', now))
+    .toMatchObject({ freshness: 'unknown', node: null, findings: [{ severity: 'high' }] });
+  for (const date of [new Date(now - 300001), new Date(now + 1)]) {
+    expect(assessAgentRuntime(report('1.5.7'), date, 'ONLINE', now))
+      .toMatchObject({ freshness: 'stale', findings: [{ severity: 'high' }] });
+  }
+  expect(assessAgentRuntime(report('1.6.0'), new Date(now), 'OFFLINE', now).freshness).toBe('stale');
+});
