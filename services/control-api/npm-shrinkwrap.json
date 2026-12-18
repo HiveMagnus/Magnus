@@ -105,7 +105,7 @@
     "node_modules/@hivemagnus/magnus-contracts": {
       "version": "4.8.1",
       "resolved": "https://registry.npmjs.org/@hivemagnus/magnus-contracts/-/magnus-contracts-4.8.1.tgz",
-      "integrity": "sha512-s7rrOIYwfLCY2jDbwJ4ksTEhXgn6RIkKnBqWEDeqnO+XliV5rfw7/mVX83IySGt644/2rrB76fluTw7b6g5iBw==",
+      "integrity": "sha512-XpwXpKvo9VgOqujKZ+l7/ec+7WzSqSp8oewyiCmd0PAo+xu9GRlnIszNnp1dXepB27y0ilykteO4m3TupWrmJw==",
       "license": "Apache-2.0",
       "dependencies": {
         "openapi-fetch": "^0.17.0",
@@ -126,7 +126,7 @@
     "node_modules/@hivemagnus/magnus-skills": {
       "version": "4.8.1",
       "resolved": "https://registry.npmjs.org/@hivemagnus/magnus-skills/-/magnus-skills-4.8.1.tgz",
-      "integrity": "sha512-GI7+/5lH9fyYFfptsnTsXw3tfeHlyOYmv2sh2Vm2JOq+n7zaZpV6S1Jcb4vZ/cszDF8A9UpGnw+GR+4KL/4Qpg==",
+      "integrity": "sha512-4vAHvrRsMK9Vci2VMPHez98HRqNgy5PA1pVbFLVK1xmaUExvIIZN9Ib0v8hCIBWY4h+Y/EaPVufpqiuVDIHYSw==",
       "license": "Apache-2.0",
       "engines": {
         "node": "^24.22.3 || ^26.13.1"
