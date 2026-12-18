@@ -1,0 +1,9 @@
+{
+  "summary": "Rebuild the Magnus server, fleet gateway, console and agent images with Node.js 26.15.1 and flag CVE-2026-143945 in fleet runtime assessments.",
+  "breaking": false,
+  "minUpgradeFrom": "4.0.0",
+  "newRequiredEnv": [],
+  "newOptionalEnv": [],
+  "removedEnv": [],
+  "migrations": []
+}

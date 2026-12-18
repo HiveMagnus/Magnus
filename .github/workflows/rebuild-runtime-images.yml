@@ -22,8 +22,8 @@ jobs:
       packages: write
       attestations: write
       id-token: write
-    uses: HiveMagnus/Hive/.github/workflows/product-runtime-rebuild.yml@2af84decf0098276aba3c424e6ade8c453a7ba9a
+    uses: HiveMagnus/Hive/.github/workflows/product-runtime-rebuild.yml@a0a8f4445b5ca500d0353afcba10e4f68255784b
     with:
-      node-version: '26.15.0'
+      node-version: '26.15.1'
       images: >-
-        [{"name":"magnus-server","version":"4.5.5","file":"services/control-api/Dockerfile","buildArgs":"MAGNUS_VERSION=4.5.5"},{"name":"magnus-fleet-gateway","version":"4.5.5","file":"services/fleet-gateway/Dockerfile","buildArgs":"MAGNUS_VERSION=4.5.5"}]
+        [{"name":"magnus-server","version":"4.8.1","file":"services/control-api/Dockerfile","buildArgs":"MAGNUS_VERSION=4.8.1"},{"name":"magnus-fleet-gateway","version":"4.8.1","file":"services/fleet-gateway/Dockerfile","buildArgs":"MAGNUS_VERSION=4.8.1"},{"name":"magnus-agent","version":"4.8.1","file":"packages/agent/Dockerfile","buildArgs":"MAGNUS_VERSION=4.8.1"},{"name":"magnus-ui","version":"4.8.1","file":"apps/dashboard/Dockerfile","buildArgs":"MAGNUS_VERSION=4.8.1"}]

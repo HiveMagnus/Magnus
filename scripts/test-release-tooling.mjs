@@ -128,11 +128,12 @@ test('standalone and suite images use the same pinned runtime with patched embed
   });
   assert.equal(new Set(pins).size, 1);
   assert.match(pins[0], /^ghcr\.io\/hivemagnus\/hive-node-runtime:[^@]+@sha256:[0-9a-f]{64}$/u);
-  const good = { node: '26.15.0', zstd: '1.6.0' };
+  const good = { node: '26.15.1', zstd: '1.6.0' };
   checkVersions(good, '3.54.0');
+  checkVersions({ ...good, node: '26.16.0' }, '3.54.0');
   assert.throws(() => checkVersions({ ...good, zstd: '1.5.7' }, '3.54.0'), /Zstandard/u);
   assert.throws(() => checkVersions({ node: good.node }, '3.54.0'));
   assert.throws(() => checkVersions({ ...good, zstd: '1.6.0-rc' }, '3.54.0'));
-  assert.throws(() => checkVersions({ ...good, node: '26.13.0' }, '3.54.0'), /Node/u);
+  assert.throws(() => checkVersions({ ...good, node: '26.15.0' }, '3.54.0'), /Node/u);
   assert.throws(() => checkVersions(good, '3.53.1'), /SQLite/u);
 });

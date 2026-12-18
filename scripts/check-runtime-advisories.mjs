@@ -77,12 +77,12 @@ export function review(previous, current) {
     const prefix = 'security/v' + major + '.';
     const latest = Object.keys(current).filter(key => key.startsWith(prefix))
       .sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).at(-1);
-    if (!latest || !nodeBulletins.some(({ fixed }) => latest === 'security/v' + fixed)) {
+    if (!latest || !nodeBulletins.some(({ source }) => latest === source)) {
       changes.push('Review Node.js ' + major + ' catalog coverage for ' + (latest ?? 'missing release line'));
     }
   }
-  for (const { fixed } of nodeBulletins) {
-    if (!current['security/v' + fixed]) changes.push('Missing Node.js security release ' + fixed);
+  for (const { source } of nodeBulletins) {
+    if (!current[source]) changes.push('Missing Node.js advisory evidence ' + source);
   }
   for (const { advisory } of zstdAdvisories) {
     if (!current['zstandard/' + advisory] && !current['zstd/' + advisory]) changes.push('Missing NVD entry ' + advisory);
