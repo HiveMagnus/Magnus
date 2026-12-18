@@ -9,7 +9,7 @@ export function checkVersions({ node, zstd }, sqlite) {
     return value.split('.').map(Number);
   }
   const [major, minor, patch] = version(node);
-  assert.ok(major === 26 && (minor > 13 || (minor === 13 && patch >= 1)), 'Unexpected Node runtime');
+  assert.ok(major === 26 && (minor > 15 || (minor === 15 && patch >= 1)), 'Node 26.15.1 or later is required');
   const [zMajor, zMinor] = version(zstd);
   assert.ok(zMajor > 1 || (zMajor === 1 && zMinor >= 6), 'Affected embedded Zstandard');
   const [sMajor, sMinor] = version(sqlite);

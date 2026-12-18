@@ -26,7 +26,7 @@ export function assessAgentRuntime(
       findings.push(finding);
     }
   }
-  for (const { first, fixed, ...finding } of nodeBulletins) {
+  for (const { first, fixed, source: _source, ...finding } of nodeBulletins) {
     if (node && compareVersions(node, first) >= 0 && compareVersions(node, fixed) < 0) {
       findings.push(finding);
     }

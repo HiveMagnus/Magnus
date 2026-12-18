@@ -4,9 +4,13 @@ import test from 'node:test';
 import { collect, review } from './check-runtime-advisories.mjs';
 
 const baseline = JSON.parse(readFileSync(new URL('./runtime-review.json', import.meta.url), 'utf8'));
+const jsonParseBulletin = 'bulletin/december-2026-json-parse-vulnerability.md';
 const date = '2026-12-08T13:19:00.233Z';
 function fixture(url) {
-  if (url.includes('contents/')) return [{ name: 'notice.md', sha: 'a'.repeat(40) }];
+  if (url.includes('contents/')) return [
+    { name: 'notice.md', sha: 'a'.repeat(40) },
+    { name: jsonParseBulletin.slice('bulletin/'.length), sha: 'b'.repeat(40) },
+  ];
   if (url.includes('index.json')) return [
     { version: 'v24.24.0', security: true }, { version: 'v26.15.0', security: true },
     { version: 'v26.15.1', security: false },
@@ -36,6 +40,12 @@ test('reports new, changed and removed records, including withdrawn rule evidenc
 test('a refreshed inventory alone cannot clear a newer security release', () => {
   const next = { ...baseline, 'security/v24.100.0': true };
   assert.match(review(next, next).join(), /coverage for security\/v24.100.0/);
+});
+
+test('a catalog rule tied to a bulletin requires that bulletin', async () => {
+  const current = await collect(fixture);
+  delete current[jsonParseBulletin];
+  assert.deepEqual(review(current, current), ['Missing Node.js advisory evidence ' + jsonParseBulletin]);
 });
 
 test('refuses partial, malformed or unavailable inputs', async () => {

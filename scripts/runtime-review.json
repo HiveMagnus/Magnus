@@ -14,6 +14,7 @@
   "bulletin/december-2017-security-releases.md": "git:sha1:4663de5a842f7fc6d1f0d258b1375cbca2c7cb10",
   "bulletin/december-2019-security-releases.md": "git:sha1:13280b60c26e1dc6cb1173a21f178182b7f1b6fb",
   "bulletin/december-2025-security-releases.md": "git:sha1:71947dd67acb028e36e1b77bca2e71caba969517",
+  "bulletin/december-2026-json-parse-vulnerability.md": "git:sha1:01144b651ac37f564df0d946fe9d96c06566c4ca",
   "bulletin/december-2026-security-releases.md": "git:sha1:90d949becac8da86d475576c147aeacd15737a8b",
   "bulletin/february-2016-security-releases.md": "git:sha1:49f17ab8d63c0dcfe829306c997d5b61acca6fd7",
   "bulletin/february-2019-security-releases.md": "git:sha1:ce8b130e77bc38e4467edfdd70c246858cecc450",

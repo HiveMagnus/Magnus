@@ -46,10 +46,28 @@ it.each([
 ])('checks Node.js %s independently of missing or affected Zstandard', (node, fixed) => {
   const assessment = assessAgentRuntime(report(null, node), new Date(now), 'ONLINE', now);
   expect(assessment.freshness).toBe('unknown');
-  expect(assessment.findings).toMatchObject([{ component: 'node', severity: 'high', remediation: expect.stringContaining(fixed) }]);
-  expect(assessAgentRuntime(report('1.5.7', node), new Date(now), 'ONLINE', now).findings).toHaveLength(2);
+  expect(assessment.findings).toContainEqual(expect.objectContaining({
+    component: 'node', severity: 'high', remediation: expect.stringContaining(fixed),
+  }));
+  const withZstd = assessAgentRuntime(report('1.5.7', node), new Date(now), 'ONLINE', now);
+  expect(withZstd.findings).toEqual([
+    expect.objectContaining({ component: 'zstd' }),
+    ...assessment.findings,
+  ]);
 });
 
-it.each(['24.24.0', '24.24.1', '26.15.0', '26.15.1', '25.0.0'])('does not extend the Node bulletin to %s', (node) => {
+it.each(['26.0.0', '26.13.0', '26.15.0'])('flags the JSON.parse advisory for Node.js %s', (node) => {
+  expect(assessAgentRuntime(report('1.6.0', node), new Date(now), 'ONLINE', now).findings).toEqual([{
+    component: 'node', severity: 'critical', advisory: 'CVE-2026-143945',
+    remediation: expect.stringContaining('26.15.1'),
+  }]);
+});
+
+it('retains both Node.js findings for agents affected by both advisories', () => {
+  const { findings } = assessAgentRuntime(report('1.6.0', '26.14.0'), new Date(now), 'ONLINE', now);
+  expect(findings.map(({ severity }) => severity)).toEqual(['high', 'critical']);
+});
+
+it.each(['22.24.0', '24.24.0', '24.24.1', '25.0.0', '26.15.1', '26.16.0'])('does not extend the Node bulletins to %s', (node) => {
   expect(assessAgentRuntime(report('1.6.0', node), new Date(now), 'ONLINE', now).findings).toEqual([]);
 });

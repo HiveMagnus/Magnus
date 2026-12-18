@@ -6,6 +6,23 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## [4.8.1] - 2026-12-18
+
+### Security
+
+- Flag Node.js 26.0.0 through 26.15.0 for CVE-2026-143945 in the fleet runtime inventory.
+  Upgrade the Node.js executable to 26.15.1 or later and restart the agent.
+
+- Build and verify all four container images on Node.js 26.15.1, which fixes CVE-2026-143945.
+
+### New environment variables
+
+None.
+
+### Migration impact
+
+No database or storage changes.
+
 ## [4.8.0] - 2026-12-17
 
 ### Added

@@ -35,6 +35,8 @@ does not replace Node. This inventory cannot attest a compromised host or rule o
 The [December Node.js bulletin](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases)
 appears as one finding with its highest severity on supported versions below 24.24.0 or 26.15.0
 on their respective release lines. Other versions may be outside catalog coverage.
+The [JSON.parse advisory](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability)
+adds a critical finding for CVE-2026-143945 on Node.js 26.0.0 through 26.15.0.
 
 The daily [runtime advisory review](scripts/README.md#runtime-advisory-review) checks public
 upstreams for changes. Maintainers review new rules before they reach the dashboard.
