@@ -11,6 +11,12 @@ All notable changes to this project are documented in this file. The format is b
 - Retry transient registry 404s after tagging release images and verify each tag against
   the exact digest scanned on amd64 and arm64.
 
+## [4.8.2] - 2026-12-19
+
+### Changed
+
+- Stage Ardent 3.10.4 and use its exact Emberfold core 0.11.2 pin for context adoption.
+
 ## [4.8.1] - 2026-12-18
 
 ### Security

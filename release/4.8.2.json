@@ -1,0 +1,9 @@
+{
+  "summary": "Stage Ardent 3.10.4 with Emberfold 0.11.2 for managed Ardent profiles.",
+  "breaking": false,
+  "minUpgradeFrom": "4.0.0",
+  "newRequiredEnv": [],
+  "newOptionalEnv": [],
+  "removedEnv": [],
+  "migrations": []
+}
