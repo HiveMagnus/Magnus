@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+### Fixed
+
+- Retry transient registry 404s after tagging release images and verify each tag against
+  the exact digest scanned on amd64 and arm64.
+
 ## [4.8.1] - 2026-12-18
 
 ### Security
