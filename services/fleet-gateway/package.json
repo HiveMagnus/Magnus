@@ -1,6 +1,6 @@
 {
   "name": "@hivemagnus/magnus-fleet-gateway",
-  "version": "4.8.2",
+  "version": "4.8.3",
   "private": true,
   "description": "Magnus fleet gateway: the separate service that holds the restricted SSH key and carries the browser web terminal over HTTP streaming.",
   "keywords": [
@@ -48,7 +48,7 @@
   },
   "dependencies": {
     "@hivemagnus/hive-common": "^0.13.1",
-    "@hivemagnus/magnus-oathweave": "4.8.2",
+    "@hivemagnus/magnus-oathweave": "4.8.3",
     "@hono/node-server": "^2.1.13",
     "hono": "5.0.2",
     "jose": "^6.3.1",

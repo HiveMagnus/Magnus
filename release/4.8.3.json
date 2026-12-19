@@ -1,0 +1,9 @@
+{
+  "summary": "Rebuild Magnus containers with patched Wolfi glibc and ship Ardent 3.10.4 with Emberfold 0.11.2.",
+  "breaking": false,
+  "minUpgradeFrom": "4.0.0",
+  "newRequiredEnv": [],
+  "newOptionalEnv": [],
+  "removedEnv": [],
+  "migrations": []
+}

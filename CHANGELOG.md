@@ -11,6 +11,24 @@ All notable changes to this project are documented in this file. The format is b
 - Retry transient registry 404s after tagging release images and verify each tag against
   the exact digest scanned on amd64 and arm64.
 
+## [4.8.3] - 2026-12-19
+
+### Security
+
+- Rebuild all Magnus container runtimes with patched Wolfi glibc for CVE-2026-136270.
+
+### Changed
+
+- Carry forward Ardent 3.10.4 and its exact Emberfold 0.11.2 context-engine pin from the unpublished 4.8.2 package.
+
+### New environment variables
+
+None.
+
+### Migration impact
+
+No database or storage changes.
+
 ## [4.8.2] - 2026-12-19
 
 ### Changed
