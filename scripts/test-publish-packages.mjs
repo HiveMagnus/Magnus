@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -205,6 +206,83 @@ test('the images job scans the digest it pushed and asks for no OIDC token', () 
   assert.equal(promote.if, "env.DRY_RUN != 'true'");
   assert.equal(promote.env.IMAGE_REF, scan.env.IMAGE_REF);
   assert.match(promote.run, /imagetools create "\$\{args\[@\]\}" "\$IMAGE_REF"/);
+});
+
+test('tag verification retries registry 404s and fails closed', t => {
+  const workflow = parse(readFileSync(new URL('../.github/workflows/publish.yml', import.meta.url), 'utf8'));
+  const { run } = workflow.jobs.images.steps.find(step => step.name === 'Tag the scanned digest');
+  const root = mkdtempSync(join(tmpdir(), 'magnus-image-tags-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const log = join(root, 'calls');
+  const image = 'registry.example.com/package';
+  const digest = 'sha256:' + 'a'.repeat(64);
+  const otherDigest = 'sha256:' + 'b'.repeat(64);
+  const tags = ['1.2.3', '1.2', '1'].map(version => image + ':' + version);
+  const imageRef = image + '@' + digest;
+  const create = 'create ' + tags.map(tag => '-t ' + tag).join(' ') + ' ' + imageRef;
+  const inspect = tags.map(tag => 'inspect ' + tag);
+
+  function promote(scenario, target) {
+    writeFileSync(log, '');
+    const result = spawnSync('bash', ['-e', '-c', String.raw`
+      docker() {
+        if [[ "$3" == create ]]; then
+          shift 3
+          printf 'create %s\n' "$*" >> "$TAG_TEST_LOG"
+          return 0
+        fi
+        [[ "$3" == inspect ]] || return 2
+        printf 'inspect %s\n' "$4" >> "$TAG_TEST_LOG"
+        if [[ "$4" == "$TAG_TEST_TARGET" ]]; then
+          count=$(grep -Fxc "inspect $4" "$TAG_TEST_LOG")
+          case "$TAG_TEST_SCENARIO:$count" in
+            visible:1|mismatch:1|missing:*)
+              printf 'ERROR: %s: not found\n' "$4" >&2
+              return 1 ;;
+            visible:2)
+              printf 'ERROR: unexpected status: 404 Not Found\n' >&2
+              return 1 ;;
+            mismatch:2)
+              printf '"%s"\n' "$TAG_TEST_OTHER_DIGEST"
+              return 0 ;;
+            denied:*)
+              printf 'ERROR: access denied\n' >&2
+              return 1 ;;
+          esac
+        fi
+        printf '"%s"\n' "$TAG_TEST_DIGEST"
+      }
+      sleep() { printf 'sleep %s\n' "$1" >> "$TAG_TEST_LOG"; }
+    ` + run], {
+      encoding: 'utf8', timeout: 5000,
+      env: {
+        ...process.env, IMAGE_REF: imageRef, TAGS: tags.join('\n'), TAG_TEST_LOG: log,
+        TAG_TEST_DIGEST: digest, TAG_TEST_OTHER_DIGEST: otherDigest,
+        TAG_TEST_SCENARIO: scenario, TAG_TEST_TARGET: target,
+      },
+    });
+    assert.ifError(result.error);
+    return { status: result.status, stderr: result.stderr, calls: readFileSync(log, 'utf8').trim().split('\n') };
+  }
+
+  const visible = promote('visible', tags[0]);
+  assert.equal(visible.status, 0, visible.stderr);
+  assert.deepEqual(visible.calls, [create, inspect[0], 'sleep 5', inspect[0], 'sleep 5', ...inspect]);
+
+  const mismatch = promote('mismatch', tags[1]);
+  assert.equal(mismatch.status, 1);
+  assert.match(mismatch.stderr, /does not point at the scanned digest/);
+  assert.deepEqual(mismatch.calls, [create, inspect[0], inspect[1], 'sleep 5', inspect[1]]);
+
+  const denied = promote('denied', tags[0]);
+  assert.equal(denied.status, 1);
+  assert.match(denied.stderr, /access denied/);
+  assert.deepEqual(denied.calls, [create, inspect[0]]);
+
+  const missing = promote('missing', tags[0]);
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /Could not verify .* against the scanned digest/);
+  assert.deepEqual(missing.calls, [create, ...Array.from({ length: 5 }, () => [inspect[0], 'sleep 5']).flat(), inspect[0]]);
 });
 
 test('nothing is published before the full CI set and the image checks passed for this tree', () => {

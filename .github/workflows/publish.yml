@@ -368,9 +368,27 @@ jobs:
           (( ${#args[@]} )) || { echo "No release tags" >&2; exit 1; }
           # Same bytes, no rebuild: the index (attestations included) is copied under each tag.
           docker buildx imagetools create "${args[@]}" "$IMAGE_REF"
+          expected=${IMAGE_REF##*@}
+          inspect_error=$(mktemp)
+          trap 'rm -f -- "$inspect_error"' EXIT
           for tag in "${args[@]}"; do [ "$tag" = -t ] && continue
-            [ "$(docker buildx imagetools inspect "$tag" --format '{{json .Manifest.Digest}}' | tr -d '"')" = "${IMAGE_REF##*@}" ] \
-              || { echo "$tag does not point at the scanned digest" >&2; exit 1; }
+            # A new GHCR tag can return 404 briefly after a successful push.
+            for attempt in {1..6}; do
+              if observed=$(docker buildx imagetools inspect "$tag" --format '{{json .Manifest.Digest}}' 2>"$inspect_error"); then
+                cat "$inspect_error" >&2
+                [[ "$observed" == "\"$expected\"" ]] \
+                  || { echo "$tag does not point at the scanned digest $expected (got $observed)" >&2; exit 1; }
+                break
+              fi
+              error=$(<"$inspect_error")
+              if [[ "$error" != "ERROR: $tag: not found" && "$error" != *"404 Not Found"* ]] || (( attempt == 6 )); then
+                printf '%s\n' "$error" >&2
+                echo "Could not verify $tag against the scanned digest $expected" >&2
+                exit 1
+              fi
+              echo "Waiting for $tag to become visible in GHCR (attempt $attempt of 6)" >&2
+              sleep 5
+            done
           done
 
       - name: Retain unfiltered security reports
