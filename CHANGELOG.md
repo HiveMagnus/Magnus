@@ -13,6 +13,11 @@ All notable changes to this project are documented in this file. The format is b
 - `magnus retire-ui` detaches a stopped dashboard from a managed project. It keeps
   the settings, data and serving version in place.
 
+### Changed
+
+- Update Hono, HiveCommon, Argon2, BullMQ and ioredis. Refresh the standalone
+  agent, server and gateway locks and the reviewed runtime advisory inventory.
+
 ### Fixed
 
 - Retry transient registry 404s after tagging release images and verify each tag against
