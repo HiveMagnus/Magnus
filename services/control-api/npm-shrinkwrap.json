@@ -12,18 +12,18 @@
       ],
       "license": "Apache-2.0",
       "dependencies": {
-        "@hivemagnus/hive-common": "^0.13.1",
+        "@hivemagnus/hive-common": "^0.14.0",
         "@hivemagnus/magnus-contracts": "5.0.0",
         "@hivemagnus/magnus-oathweave": "5.0.0",
         "@hono/node-server": "^2.1.13",
         "@hono/swagger-ui": "^0.6.3",
         "@prisma/adapter-pg": "7.10.1",
         "@prisma/client": "^7.10.1",
-        "argon2": "^0.45.2",
-        "bullmq": "^6.7.13",
+        "argon2": "^0.45.3",
+        "bullmq": "^6.7.16",
         "dotenv": "^18.0.10",
-        "hono": "5.0.2",
-        "ioredis": "^6.1.0",
+        "hono": "5.0.3",
+        "ioredis": "^6.2.0",
         "jose": "^6.3.1",
         "ky": "^2.3.0",
         "nanoid": "^6.0.2",
@@ -38,10 +38,10 @@
         "magnus-server": "dist/cli.js"
       },
       "devDependencies": {
-        "@types/node": "^24.19.4",
+        "@types/node": "^24.19.5",
         "@types/pg": "^8.23.1",
         "@types/ssh2": "^1.15.6",
-        "tsx": "^4.23.15",
+        "tsx": "^4.23.16",
         "typescript": "6.0.3",
         "vitest": "^5.1.2"
       },
@@ -83,9 +83,9 @@
       "license": "MIT"
     },
     "node_modules/@hivemagnus/hive-common": {
-      "version": "0.13.1",
-      "resolved": "https://registry.npmjs.org/@hivemagnus/hive-common/-/hive-common-0.13.1.tgz",
-      "integrity": "sha512-oCY1WYOKaZ8eqePs9DXg2xy1TNF3BbcbVmH/elE975d+AkZSMetowWkwnMQvl3/UcrkGORiHi2IhqirBw72EFA==",
+      "version": "0.14.0",
+      "resolved": "https://registry.npmjs.org/@hivemagnus/hive-common/-/hive-common-0.14.0.tgz",
+      "integrity": "sha512-pI6GX4tFN+61SND8IcuYIz84Yns9d0LUL79TGID6AtMPnQ4i2qafITvw0nn9mlnSIDwKaRIDRjWUgrpemqZESw==",
       "license": "Apache-2.0",
       "dependencies": {
         "jose": "^6.2.15"
@@ -94,9 +94,13 @@
         "node": "^24.22.3 || ^26.13.1"
       },
       "peerDependencies": {
+        "@photostructure/sqlite": "^3.3.1",
         "hono": "^4.13.18 || ^5.0.0"
       },
       "peerDependenciesMeta": {
+        "@photostructure/sqlite": {
+          "optional": true
+        },
         "hono": {
           "optional": true
         }
@@ -126,7 +130,7 @@
     "node_modules/@hivemagnus/magnus-skills": {
       "version": "5.0.0",
       "resolved": "https://registry.npmjs.org/@hivemagnus/magnus-skills/-/magnus-skills-5.0.0.tgz",
-      "integrity": "sha512-QXWbN18YDUJPfFD6BYMaznMqkENORr5vtOm+fKKpPzneiTLxAwlYJekSsFeznwV2MEcyuHbBucxCagsvY+EVMw==",
+      "integrity": "sha512-QFls4XRmTC5UH02xrl/XP+mw8R3BUj2xyR8eFGzV+ALB6ZzIU7qtCtPz/crfu5hH306F8kvU8IfgWyLc0ZWqWw==",
       "license": "Apache-2.0",
       "engines": {
         "node": "^24.22.3 || ^26.13.1"
@@ -709,9 +713,9 @@
       "license": "MIT"
     },
     "node_modules/@types/node": {
-      "version": "24.19.4",
-      "resolved": "https://registry.npmjs.org/@types/node/-/node-24.19.4.tgz",
-      "integrity": "sha512-s04odlR3ksJrLu7QLi+pddkWLD0RmSbcP9KuWn2/ozQKAp/YgwBC/6x9kJj8yAzZnGPfxePm7zm7nysVPCRagw==",
+      "version": "24.19.5",
+      "resolved": "https://registry.npmjs.org/@types/node/-/node-24.19.5.tgz",
+      "integrity": "sha512-ec/rFZqAUZi/EC7ULlCz+5PA1LhVyJRuKosNWxIwxqmTBl2s3HrNfHePxJboPKzzjPl4POoSp1b0bSyrjz2sRQ==",
       "license": "MIT",
       "dependencies": {
         "undici-types": ">=7.24.0 <7.24.7"
@@ -879,9 +883,9 @@
       }
     },
     "node_modules/argon2": {
-      "version": "0.45.2",
-      "resolved": "https://registry.npmjs.org/argon2/-/argon2-0.45.2.tgz",
-      "integrity": "sha512-41gOiSQBpQf+7H7HyLZbUqRZxrNk5ps39TsJKILjWuOyAOialUkztuIVL/Y/l+n5iSA2C4/jFg3FUYso/cX7TA==",
+      "version": "0.45.3",
+      "resolved": "https://registry.npmjs.org/argon2/-/argon2-0.45.3.tgz",
+      "integrity": "sha512-shNV0w6bACcEWcHIKYNXsqgP6d66qjG3U6gFwicYx9Em3L0mjEK3OTDpJeiMArBNuQrtg9E11f7PL6/3mLJvTg==",
       "hasInstallScript": true,
       "license": "MIT",
       "dependencies": {
@@ -937,9 +941,9 @@
       }
     },
     "node_modules/bullmq": {
-      "version": "6.7.14",
-      "resolved": "https://registry.npmjs.org/bullmq/-/bullmq-6.7.14.tgz",
-      "integrity": "sha512-2K39D958zVZhtV1L+1HO1EpRxuLd+isCedyas3vf0jRrjcodm0Q3TozPndz6OEK7yzrUaIHkJQV5kSVt5/Qa8Q==",
+      "version": "6.7.16",
+      "resolved": "https://registry.npmjs.org/bullmq/-/bullmq-6.7.16.tgz",
+      "integrity": "sha512-No/4SifaI6rMsPj3WAt3chR+kAfAto7EHq5htyxqzXUpxPv4aLurCQA3igus0D/3hIvrzaey2GsuYZuT5Bg97A==",
       "license": "MIT",
       "dependencies": {
         "cron-parser": "5.10.7",
@@ -970,18 +974,6 @@
         "redis": {
           "optional": true
         }
-      }
-    },
-    "node_modules/bullmq/node_modules/semver": {
-      "version": "7.8.6",
-      "resolved": "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz",
-      "integrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==",
-      "license": "ISC",
-      "bin": {
-        "semver": "bin/semver.js"
-      },
-      "engines": {
-        "node": ">=10"
       }
     },
     "node_modules/c12": {
@@ -1507,9 +1499,9 @@
       "license": "MIT"
     },
     "node_modules/hono": {
-      "version": "5.0.2",
-      "resolved": "https://registry.npmjs.org/hono/-/hono-5.0.2.tgz",
-      "integrity": "sha512-vaAqPgcBs82Oe037YZbFX8gzufCZ6iUQWuRRbAdOI1Gw2CWXaJ0Ytdi0BAFyiKfMn6t7HimkOWtpldE9ne547w==",
+      "version": "5.0.3",
+      "resolved": "https://registry.npmjs.org/hono/-/hono-5.0.3.tgz",
+      "integrity": "sha512-2xMH6gh8+aX9cAOtx+IflNZIwEHP5tvs7ENACWW07kyAIAdSqKl3XkfcTvZLfIgmAuPvhOSVcCW6toMOMpHANw==",
       "license": "MIT",
       "engines": {
         "node": ">=22.12.0"
@@ -1541,9 +1533,9 @@
       }
     },
     "node_modules/ioredis": {
-      "version": "6.1.1",
-      "resolved": "https://registry.npmjs.org/ioredis/-/ioredis-6.1.1.tgz",
-      "integrity": "sha512-aLLXoW/hhTysX3B2DFhVRZSaJ2J58xWDh7Z96Eyvph8sYQI7TBTzQ2emR7dqdHO+2+JpfVJut5zaXHYFJQRhVQ==",
+      "version": "6.2.0",
+      "resolved": "https://registry.npmjs.org/ioredis/-/ioredis-6.2.0.tgz",
+      "integrity": "sha512-83CkI1bvtxX/Cw02kXUpLe4vrc5UX1N4q3iQawwXTiM2/+G0zSzkvUrTxn8fW4dCuWe5yDOd/HoYfmGLtk4Nfg==",
       "license": "MIT",
       "dependencies": {
         "@ioredis/commands": "2.4.0",
@@ -2180,6 +2172,18 @@
       "integrity": "sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw==",
       "license": "MIT",
       "peer": true
+    },
+    "node_modules/semver": {
+      "version": "7.8.6",
+      "resolved": "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz",
+      "integrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==",
+      "license": "ISC",
+      "bin": {
+        "semver": "bin/semver.js"
+      },
+      "engines": {
+        "node": ">=10"
+      }
     },
     "node_modules/shebang-command": {
       "version": "2.0.0",
