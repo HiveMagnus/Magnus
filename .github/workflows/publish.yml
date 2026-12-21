@@ -93,7 +93,6 @@ jobs:
         image:
           - { name: magnus-server, dockerfile: services/control-api/Dockerfile }
           - { name: magnus-fleet-gateway, dockerfile: services/fleet-gateway/Dockerfile }
-          - { name: magnus-ui, dockerfile: apps/dashboard/Dockerfile }
           - { name: magnus-agent, dockerfile: packages/agent/Dockerfile }
     steps:
       - name: Checkout
@@ -218,7 +217,7 @@ jobs:
         run: node scripts/publish-packages.mjs
 
   images:
-    # Container images of the same commit, after the npm packages: server, gateway, console and agent.
+    # Container images of the same commit, after the npm packages: server, gateway and agent.
     # Image check already built, executed and scanned both architectures before publication.
     # Tags X.Y.Z, X.Y and X (never `latest`, and only X.Y.Z for prereleases). Dry runs build without pushing.
     # publish has always() in its condition and CI is skipped whenever a gate run is reused, so this job
@@ -242,7 +241,6 @@ jobs:
         image:
           - { name: magnus-server, dockerfile: services/control-api/Dockerfile }
           - { name: magnus-fleet-gateway, dockerfile: services/fleet-gateway/Dockerfile }
-          - { name: magnus-ui, dockerfile: apps/dashboard/Dockerfile }
           - { name: magnus-agent, dockerfile: packages/agent/Dockerfile }
     steps:
       - name: Checkout

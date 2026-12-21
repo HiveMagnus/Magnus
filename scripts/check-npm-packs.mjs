@@ -19,20 +19,16 @@ export const PUBLISHABLE = [
   'packages/skills',
   'packages/agent',
   'services/control-api',
-  'apps/dashboard',
   'packages/magnus',
 ];
 
-// The UI ships Next.js standalone output, whose traced dependencies live in dist/app/node_modules.
-const NEXT_MANIFEST = 'dist/app/node_modules/next/package.json';
 // Runtime files a package needs beyond its bin, main, types and exports.
 const EXTRA_REQUIRED = {
-  'apps/dashboard': ['dist/app/apps/dashboard/server-tls.mjs', 'dist/app/apps/dashboard/server.js', NEXT_MANIFEST, 'npm-shrinkwrap.json'],
   'services/control-api': ['npm-shrinkwrap.json'],
   'packages/agent': ['launcher/launcher.mjs', 'NOTICE', 'dist/ardent-context-bundle.json', 'npm-shrinkwrap.json'],
 };
 
-const UNEXPECTED_MODULES = /^(?!dist\/app\/)(.*\/)?node_modules\//u;
+const UNEXPECTED_MODULES = /^(.*\/)?node_modules\//u;
 
 function exportTargets(value) {
   if (typeof value === 'string') return value.includes('*') ? [] : [value];
@@ -101,13 +97,6 @@ for (const directory of PUBLISHABLE) {
       if (forbiddenPath(file) || (UNEXPECTED_MODULES.test(file) && !isBundled(file))) problems.push(`must not publish ${file}`);
       // Generated JavaScript, prerendered HTML and traced dependencies can carry secrets too.
       const content = readFileSync(join(cwd, file));
-      // Next.js is a build dependency, but the standalone server ships its own runtime copy.
-      if (directory === 'apps/dashboard' && file === NEXT_MANIFEST) {
-        try {
-          const { version } = JSON.parse(content.toString());
-          if (!version || version !== manifest.devDependencies?.next) problems.push('staged Next.js version differs from dashboard pin');
-        } catch { problems.push('invalid staged Next.js manifest'); }
-      }
       for (const finding of [...secretFindings(content.toString()), ...privateInfrastructureFindings(content.toString())]) {
         problems.push(`${file}:${finding.line}: ${finding.rule} [redacted]`);
       }

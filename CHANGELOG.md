@@ -13,10 +13,11 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [4.8.4] - 2026-12-21
 
-### Security
+### Removed
 
-- Update the standalone dashboard to Next.js 16.5.2, including the fix for automatic
-  HEAD handling on streaming routes (GHSA-88fg-wmqf-r2vf).
+- The standalone dashboard, its npm package, and its container image are retired.
+  Use HiveXUI for browser access. Existing projects must [detach the old dashboard](UPGRADING.md#retiring-the-standalone-dashboard)
+  before upgrading to a server-only release.
 
 ### New environment variables
 

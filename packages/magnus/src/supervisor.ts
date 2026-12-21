@@ -90,7 +90,7 @@ export async function restartServices(io: Io, project: Project): Promise<void> {
       }
       return;
     case 'none':
-      io.log(`Restart the Magnus server and console now so they run ./current: ${manualRestartHint(project)}. Waiting for them…`);
+      io.log(`Restart the managed Magnus services now so they run ./current: ${manualRestartHint(project)}. Waiting for them…`);
       return;
   }
 }
@@ -104,7 +104,7 @@ export async function stopServices(io: Io, project: Project, options: { timeoutM
     for (const unit of unitNames(project).reverse()) await systemctl(io, project, 'stop', unit);
     return;
   }
-  io.log(`Stop the Magnus server and console now (the processes started from ${project.path('units')}/*.service). Waiting for port ${project.state.ports.server} to close…`);
+  io.log(`Stop the managed Magnus services now (the processes started from ${project.path('units')}/*.service). Waiting for port ${project.state.ports.server} to close…`);
   const deadline = io.now().getTime() + (options.timeoutMs ?? 300_000);
   for (;;) {
     const answer = await io.probe(`https://127.0.0.1:${project.state.ports.server}/api/v1/health`, probeOptions(project, 'server'));
@@ -112,7 +112,7 @@ export async function stopServices(io: Io, project: Project, options: { timeoutM
     if (io.now().getTime() >= deadline) throw new Error(`The server on port ${project.state.ports.server} is still running; stop it and re-run.`);
     await io.sleep(2_000);
   }
-  if (options.confirm && !await io.confirm('Are the Magnus server and console both stopped?')) {
+  if (options.confirm && !await io.confirm('Are all managed Magnus services stopped?')) {
     throw new Error('Stopped: the services were not confirmed stopped.');
   }
 }

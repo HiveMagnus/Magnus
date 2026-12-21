@@ -113,13 +113,13 @@ test('release metadata mismatches stop before calling npm', async t => {
   writeFileSync(join(root, 'services/control-api/agent-version.json'), '{"version":"0.0.0"}');
   await assert.rejects(publishPackages(options), /bundled agent version/);
   writeFileSync(join(root, 'services/control-api/agent-version.json'), '{"version":"1.0.1"}');
-  writeFileSync(join(root, 'apps/dashboard/package.json'), JSON.stringify({
-    name: '@example/package-5', version: '1.0.1', publishConfig: { access: 'public' },
+  writeFileSync(join(root, 'services/control-api/package.json'), JSON.stringify({
+    name: '@example/package-3', version: '1.0.1', publishConfig: { access: 'public' },
     devDependencies: { '@example/package-0': '1.0.0' },
   }));
   await assert.rejects(publishPackages(options), /must depend on/);
-  writeFileSync(join(root, 'apps/dashboard/package.json'), JSON.stringify({
-    name: '@example/package-5', version: '1.0.1', publishConfig: { access: 'public' },
+  writeFileSync(join(root, 'services/control-api/package.json'), JSON.stringify({
+    name: '@example/package-3', version: '1.0.1', publishConfig: { access: 'public' },
   }));
   writeFileSync(join(root, 'packages/contracts/package.json'), JSON.stringify({
     name: '@example/package-0', version: '1.0.0', publishConfig: { access: 'public' },

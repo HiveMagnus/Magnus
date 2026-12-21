@@ -6,7 +6,7 @@ import { LOCKED, SHRINKWRAP, artifactProblems, overrideProblems } from './packag
 
 const root = process.cwd();
 const lock = JSON.parse(readFileSync(`${root}/package-lock.json`, 'utf8'));
-const workspacePaths = ['apps/dashboard', 'services/control-api', 'services/fleet-gateway', 'packages/agent', 'packages/contracts', 'packages/oathweave', 'packages/skills'];
+const workspacePaths = ['services/control-api', 'services/fleet-gateway', 'packages/agent', 'packages/contracts', 'packages/oathweave', 'packages/skills'];
 const failures = [];
 
 for (const workspacePath of workspacePaths) {
@@ -41,7 +41,7 @@ for (const [path, entry] of Object.entries(agentLock.packages ?? {})) {
   }
 }
 
-// The server and console tarballs carry their own standalone locks (scripts/package-locks.mjs).
+// The server and gateway tarballs carry their own standalone locks (scripts/package-locks.mjs).
 for (const { directory } of Object.values(LOCKED)) {
   const manifest = JSON.parse(readFileSync(`${root}/${directory}/package.json`, 'utf8'));
   const lock = JSON.parse(readFileSync(`${root}/${directory}/${SHRINKWRAP}`, 'utf8'));

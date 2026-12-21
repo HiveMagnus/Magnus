@@ -29,7 +29,6 @@ from a [standalone Magnus upgrade](UPGRADING.md).
 
 | Path | Package | Contents |
 |---|---|---|
-| `apps/dashboard` | `@hivemagnus/magnus-ui` | Standalone Next.js web console for installs without HiveXUI; to be deprecated once HiveXUI's Magnus module passes acceptance |
 | `services/control-api` | `@hivemagnus/magnus-server` | Hono API server: fleet inventory, desired state, jobs, audit (PostgreSQL + Redis) |
 | `services/fleet-gateway` | `@hivemagnus/magnus-fleet-gateway` | Separate service that holds the restricted SSH key and carries the browser web terminal. Ships as a container image, not on npm |
 | `packages/oathweave` | `@hivemagnus/magnus-oathweave` | Oathweave token verifier and identity links shared by the server and fleet gateway. Private: bundled into their tarballs, not on npm |
@@ -40,7 +39,7 @@ from a [standalone Magnus upgrade](UPGRADING.md).
 | `scripts/` | | Repository checks and release tooling ([script guide](scripts/README.md)) |
 | `docs/` | | Architecture, credentials, Ardent and operations guides ([index](docs/README.md)) |
 | `release/` | | Per-release manifests (`release/X.Y.Z.json`) read by the installer |
-| `docker/` | | Compose file for the published server and console images |
+| `docker/` | | Compose file for the standalone server and its datastores |
 | `tooling/` | | Builders for native Hermes Agent and Codex artifacts |
 
 Each workspace has its own `AGENTS.md` with package-specific guidance. Read it before editing there.
@@ -50,7 +49,7 @@ Each workspace has its own `AGENTS.md` with package-specific guidance. Read it b
 - TypeScript is strict everywhere. Match the style of the file you are editing.
 - Use Zod 4 for runtime validation. Wire shapes shared between packages belong in
   `packages/contracts`; everything else stays package-local.
-- Keep browser code on same-origin proxy routes, and inject secrets server-side only.
+- Keep browser features in HiveXUI and credentials server-side.
 - Add or update tests with every behaviour change. Security-relevant fixes need a regression test.
 - Never edit an applied Prisma migration; add a new one.
 - Published packages follow semver. Note user-facing changes in `CHANGELOG.md`.
@@ -69,7 +68,7 @@ npm run typecheck
 npm test
 npm run build
 npm run openapi:check      # needs the server build
-npm run docs:links         # package maps and local Markdown links; docs:check also needs a console build
+npm run docs:links         # package maps and local Markdown links
 npm run scan:secrets
 npm run check:private
 ```
@@ -77,7 +76,7 @@ npm run check:private
 `npm run verify` runs everything CI runs (scans, build, typecheck, tests, skills catalogue, OpenAPI,
 Ardent client, npm packs, release manifest and documentation checks). On a fresh clone, run
 `npm --workspace @hivemagnus/magnus-server run db:generate` before typechecking or building the
-server. `npm run lint` exists in `services/control-api` and `apps/dashboard`. The server's
+server. `npm run lint` exists in `services/control-api`. The server's
 integration tests need a disposable PostgreSQL database named `magnus_ideas_*` and Redis; see the
 [server README](services/control-api/README.md#develop).
 
@@ -92,7 +91,7 @@ integration tests need a disposable PostgreSQL database named `magnus_ideas_*` a
 
 ## Releases
 
-Server, console, agent, contracts, skills and installer share one version. `npm run release:bump
+Server, agent, contracts, skills and installer share one version. `npm run release:bump
 X.Y.Z` sets every version and pin; then write `release/X.Y.Z.json` and the CHANGELOG entry and run
 `npm run release:manifest`. Publication runs only from the `publish.yml` workflow on a `vX.Y.Z`
 tag, after review; never `npm publish` by hand. Maintenance releases of an older line are cut from
@@ -110,5 +109,3 @@ See [publishing](docs/PUBLISHING.md) and [UPGRADING.md](UPGRADING.md#release-not
   pinned by tests in both packages. Change both sides together.
 - Upgrade problem codes live in `packages/contracts/src/upgrade-remedies.ts`;
   `node scripts/check-upgrade-remedies.mjs --write` regenerates the table in `UPGRADING.md`.
-- The console's environment table in `apps/dashboard/README.md` is generated
-  (`npm run docs:generate`); do not edit it by hand.

@@ -4,7 +4,7 @@ Magnus helps administrators manage Linux hosts and deploy AI agents across a fle
 
 ![Fleet health and managed hosts in Magnus](https://hivemagnus.com/captures/fleet-overview.webp)
 
-**Try it on its own.** Run `npx --yes @hivemagnus/magnus init --help` to inspect installer options. The [standalone quick start](#quick-start-standalone) covers PostgreSQL, Redis and the console.
+**Try it on its own.** Run `npx --yes @hivemagnus/magnus init --help` to inspect installer options. The [standalone quick start](#quick-start-standalone) covers PostgreSQL, Redis and the API.
 
 **In Hive 4.** The control API runs on Ops. Enroll the native host agent on each Agent server that will run managed profiles.
 
@@ -49,9 +49,9 @@ including the Magnus fleet pages, and the [Hive installer](https://github.com/Hi
 it. Magnus keeps its own independent API and still runs on its own, without HiveXUI or any other
 suite product.
 
-`apps/dashboard` remains the console for standalone installs, and is what the
-[quick start](#quick-start-standalone) below sets up. It will be deprecated once HiveXUI's Magnus
-module passes acceptance. Published versions stay available.
+The standalone installer runs the Control API without a web server for the UI.
+For browser access use HiveXUI's Fleet module at `/fleet`. Existing console operators should
+follow [dashboard retirement](UPGRADING.md#retiring-the-standalone-dashboard) before upgrading.
 
 The browser web terminal in HiveXUI needs [`services/fleet-gateway`](services/fleet-gateway), a
 separate gateway that is off by default. Opening a terminal requires an `ADMIN` account link, the
@@ -62,7 +62,6 @@ separate gateway that is off by default. Opening a terminal requires an `ADMIN` 
 
 | Component | What it does |
 |---|---|
-| [**Magnus UI**](apps/dashboard) | Next.js web console for standalone installs. The browser talks only to the console; it calls the API server and the agents server-side, so secrets never reach the browser. |
 | [**Magnus server**](services/control-api) | Hono API server backed by PostgreSQL and Redis. It keeps the inventory and desired state, ingests heartbeats and logs, dispatches signed commands through a durable queue, and records every change in the audit log. |
 | [**Fleet gateway**](services/fleet-gateway) | Separate, optional service that holds the restricted SSH key and carries the HiveXUI web terminal, with fresh identity verification, strict host-key pinning and metadata-only audit. |
 | [**Magnus agent**](packages/agent) | Daemon for each managed Linux host. It sends heartbeats, runs commands, manages cron, files and skills, and manages Hermes Agent, Codex and Ardent when they are installed. |
@@ -78,36 +77,35 @@ for registry setup and release verification.
 
 | Path | Package | Description |
 |---|---|---|
-| `apps/dashboard` | [`@hivemagnus/magnus-ui`](https://www.npmjs.com/package/@hivemagnus/magnus-ui) | The standalone web console (`magnus-ui start`), shipped as a prebuilt Next.js standalone server |
 | `services/control-api` | [`@hivemagnus/magnus-server`](https://www.npmjs.com/package/@hivemagnus/magnus-server) | The API server (`magnus-server migrate`, `magnus-server start`) with its Prisma schema and migrations |
 | `services/fleet-gateway` | `@hivemagnus/magnus-fleet-gateway` (container image `ghcr.io/hivemagnus/magnus-fleet-gateway`, not on npm) | The web terminal gateway (`magnus-fleet-gateway start`, `magnus-fleet-gateway trust`) |
 | `packages/oathweave` | `@hivemagnus/magnus-oathweave` (private, bundled into the server and gateway, not on npm) | Oathweave resource token verification shared by the server and fleet gateway |
 | `packages/agent` | [`@hivemagnus/magnus-agent`](https://www.npmjs.com/package/@hivemagnus/magnus-agent) | The node agent (`magnus-agent`) with example systemd units |
-| `packages/contracts` | [`@hivemagnus/magnus-contracts`](https://www.npmjs.com/package/@hivemagnus/magnus-contracts) | Zod schemas and types shared by the server, the standalone console and the agent |
+| `packages/contracts` | [`@hivemagnus/magnus-contracts`](https://www.npmjs.com/package/@hivemagnus/magnus-contracts) | Zod schemas and types shared by the server, HiveXUI and the agent |
 | `packages/skills` | [`@hivemagnus/magnus-skills`](https://www.npmjs.com/package/@hivemagnus/magnus-skills) | The skills catalogue, with a small API to list and locate the bundled skills |
 | `packages/magnus` | [`@hivemagnus/magnus`](https://www.npmjs.com/package/@hivemagnus/magnus) | The installer and upgrade tool (`magnus init`, `magnus upgrade`, `magnus rollback`), which pins tested versions of every component |
 
 ## Requirements
 
 - Node.js 24 (`>=24.22.3`) or 26 (`>=26.13.1`).
-- PostgreSQL 17 (15 or later works) and Redis 7 for the server. Redis is also used by the console
-  for login throttling.
+- PostgreSQL 17 (15 or later works) and Redis 7 for the server.
 - Linux with systemd for the agent.
-- TLS certificates for the server, the console and each agent. Cleartext HTTP is a loopback-only
+- TLS certificates for the server and each agent. Cleartext HTTP is a loopback-only
   development option.
 
 ## Quick start (standalone)
 
-These steps install Magnus by itself, with `apps/dashboard` as its console. To deploy Magnus as part
-of the suite with HiveXUI, use the [Hive installer](https://github.com/HiveMagnus/Hive) instead.
+These steps set up the API and node agents. For a browser console with Oathweave sign-in,
+use [Hive](https://github.com/HiveMagnus/Hive) or configure [HiveXUI](https://github.com/HiveMagnus/HiveXUI#readme)
+with the [Magnus browser API](docs/console-api.md).
 
-**One command, for a single host.** This installs the server and the console, generates secrets and
+**One command, for a single host.** This installs the server, generates secrets and
 a self-signed certificate, runs PostgreSQL and Redis through docker compose (or uses
 `--database-url`/`--redis-url`), and starts everything as systemd user services. Upgrades then take
 one command as well (see [Upgrading](#upgrading)).
 
 ```bash
-npx @hivemagnus/magnus init        # project in ~/.magnus; prints the console URL and login
+npx @hivemagnus/magnus init        # project in ~/.magnus; prints the server URL
 ```
 
 `npx @hivemagnus/magnus init --help` lists the options. `--system --service-user magnus` installs
@@ -149,24 +147,7 @@ The server refuses to start while a required secret is missing; there are no def
 `magnus-server env-schema --format table` lists every variable. The API is served under `/api/v1`,
 with interactive documentation at `https://localhost:4000/api/docs`.
 
-### 2. Start the standalone console
-
-```bash
-npm install -g --allow-scripts=argon2,ssh2,cpu-features @hivemagnus/magnus-ui
-cp "$(npm root -g)/@hivemagnus/magnus-ui/.env.example" ~/.magnus/ui.env
-chmod 600 ~/.magnus/ui.env
-# set CONTROL_API_URL, API_SECRET (same value as the server), SESSION_SECRET,
-# CONTROL_NODE_CREDENTIAL_KEY, REDIS_URL, DASHBOARD_PUBLIC_ORIGIN,
-# DASHBOARD_ADMIN_USERNAME, DASHBOARD_ADMIN_PASSWORD_HASH and the TLS paths
-
-magnus-ui check --env-file ~/.magnus/ui.env
-magnus-ui start --env-file ~/.magnus/ui.env    # https://localhost:3000
-```
-
-The [console README](apps/dashboard) shows how to generate the Argon2id password hash and lists
-every setting.
-
-### 3. Add a host
+### 2. Add a host
 
 On each Linux host you want to manage:
 
@@ -194,7 +175,7 @@ See the [agent README](packages/agent) for both modes.
 
 ## Upgrading
 
-Server, standalone console and agent are released together. Within a major version, an upgrade is one command
+Server and agent are released together. Within a major version, an upgrade is one command
 or one click:
 
 - **Managed install** (`magnus init` or `magnus adopt`): `magnus upgrade`, or `magnus-server upgrade`.
@@ -215,16 +196,15 @@ switches, and how to run your own release process instead.
 ## Optional integrations
 
 Every integration is off when its variables are unset. Magnus starts and works without any of
-them, and `magnus-server check` and `magnus-ui check` print which ones are on.
+them, and `magnus-server check` prints which ones are on.
 
 | Integration | What it adds | Enable with |
 |---|---|---|
-| OIDC login ([Oathweave](https://github.com/HiveMagnus/Oathweave), formerly Hive IAM) | Named-user OIDC sign-in to the standalone console. The console forwards each named user's access token to the API, so the server must run in Oathweave mode (next row) with an identity link for each user, and the tokens must be issued for the audience `magnus` | Console: `HIVE_OAUTH_DISCOVERY_URL`, `HIVE_OAUTH_CLIENT_ID`, `HIVE_OAUTH_ISSUER`, `HIVE_OAUTH_API_AUDIENCE=magnus`. Server: the Oathweave settings |
 | Oathweave browser UI | HiveXUI calls the API directly with short-lived resource tokens, through a same-origin ingress ([route inventory](docs/console-api.md)) | Server: `OATHWEAVE_ISSUER`, `OATHWEAVE_JWKS_URL`, `OATHWEAVE_USERINFO_URL`, `MAGNUS_OATHWEAVE_IDENTITIES_JSON`, and optionally `MAGNUS_HERMES_ENABLED`, `MAGNUS_CONSOLE_BASE_PATH`; deprecated `MAGNUS_ARDENT_ACTING_SUBJECT_HEADER=legacy` for one release ([Ardent bridge](docs/console-api.md#linked-service-identities)) |
 | [Emberpath](https://github.com/HiveMagnus/Emberpath) (formerly Hive Router) | Model routing for managed Hermes Agents | Server: `MAGNUS_ROUTER_URL`, `MAGNUS_ROUTER_MODEL`, `MAGNUS_ROUTER_API_KEY` (the `HIVE_ROUTER_*` names still work) |
 | [HiveMem](https://github.com/HiveMagnus/HiveMem) | Shared long-term memory for Hermes Agents, Ardent and operational lessons | Server: `HIVEMEM_URL`, `HIVEMEM_TOKEN`. Ardent: `memory.provider: hivemem` |
-| External security console | Exports security observations and links the standalone console's security pages to it | Server: `SECURITY_FUSION_MODE=remote`, `MAGNUS_SECURITY_CONSOLE_URL`, `SECURITY_EXPORT_ENABLED=true`. Console: `MAGNUS_SECURITY_CONSOLE_URL` |
-| [Hermes Agent](https://github.com/NousResearch/hermes-agent) | Installation, profile, skill and drift management, and, in the standalone console only, the Hermes dashboard embedded over SSH | Console: `MAGNUS_HERMES_ENABLED=true`, `HERMES_SSH_AUTHORIZATIONS_FILE`, `DASHBOARD_SSH_*`. Agent: `HERMES_USER`. Registry sync: `MAGNUS_HERMES_REGISTRY_ENABLED=true` on the server |
+| External security console | Exports security observations to Cindertrace | Server: `SECURITY_FUSION_MODE=remote`, `MAGNUS_SECURITY_CONSOLE_URL`, `SECURITY_EXPORT_ENABLED=true` |
+| [Hermes Agent](https://github.com/NousResearch/hermes-agent) | Installation, profile, skill and drift management | Server: `MAGNUS_HERMES_ENABLED=true`. Agent: `HERMES_USER`. Registry sync: `MAGNUS_HERMES_REGISTRY_ENABLED=true` on the server |
 | Codex CLI | Fleet view of Codex CLI versions and ChatGPT sign-in state, with update and device-code login actions | Agent: `CODEX_USER` (the CLI is detected automatically) |
 | Telegram and Mattermost (Ardent) | Chat with an Ardent profile | Ardent `config.yaml`: `channels.telegram` (`TELEGRAM_BOT_TOKEN`) or `channels.mattermost` (`MATTERMOST_URL`, `MATTERMOST_TOKEN`) |
 
@@ -253,7 +233,7 @@ git clone https://github.com/HiveMagnus/Magnus.git magnus && cd magnus
 npm ci                   # install every workspace
 npm run hooks:install    # privacy and secret checks on commit and push
 npm --workspace @hivemagnus/magnus-server run db:generate   # Prisma client, once per clone and after schema changes
-npm run build            # contracts, skills, agent, server, console
+npm run build            # contracts, skills, agent, server, gateway
 npm test
 npm run verify           # everything CI runs: scans, build, typecheck, tests, contract and doc checks
 ```

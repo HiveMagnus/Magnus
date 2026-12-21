@@ -29,7 +29,7 @@ import {
 } from './install.js';
 import type { Io } from './io.js';
 import { acquireLock, ownerOf, Project, type Component, type HistoryEntry, type Lock, type UpgradeJournal } from './project.js';
-import { ENGINE_PROTOCOL, fetchRegistryCatalog, newerMajor, pickTarget, releaseFor, sourceCatalog, TooOldError, type ReleaseCatalog } from './release.js';
+import { ENGINE_PROTOCOL, fetchRegistryCatalog, newerMajor, pickTarget, releaseFor, sourceCatalog, TooOldError, UI_PACKAGE, type ReleaseCatalog } from './release.js';
 import { checkSupervisor, manualRestartHint, refreshUnits, restartServices, stopServices } from './supervisor.js';
 import { projectEnv } from './templates.js';
 
@@ -245,6 +245,9 @@ export async function upgrade(io: Io, options: UpgradeOptions): Promise<number> 
       if (error instanceof TooOldError) throw new UpgradeError(error.message);
       throw error;
     }
+    if (project.state.components.includes('ui') && !manifest.components[UI_PACKAGE]) {
+      throw new UpgradeError('This release uses HiveXUI. Migrate browser access, stop and disable the standalone dashboard, then run `magnus retire-ui` before upgrading. See UPGRADING.md.');
+    }
     const path = summarizeUpgradePath(catalog.manifests.values(), current, target);
     if (path.blockedBy) {
       const step = path.releases.find((release) => release.minUpgradeFrom && compareVersions(current, release.minUpgradeFrom) < 0)?.minUpgradeFrom;
@@ -286,7 +289,7 @@ export async function upgrade(io: Io, options: UpgradeOptions): Promise<number> 
     }
     if (problems.length) throw new UpgradeError(['Stopped before changing anything:', ...problems.map((problem) => `  - ${problem}`)].join('\n'));
 
-    for (const component of ['server', 'ui'] as const) {
+    for (const component of project.state.components) {
       const names = appendMissing(project.envFile(component), missing.filter((env) => env.component === component)
         .map((env) => ({ name: env.name, value: generateSecret(), comment: env.description })), `Added by magnus upgrade to ${target}`);
       if (names.length) io.log(`  generated ${names.join(', ')} in ${project.envFile(component)}`);

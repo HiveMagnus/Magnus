@@ -18,7 +18,7 @@
 //   node scripts/check-release-manifest.mjs --write   regenerate packages/magnus/package.json#magnusRelease
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
 const defaultRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -27,7 +27,7 @@ const defaultRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
 export const ENGINE_PROTOCOL = 2;
 /** Agent self-upgrade wire protocol and the launcher it needs. */
 export const AGENT_PROTOCOLS = { selfUpgradeProtocol: 1, minLauncher: 1 };
-const COMPONENTS = ['@hivemagnus/magnus-server', '@hivemagnus/magnus-ui', '@hivemagnus/magnus-contracts', '@hivemagnus/magnus-agent'];
+const COMPONENTS = ['@hivemagnus/magnus-server', '@hivemagnus/magnus-contracts', '@hivemagnus/magnus-agent'];
 const MIGRATIONS = 'services/control-api/prisma/migrations';
 
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
@@ -83,13 +83,11 @@ export function buildManifest(root) {
   };
 }
 
-async function documentedEnv(root) {
+function documentedEnv(root) {
   const names = (file) => new Set([...readFileSync(join(root, file), 'utf8').matchAll(/name: '([A-Z][A-Z0-9_]*)'/g)].map((match) => match[1]));
-  const { dashboardEnvironmentSchema } = await import(pathToFileURL(join(root, 'apps/dashboard/runtime-environment.mjs')).href);
   return {
     server: names('services/control-api/src/cli/env-catalog.ts'),
     agent: names('packages/agent/src/env-catalog.ts'),
-    ui: new Set(Object.keys(dashboardEnvironmentSchema)),
   };
 }
 
@@ -107,7 +105,7 @@ export async function checkRelease(root) {
   const meta = readJson(metaPath);
   if (!isDeepStrictEqual(meta.magnusRelease, manifest)) problems.push('packages/magnus/package.json#magnusRelease is out of date: run `npm run release:manifest`');
 
-  const catalogues = await documentedEnv(root);
+  const catalogues = documentedEnv(root);
   for (const entry of [...manifest.newRequiredEnv, ...manifest.newOptionalEnv]) {
     const catalogue = catalogues[entry.component];
     if (catalogue && !catalogue.has(entry.name)) problems.push(`${entry.name} (${entry.component}) is not in that component's environment catalogue`);

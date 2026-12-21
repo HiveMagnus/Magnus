@@ -8,8 +8,7 @@ Read the repository root `AGENTS.md` first. Its privacy and secret rules apply h
 fleet control plane. It stores inventory and desired state in PostgreSQL,
 queues work in Redis (BullMQ), ingests heartbeats, health and logs from
 `magnus-agent`, dispatches signed commands, cron, file and skill changes, and
-keeps an append-only audit log. Its browser clients are HiveXUI (the suite's UI, with Oathweave
-tokens) and the standalone console in `apps/dashboard`.
+keeps an append-only audit log. HiveXUI accesses it with Oathweave tokens.
 
 ## Stack
 

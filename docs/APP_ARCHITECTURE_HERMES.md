@@ -15,8 +15,8 @@ Hermes. This enables the CLI health check and reports degraded health if the CLI
 ## Request flow
 
 ```text
-Console (apps/dashboard)
-  /orchestra/* pages, same-origin proxy
+HiveXUI
+  /fleet/orchestra/* pages, Oathweave and same-origin ingress
         │
         ▼
 Server (services/control-api)
@@ -35,7 +35,7 @@ Hermes Agent installation and its profiles
 
 | Component | Responsibility |
 | --- | --- |
-| Console | Pages for installations, profiles, drift and proxy security, and the embedded Hermes dashboard. |
+| HiveXUI | Manage installations, profiles, skill captures and drift. |
 | Server | Inventory, desired state, reconcile jobs, audit events, and the [Hermes registry](HERMES_REGISTRY.md). |
 | Agent | Authenticated local execution: install, update and uninstall Hermes; profile config, tool policy, providers, credential pools, cron, MCP servers, messaging, hooks and API-server settings. |
 | Skills catalogue | `packages/skills` holds the skills Magnus publishes to Hermes profiles. |
@@ -48,27 +48,11 @@ Not every domain has its own console page; all of them are in the OpenAPI docume
 
 | Route | Shows |
 | --- | --- |
-| `/orchestra` | Overview and recent reconcile jobs |
-| `/orchestra/installations` | Hermes installations per managed node |
-| `/orchestra/profiles` | Profiles per installation |
-| `/orchestra/web-gateway` | The selected installation's Hermes dashboard, embedded |
-| `/hermes-drift` | Desired versus observed skills and installation state |
-| `/hermes-security` | Security events from the Hermes dashboard proxy |
-
-The embedded Hermes dashboard is reached over SSH from the console server, never directly from the
-browser. Each installation must have an entry in `HERMES_SSH_AUTHORIZATIONS_FILE` that binds the
-installation ID and node ID to exact addresses and expected SHA-256 host keys. Requests and
-dashboard sockets share a few SSH connections per installation (`runtime-ssh-pool.mjs`): one
-forwarded channel per request, at most 8 channels per connection and 4 connections per
-installation, closed after 30 seconds unused and given no new channels after 5 minutes. The binding
-is re-read and the managed SSH work reserved for every request; a connection is reused only for the
-exact binding (address, port, account, credential, pinned host keys) it was opened and verified
-with, and a changed or refused binding, or refused SSH work admission, closes the installation's
-connections. See
-[observability](OBSERVABILITY.md#hermes-proxy-security-events) for the proxy's event log. The
-dashboard runs sandboxed in an opaque origin and is authorized by a frame grant, not the console
-cookie, so its script has no console authority; see
-[Hosting the Hermes dashboard in HiveXUI](HERMES_DASHBOARD_HIVEXUI.md).
+| `/fleet/orchestra` | Overview and recent reconcile jobs |
+| `/fleet/orchestra/installations` | Hermes installations per managed node |
+| `/fleet/orchestra/profiles` | Profiles per installation |
+| `/fleet/orchestra/skill-captures` | Review captured skills |
+| `/fleet/hermes-drift` | Desired versus observed skills and installation state |
 
 ## Installing Hermes
 

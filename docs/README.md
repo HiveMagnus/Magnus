@@ -12,8 +12,7 @@ README is the reference for its installation, configuration and environment vari
   node agent, managed configuration and the plugin API.
 - [Hermes registry](HERMES_REGISTRY.md): revisioned skills, plugins, MCP servers and tool policy,
   staged rollouts and host enrollment.
-- [Hosting the Hermes dashboard in HiveXUI](HERMES_DASHBOARD_HIVEXUI.md): how the console isolates
-  the embedded Hermes dashboard today, and what HiveXUI needs to host it instead (design note).
+- [Fleet UI and retired features](https://github.com/HiveMagnus/HiveXUI/blob/main/src/modules/magnus/PORTING.md)
 - [Codex CLI management](APP_ARCHITECTURE_CODEX.md): version checks, updates and ChatGPT sign-in for
   the Codex CLI on managed hosts.
 - [Console API route inventory](console-api.md): browser-facing and machine-only routes, the ingress
@@ -56,7 +55,6 @@ README is the reference for its installation, configuration and environment vari
 
 | Package | Reference |
 | --- | --- |
-| `@hivemagnus/magnus-ui` | [apps/dashboard/README.md](../apps/dashboard/README.md) |
 | `@hivemagnus/magnus-server` | [services/control-api/README.md](../services/control-api/README.md) |
 | `@hivemagnus/magnus-fleet-gateway` | [services/fleet-gateway/README.md](../services/fleet-gateway/README.md) |
 | `@hivemagnus/magnus-agent` | [packages/agent/README.md](../packages/agent/README.md) |
@@ -71,8 +69,4 @@ README is the reference for its installation, configuration and environment vari
 
 `npm run docs:check` checks that every package has a README and an `AGENTS.md` and appears in the
 package maps of the root README, the root `AGENTS.md` and the architecture guide, that local
-Markdown links resolve, that console routes named in the documentation exist in the built Next.js
-route manifest, and that the console's environment table matches its runtime configuration. The
-route check needs a console build (`npm run dashboard:build`). After changing the console's
-environment schema, run `npm run docs:generate`. `npm run docs:links` runs only the checks that
-need no build.
+Markdown links resolve and that documented package versions match the release.

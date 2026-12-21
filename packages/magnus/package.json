@@ -1,7 +1,7 @@
 {
   "name": "@hivemagnus/magnus",
   "version": "4.8.4",
-  "description": "Install, upgrade and roll back a Magnus server and console with one command: `npx @hivemagnus/magnus init`, then `magnus upgrade`. Pins exact, tested component versions, backs up PostgreSQL before every migration and reverts automatically when the new version fails its health check.",
+  "description": "Install, upgrade and roll back the Magnus Control API with `npx @hivemagnus/magnus init`, then `magnus upgrade`. Pins exact, tested component versions, backs up PostgreSQL before every migration and reverts automatically when the new version fails its health check.",
   "keywords": [
     "magnus",
     "fleet",
@@ -62,11 +62,10 @@
     },
     "components": {
       "@hivemagnus/magnus-server": "4.8.4",
-      "@hivemagnus/magnus-ui": "4.8.4",
       "@hivemagnus/magnus-contracts": "4.8.4",
       "@hivemagnus/magnus-agent": "4.8.4"
     },
-    "breaking": false,
+    "breaking": true,
     "minUpgradeFrom": "4.0.0",
     "engineProtocol": 2,
     "newRequiredEnv": [],
@@ -77,7 +76,7 @@
       "selfUpgradeProtocol": 1,
       "minLauncher": 1
     },
-    "summary": "Update the standalone dashboard to Next.js 16.5.2 and verify the Next.js version shipped in the package.",
+    "summary": "Retire the standalone dashboard. Use HiveXUI for browser access and detach the old UI before upgrading managed projects.",
     "notesUrl": "https://github.com/HiveMagnus/Magnus/releases/tag/v4.8.4",
     "allowScripts": {
       "@prisma/engines": true,
@@ -86,7 +85,6 @@
       "cpu-features": true,
       "msgpackr-extract": true,
       "prisma": true,
-      "sharp": true,
       "ssh2": true
     }
   }

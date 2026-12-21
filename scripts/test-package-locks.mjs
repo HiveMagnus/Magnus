@@ -93,13 +93,13 @@ test('a shipped lock with development entries is refused: a consumer would insta
   assert.match(problems[1], /no development flags/);
 });
 
-test('the committed server and console locks carry only their production graph', () => {
+test('the committed server and gateway locks carry only their production graph', () => {
   for (const { directory } of Object.values(LOCKED)) {
     const lock = read(join(repo, directory, SHRINKWRAP));
     assert.deepEqual(Object.keys(productionLock(lock).packages).sort(), Object.keys(lock.packages).sort(), directory);
     assert.deepEqual(Object.entries(lock.packages).filter(([, entry]) => entry.dev || entry.devOptional).map(([path]) => path), [], directory);
   }
-  assert.equal(read(join(repo, LOCKED.ui.directory, SHRINKWRAP)).packages['node_modules/eslint'], undefined);
+  assert.equal(read(join(repo, LOCKED.server.directory, SHRINKWRAP)).packages['node_modules/eslint'], undefined);
 });
 
 test('the seed takes the workspace versions, with the package\'s own node_modules first and workspace links dropped', () => {
@@ -137,12 +137,11 @@ function packsFor(root, target, version) {
   return LOCKED[target].siblings.map((directory) => {
     const manifest = read(join(repo, directory, 'package.json'));
     const entry = lock.packages[`node_modules/${manifest.name}`];
-    // The console builds with the contracts but does not ship them, so its lock has no entry for them.
     return { manifest: { ...manifest, version: version ?? manifest.version }, integrity: entry?.integrity };
   });
 }
 
-test('the committed server and console locks are current', (t) => {
+test('the committed server and gateway locks are current', (t) => {
   const root = fixture(t);
   for (const target of Object.keys(LOCKED)) assert.deepEqual(lockProblems(root, target, { packs: packsFor(root, target) }), [], target);
 });

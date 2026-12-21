@@ -1,6 +1,6 @@
 {
-  "summary": "Update the standalone dashboard to Next.js 16.5.2 and verify the Next.js version shipped in the package.",
-  "breaking": false,
+  "summary": "Retire the standalone dashboard. Use HiveXUI for browser access and detach the old UI before upgrading managed projects.",
+  "breaking": true,
   "minUpgradeFrom": "4.0.0",
   "newRequiredEnv": [],
   "newOptionalEnv": [],

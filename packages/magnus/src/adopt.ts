@@ -13,14 +13,13 @@ import type { Io } from './io.js';
 import { acquireLock, Project, type Component, type ProjectState, type Supervisor } from './project.js';
 import { releaseFor } from './release.js';
 import { checkSupervisor, enableServices, unitDirectory } from './supervisor.js';
-import { serverUnit, uiUnit, unitPathProblem } from './templates.js';
+import { serverUnit, unitPathProblem } from './templates.js';
 import { loadCatalog, UpgradeError } from './upgrade.js';
 import { defaultProjectDir } from './init.js';
 
 export interface AdoptOptions {
   dir?: string;
   serverEnvFile: string;
-  uiEnvFile?: string;
   version?: string;
   system: boolean;
   serviceUser?: string;
@@ -40,14 +39,11 @@ export async function adopt(io: Io, options: AdoptOptions): Promise<number> {
   if (options.system && !options.serviceUser) throw new UpgradeError('--system needs --service-user <account the services run as>.');
   const serverEnvFile = resolve(options.serverEnvFile);
   if (!existsSync(serverEnvFile)) throw new UpgradeError(`--server-env-file ${serverEnvFile} does not exist`);
-  const uiEnvFile = options.uiEnvFile ? resolve(options.uiEnvFile) : undefined;
-  if (uiEnvFile && !existsSync(uiEnvFile)) throw new UpgradeError(`--ui-env-file ${uiEnvFile} does not exist`);
   const dir = resolve(options.dir ?? defaultProjectDir(io, options.system));
   if (Project.exists(dir)) throw new UpgradeError(`${dir} already holds a Magnus project.`);
   if (options.supervisor === 'systemd') {
     if (io.platform !== 'linux') throw new UpgradeError(`systemd units need Linux; on ${io.platform} pass --supervisor none.`);
-    const problem = unitPathProblem('The project directory', dir) ?? unitPathProblem('--server-env-file', serverEnvFile)
-      ?? (uiEnvFile ? unitPathProblem('--ui-env-file', uiEnvFile) : null);
+    const problem = unitPathProblem('The project directory', dir) ?? unitPathProblem('--server-env-file', serverEnvFile);
     if (problem) throw new UpgradeError(problem);
     if (options.installUnits) await checkSupervisor(io, 'systemd', options.system ? 'system' : 'user').catch((error: unknown) => {
       throw new UpgradeError(error instanceof Error ? error.message : String(error));
@@ -57,18 +53,17 @@ export async function adopt(io: Io, options: AdoptOptions): Promise<number> {
   if (!version) throw new UpgradeError('Could not detect the installed version; pass --version X.Y.Z (the output of `magnus-server --version`).');
 
   const serverEnv = readEnvFile(serverEnvFile);
-  const uiEnv = uiEnvFile ? readEnvFile(uiEnvFile) : {};
-  const components: Component[] = uiEnvFile ? ['server', 'ui'] : ['server'];
+  const components: Component[] = ['server'];
   const state: ProjectState = {
     schema: 1,
     createdAt: io.now().toISOString(),
     supervisor: options.supervisor,
     scope: options.system ? 'system' : 'user',
     components,
-    units: { server: 'magnus-server', ui: 'magnus-ui' },
-    envFiles: { server: serverEnvFile, ui: uiEnvFile ?? join('config', 'magnus-ui.env') },
+    units: { server: 'magnus-server' },
+    envFiles: { server: serverEnvFile },
     database: { kind: 'external' },
-    ports: { server: Number(serverEnv['CONTROL_API_PORT'] ?? 4000), ui: Number(uiEnv['PORT'] ?? 3000) },
+    ports: { server: Number(serverEnv['CONTROL_API_PORT'] ?? 4000) },
     current: null,
     previous: null,
     keepVersions: 3,
@@ -80,7 +75,7 @@ export async function adopt(io: Io, options: AdoptOptions): Promise<number> {
   const project = new Project(dir, state);
   const release = acquireLock(project.path('run', 'upgrade.lock'));
   try {
-    for (const sub of ['backups', 'run', 'versions', 'units', 'ui-data']) mkdirSync(project.path(sub), { recursive: true, mode: 0o750 });
+    for (const sub of ['backups', 'run', 'versions', 'units']) mkdirSync(project.path(sub), { recursive: true, mode: 0o750 });
     const catalog = await loadCatalog(io, options);
     io.log(`Adopting Magnus ${version} into ${dir} (env files stay in place)`);
     await installVersion(io, project, releaseFor(catalog, version), catalog);
@@ -94,7 +89,6 @@ export async function adopt(io: Io, options: AdoptOptions): Promise<number> {
     const extraWritable = ['MAGNUS_HOME', 'MAGNUS_BACKUP_DIR'].map((name) => serverEnv[name]).filter((path): path is string => Boolean(path && isAbsolute(path)));
     const unitOptions = { project, nodePath: project.nodePath(), serviceUser: options.serviceUser, afterUnits: [], extraWritable };
     const units: Record<string, string> = { 'magnus-server.service': serverUnit(unitOptions) };
-    if (uiEnvFile) units['magnus-ui.service'] = uiUnit(unitOptions);
     for (const [name, content] of Object.entries(units)) writeFileSync(project.path('units', name), content);
 
     const target = unitDirectory(project, io.env);

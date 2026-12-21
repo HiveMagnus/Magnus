@@ -3,7 +3,7 @@
  *
  *   magnus-project.json          this state file
  *   package.json, package-lock.json   pins of the version that is serving
- *   config/magnus-server.env, config/magnus-ui.env   0600
+ *   config/magnus-server.env   0600
  *   data/                        the server's MAGNUS_HOME
  *   versions/<X.Y.Z>/            one npm install per version
  *   current -> versions/<X.Y.Z>  what the services run
@@ -20,6 +20,8 @@ import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 export const PROJECT_FILE = 'magnus-project.json';
 
 export type Supervisor = 'systemd' | 'none';
+// Schema 1 can include a pre-retirement console. Keep rollback and recovery readable.
+type ComponentMap<T> = { server: T; ui?: T };
 export type Component = 'server' | 'ui';
 
 export interface HistoryEntry {
@@ -63,10 +65,10 @@ export interface ProjectState {
   /** systemd: system units (root) or user units (systemctl --user). */
   scope: 'system' | 'user';
   components: Component[];
-  units: Record<Component, string>;
-  envFiles: Record<Component, string>;
+  units: ComponentMap<string>;
+  envFiles: ComponentMap<string>;
   database: DatabaseConfig;
-  ports: Record<Component, number>;
+  ports: ComponentMap<number>;
   current: string | null;
   previous: string | null;
   keepVersions: number;
@@ -150,6 +152,7 @@ export class Project {
 
   envFile(component: Component): string {
     const file = this.state.envFiles[component];
+    if (!file) throw new Error(`No configuration file for ${component}`);
     return isAbsolute(file) ? file : this.path(file);
   }
 

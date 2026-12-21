@@ -1,5 +1,5 @@
 /**
- * Commands of `magnus`: install, upgrade and roll back a Magnus server and console.
+ * Commands of `magnus`: install, upgrade and roll back a Magnus server.
  *
  *   npx @hivemagnus/magnus init                  create and start a project in ~/.magnus
  *   magnus upgrade [--to X.Y.Z] [--dry-run]      upgrade it (never across a major by itself)
@@ -15,6 +15,7 @@ import { init, defaultProjectDir } from './init.js';
 import type { Io } from './io.js';
 import { findProjectDir, type Supervisor } from './project.js';
 import { ownPackage, resolveRegistry } from './release.js';
+import { retireUi } from './retire-ui.js';
 import { restore } from './restore.js';
 import { rollback } from './rollback.js';
 import { status } from './status.js';
@@ -29,6 +30,7 @@ Commands:
   restore     Restore a database dump: stop the services, restore, start them again
   status      Show installed and serving versions, history and available updates
   backups     List the database dumps in backups/; \`backups prune\` deletes those the retention does not keep
+  retire-ui   Detach the discontinued dashboard after stopping and disabling its service
   adopt       Turn an existing npm install into a managed project
   version     Print this tool's version
 
@@ -37,7 +39,7 @@ Common options:
   --registry URL        npm registry (default MAGNUS_UPDATE_REGISTRY, then npm's configured registry)
   --source DIR          Install from packed tarballs in DIR instead of the registry
   --health-timeout SEC  How long to wait for the new version to become healthy (default 180)
-  --yes                 Confirm slow or one-way migrations and restores without asking
+  --yes                 Confirm migration, restore or dashboard retirement without asking
   --break-lock          Remove a lock left behind by a magnus command that no longer runs
 
 init:
@@ -50,13 +52,9 @@ init:
   --postgres-port N     Loopback port for the bundled PostgreSQL (default 5432)
   --redis-port N        Loopback port for the bundled Redis (default 6379)
   --server-port N       Server port (default 4000)
-  --ui-port N           Console port (default 3000)
   --public-host NAME    Host name for URLs and the certificate (default: this host's name)
-  --admin-user NAME     Console administrator (default admin)
-  --admin-password PW   Console password (default: generated and printed once)
   --tls-cert FILE       Certificate and key (default: a self-signed certificate)
   --tls-key FILE
-  --no-ui               Install only the server
   --no-start            Install and configure, but do not start
   --no-auto-migrate     Write MAGNUS_AUTO_MIGRATE=false (default true for init projects)
 
@@ -86,9 +84,12 @@ status:
   --json                Machine-readable output
   --offline             Skip the registry check
 
+retire-ui:
+  --dry-run             Check readiness without changing the project
+  --yes                 Confirm that browser access has moved and the old UI is disabled
+
 adopt:
   --server-env-file F   The env file your magnus-server runs with (required)
-  --ui-env-file F       The env file your magnus-ui runs with
   --version X.Y.Z       Installed version (default: magnus-server --version)
   --install-units       Install and enable the new units (otherwise only print the steps)
 `;
@@ -104,11 +105,11 @@ interface Parsed {
 }
 
 const VALUE_OPTIONS = new Set(['--dir', '--registry', '--source', '--health-timeout', '--version', '--service-user', '--supervisor',
-  '--database-url', '--redis-url', '--postgres-port', '--redis-port', '--server-port', '--ui-port', '--public-host', '--admin-user',
-  '--admin-password', '--tls-cert', '--tls-key', '--to', '--server-env-file', '--ui-env-file', '--node', '--keep', '--keep-days']);
+  '--database-url', '--redis-url', '--postgres-port', '--redis-port', '--server-port', '--public-host',
+  '--tls-cert', '--tls-key', '--to', '--server-env-file', '--node', '--keep', '--keep-days']);
 const FLAG_OPTIONS = new Set(['--yes', '--system', '--no-ui', '--no-start', '--no-auto-migrate', '--dry-run', '--allow-major',
   '--generate-secrets', '--resume', '--restore-db', '--json', '--offline', '--install-units', '--force', '--break-lock', '--help', '-h']);
-const COMMANDS = new Set(['init', 'upgrade', 'rollback', 'restore', 'status', 'adopt', 'backups', 'version', 'help']);
+const COMMANDS = new Set(['init', 'upgrade', 'rollback', 'restore', 'status', 'adopt', 'retire-ui', 'backups', 'version', 'help']);
 
 export function parseArgs(argv: readonly string[]): Parsed {
   const values = new Map<string, string>();
@@ -181,12 +182,14 @@ export async function run(io: Io, argv: readonly string[]): Promise<number> {
       return init(io, {
         dir: values.get('--dir'), system: flags.has('--system'), serviceUser: values.get('--service-user'), supervisor: supervisor(values),
         version: values.get('--version'), source, registry, databaseUrl: values.get('--database-url'), redisUrl: values.get('--redis-url'),
-        serverPort: port(values, '--server-port', 4000), uiPort: port(values, '--ui-port', 3000),
+        serverPort: port(values, '--server-port', 4000),
         postgresPort: port(values, '--postgres-port', 5432), redisPort: port(values, '--redis-port', 6379),
-        publicHost: values.get('--public-host'), adminUser: values.get('--admin-user') ?? 'admin', adminPassword: values.get('--admin-password'),
-        tlsCert: values.get('--tls-cert'), tlsKey: values.get('--tls-key'), ui: !flags.has('--no-ui'), start: !flags.has('--no-start'),
+        publicHost: values.get('--public-host'),
+        tlsCert: values.get('--tls-cert'), tlsKey: values.get('--tls-key'), start: !flags.has('--no-start'),
         autoMigrate: !flags.has('--no-auto-migrate'), healthTimeoutMs,
       });
+    case 'retire-ui':
+      return retireUi(io, projectDir(io, values, flags.has('--system')), { dryRun: flags.has('--dry-run'), yes });
     case 'upgrade':
       return upgrade(io, {
         dir: projectDir(io, values, false), to: values.get('--to'), dryRun: flags.has('--dry-run'), allowMajor: flags.has('--allow-major'),
@@ -223,7 +226,7 @@ export async function run(io: Io, argv: readonly string[]): Promise<number> {
       const serverEnvFile = values.get('--server-env-file');
       if (!serverEnvFile) throw new ArgsError('adopt needs --server-env-file');
       return adopt(io, {
-        dir: values.get('--dir'), serverEnvFile, uiEnvFile: values.get('--ui-env-file'), version: values.get('--version'),
+        dir: values.get('--dir'), serverEnvFile, version: values.get('--version'),
         system: flags.has('--system'), serviceUser: values.get('--service-user'), supervisor: supervisor(values),
         installUnits: flags.has('--install-units'), source, registry,
       });

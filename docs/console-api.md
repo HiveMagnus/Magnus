@@ -16,8 +16,7 @@ moved without updating it.
 | `retired` | Always answers 404 or 410 | 10 | Deny |
 
 The `Wave 1` column marks routes whose request and response shapes are published in
-`packages/contracts/src/browser.ts`. Allow those first. Other `browser` rows are what the existing
-dashboard also uses, and have no published contract yet.
+`packages/contracts/src/browser.ts`. Allow those first. Other `browser` rows require a local response schema in HiveXUI.
 
 `Auth` is what the route itself enforces: `user:<roles>` means `authMiddleware` plus a role check,
 and `user:any` means any authenticated role. Path patterns use Hono syntax: `:name` is exactly one
@@ -78,7 +77,7 @@ count against the window, so wait that long before retrying instead of retrying 
 | `OATHWEAVE_JWKS_URL` | HTTPS key set that verifies signatures |
 | `OATHWEAVE_USERINFO_URL` | HTTPS userinfo endpoint for online revocation |
 | `MAGNUS_OATHWEAVE_IDENTITIES_JSON` | Array of `{issuer,subject,localUserId,role}` |
-| `MAGNUS_HERMES_ENABLED` | The `hermes` capability. This is a server setting now, separate from the dashboard's |
+| `MAGNUS_HERMES_ENABLED` | The `hermes` capability. Set this on the server |
 | `MAGNUS_CONSOLE_BASE_PATH` | Prefix for console links in notifications, for example `/fleet` |
 
 A token must have audience `magnus`, `actorType` `USER`, a `jti`, a `sessionId` and a lifetime of at
@@ -455,17 +454,15 @@ describes the fleet and the anomaly page checks for it. The tool approval routes
 
 ## Dashboard features with no route here
 
-The standalone dashboard computes these in its own server, so a static console needs another source or must drop them:
+The former dashboard computed these on its own server, so a static console needs another source or must drop them:
 
-- `/api/federation` (fan-out over several control nodes) and `/api/control-nodes`. Federation stays in
-  the console: HiveXUI implements its own.
+- `/api/federation` (fan-out over several control nodes) and `/api/control-nodes`. HiveXUI uses one API per installation.
 - `/api/terminal/*`, replaced by the [fleet gateway](../services/fleet-gateway/README.md)
 - The Hermes dashboard proxy
 
 The mission-control Hermes tiles come from `GET /api/v1/hermes/summary` (any role), which counts
 installations, healthy installations, profiles and running gateways over the same lists
-`GET /api/v1/hermes/installations` and `GET /api/v1/hermes/profiles` return. The dashboard reads it
-too. It is not served under the deprecated `/orchestra` alias. The nodes page's
+`GET /api/v1/hermes/installations` and `GET /api/v1/hermes/profiles` return. It is not served under the deprecated `/orchestra` alias. The nodes page's
 `POST /api/v1/discovery/scan` (ADMIN or OPERATOR; 503 `DISCOVERY_DISABLED` unless discovery is
 configured) and mission control's `GET /api/v1/heartbeat/stream/stats` (any role) are browser routes
 with published contracts. `POST /api/v1/hermes/deploy` is retired and always answers 410.

@@ -25,9 +25,9 @@ export function repositoryConfig() {
   return {
     product: 'Magnus',
     version: json('package.json').version,
-    images: ['magnus-server', 'magnus-fleet-gateway', 'magnus-ui', 'magnus-agent'],
+    images: ['magnus-server', 'magnus-fleet-gateway', 'magnus-agent'],
     packages: ['@hivemagnus/magnus', '@hivemagnus/magnus-server', '@hivemagnus/magnus-agent', '@hivemagnus/magnus-contracts',
-      '@hivemagnus/magnus-fleet-gateway', '@hivemagnus/magnus-oathweave', '@hivemagnus/magnus-skills', '@hivemagnus/magnus-ui'],
+      '@hivemagnus/magnus-fleet-gateway', '@hivemagnus/magnus-oathweave', '@hivemagnus/magnus-skills'],
     // Node agents stage this exact Ardent release (packages/agent/package.json).
     known: { Ardent: json('packages/agent/package.json').dependencies['@hivemagnus/ardent'] },
     // Release history: each UPGRADING.md section describes the release it is named after.

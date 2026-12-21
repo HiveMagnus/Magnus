@@ -57,10 +57,8 @@ Start with these objectives and tighten them once you have a baseline.
 | Stale fleet rising | the stale node count grows for 10 minutes | Open the incident workspace and group the stale nodes by network or site. |
 | Deployment health failure | application health or the browser smoke test fails after a deployment | Roll back the code. Do not restore the database automatically. |
 
-The standalone console's pages for operators are `/mission-control`, `/incidents`, `/rollouts`,
-`/fleet-readiness`, `/fleet-timeline`, `/retention` and `/application-operations`, plus
-`/hermes-drift` and `/hermes-security` when Hermes Agent is enabled. HiveXUI's Magnus module has
-most of them, but not `/fleet-timeline`, `/retention` or `/hermes-security`.
+HiveXUI serves mission control, incidents, rollouts, readiness, timeline, retention and
+application operations under `/fleet`. Hermes drift is available when the integration is enabled.
 
 ## Data retention
 
@@ -118,14 +116,5 @@ variable, the authenticated checks report `unconfigured` instead of failing.
 
 ## Hermes proxy security events
 
-When Hermes Agent is enabled, the standalone console's `/hermes-security` reads its bounded JSONL event log at
-`.magnus/hermes-proxy-security.jsonl` in the console's data directory. It shows rejected origins,
-invalid console sessions, blocked DNS destinations, rejected WebSocket paths, queue pressure,
-sustained backpressure per direction (duration and peak bytes), connection durations and
-correlation IDs. Events are written by a bounded, single-writer queue, and `/api/health` on the
-console reports the pending and dropped event counts. The log holds proxy metadata only: no
-cookies, tokens, WebSocket payloads, terminal contents or SSH credentials.
-
-Use a correlation ID to find the matching `[hermes-ws:<id>]` entry in the console's journal. A
-burst of invalid sessions right after a `SESSION_SECRET` rotation is expected until old browser
-tabs sign in again; if it continues for longer than one session lifetime, investigate.
+The former dashboard proxy is retired. Preserve its historical metadata logs under the
+installation's retention policy. New browser terminal sessions use the [fleet gateway](../services/fleet-gateway/README.md).

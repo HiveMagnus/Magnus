@@ -16,7 +16,6 @@ The repository is an npm workspaces monorepo:
 
 | Path | Package |
 |---|---|
-| `apps/dashboard` | `@hivemagnus/magnus-ui` |
 | `services/control-api` | `@hivemagnus/magnus-server` |
 | `services/fleet-gateway` | `@hivemagnus/magnus-fleet-gateway` (container image only) |
 | `packages/agent` | `@hivemagnus/magnus-agent` |

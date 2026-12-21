@@ -1,7 +1,7 @@
 # Publishing Magnus packages
 
 The release workflow is [`.github/workflows/publish.yml`](../.github/workflows/publish.yml).
-It builds, tests and scans all seven payloads, then publishes libraries before
+It builds, tests and scans all release payloads, then publishes libraries before
 the applications that depend on them, and the `@hivemagnus/magnus` installer
 last. After npm, it publishes the container images to GHCR. A dry run publishes
 nothing.
@@ -48,7 +48,7 @@ An unauthenticated dry run cannot prove npm ownership or OIDC configuration.
    `npm run release:manifest`. See [UPGRADING.md](../UPGRADING.md#release-notes-for-maintainers).
 2. Build the versioned contracts and agent with `npm run contracts:build && npm run agent:build`
    to refresh the agent shrinkwrap's contracts tarball pin, then `npm run skills:build && npm run locks:refresh`
-   for the server and console shrinkwraps. Then run `npm run lockfile:check`,
+   for the server and gateway shrinkwraps. Then run `npm run lockfile:check`,
    `npm run audit:production` and `npm run verify`.
    Commit and push, and wait for CI to pass on that exact commit.
 3. Run **Publish to npm** manually with `dry_run` enabled on that commit's ref.
@@ -58,7 +58,7 @@ An unauthenticated dry run cannot prove npm ownership or OIDC configuration.
 5. Review and approve the `npm-publish` deployment in GitHub Actions. Real
    publication requires the matching release tag, including manual retries.
    The npm publisher must already be configured before approving an OIDC run.
-6. Verify all six published package versions and provenance on npm, and the image tags
+6. Verify all five published package versions and provenance on npm, and the image tags
    on GHCR (see [Container images](#container-images)). A retry skips versions
    already published. Registry failures stop publication; a publication failure
    stops subsequent packages and may leave earlier packages published.
@@ -89,7 +89,7 @@ scheduled run on `main`, a manual run, and the run the publish workflow starts o
 | --- | --- | --- |
 | Classify changes, Secrets and private data | yes | yes |
 | Verify (Node 24 and 26): lockfile, audit, `npm run verify` (build, typecheck, unit tests, packs), context adoption | yes | yes |
-| Verify: server integration, fleet gateway against sshd, browser navigation | skipped | yes |
+| Verify: server integration, fleet gateway against sshd | skipped | yes |
 | Pinned packages install like a node (`npm run check:pinned`) | yes | yes |
 | Native systemd, root and Docker tests; Container images and Compose; Upgrade end to end | skipped | yes |
 | CI result | yes | yes |
@@ -163,8 +163,8 @@ own.
 
 The privileged agent ships a reviewed standalone `npm-shrinkwrap.json`, so Hive can install
 its complete dependency graph without lifecycle scripts or semver resolution. See
-[the agent lock procedure](#privileged-agent-dependency-lock). The server and console ship
-one too; see [server and console dependency locks](#server-and-console-dependency-locks).
+[the agent lock procedure](#privileged-agent-dependency-lock). The server and gateway ship
+one too; see [server and gateway dependency locks](#server-and-gateway-dependency-locks).
 
 ## First publication
 
@@ -224,7 +224,7 @@ to be private and on the release version.
 ## Container images
 
 After the npm packages are published, the `images` job builds
-`ghcr.io/hivemagnus/magnus-server`, `magnus-fleet-gateway`, `magnus-ui` and `magnus-agent` from
+`ghcr.io/hivemagnus/magnus-server`, `magnus-fleet-gateway` and `magnus-agent` from
 `npm pack` tarballs that each Dockerfile packs from the tagged commit's source (the same
 commit the npm packages were published from, not the published tarballs; the gateway is
 packed but never published), for `linux/amd64` and `linux/arm64`, with provenance and
@@ -265,9 +265,9 @@ CI jobs and the publication workflow run this gate through `npm run verify`.
 Hive's controller refuses older unlocked tarballs; publish a new agent version and pin its tarball
 integrity in a newly signed suite manifest. Existing published packages and images are immutable.
 
-### Server and console dependency locks
+### Server and gateway dependency locks
 
-`services/control-api/npm-shrinkwrap.json` and `apps/dashboard/npm-shrinkwrap.json` travel in
+`services/control-api/npm-shrinkwrap.json` and `services/fleet-gateway/npm-shrinkwrap.json` travel in
 their tarballs. A published package's overrides and the workspace lock never reach a consumer,
 so without them an npm install resolves every range again; in 3.1.5 that brought back the
 `effect` release the server's override exists to avoid. With them, a registry install gets the
@@ -297,7 +297,7 @@ shrinkwrap only for registry installs, never for a local tarball).
 
 ## Patched container runtime
 
-Since 2.3.5 the server, fleet gateway, standalone console and container agent images run on a
+Since 2.3.5 the server, fleet gateway and container agent images run on a
 pinned, maintained Node 26 runtime image (`RUNTIME_IMAGE` in each `Dockerfile`). The server carries matching PostgreSQL 18 `pg_dump` and
 `pg_restore`; use that pair for recovery because older restore clients may reject
 newer archive headers. Native Ardent 3 installs use packaged Node-API binaries
