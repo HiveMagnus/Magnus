@@ -95,7 +95,8 @@ test('npm package checking scans generated file contents as well as names', () =
       cpSync(resolve(import.meta.dirname, file), join(root, 'scripts', file));
     }
     const directories = ['packages/contracts', 'packages/skills', 'packages/agent', 'services/control-api', 'apps/dashboard', 'packages/magnus'];
-    const files = ['package.json', 'README.md', 'LICENSE', 'dist/index.js',
+    const nextManifest = 'dist/app/node_modules/next/package.json';
+    const files = ['package.json', 'README.md', 'LICENSE', 'dist/index.js', nextManifest,
       'dist/app/apps/dashboard/server-tls.mjs', 'dist/app/apps/dashboard/server.js', 'launcher/launcher.mjs', 'NOTICE', 'dist/ardent-context-bundle.json', 'npm-shrinkwrap.json'];
     for (const directory of directories) {
       for (const file of files) {
@@ -105,12 +106,19 @@ test('npm package checking scans generated file contents as well as names', () =
       }
       writeFileSync(join(root, directory, 'package.json'), JSON.stringify({
         name: '@hivemagnus/fixture', version: '1.0.0', license: 'Apache-2.0', publishConfig: { access: 'public' }, main: 'dist/index.js',
+        ...(directory === 'apps/dashboard' ? { devDependencies: { next: '16.5.2' } } : {}),
       }));
       writeFileSync(join(root, directory, 'dist/ardent-context-bundle.json'), JSON.stringify({ files: [{ content: Buffer.from('synthetic context code').toString('base64') }] }));
     }
     writeFileSync(join(root, 'bin/npm'), `#!${process.execPath}\nconsole.log(${JSON.stringify(JSON.stringify([{ files: files.map(path => ({ path })) }]))});\n`, { mode: 0o755 });
     const options = { encoding: 'utf8', env: { ...process.env, PATH: `${join(root, 'bin')}:${process.env.PATH}` } };
     const run = () => spawnSync(process.execPath, [join(root, 'scripts/check-npm-packs.mjs')], options);
+    const stagedNext = join(root, 'apps/dashboard', nextManifest);
+    writeFileSync(stagedNext, JSON.stringify({ version: '16.5.1' }));
+    const stale = run();
+    assert.equal(stale.status, 1);
+    assert.match(stale.stdout, /staged Next\.js version differs from dashboard pin/);
+    writeFileSync(stagedNext, JSON.stringify({ version: '16.5.2' }));
     assert.equal(run().status, 0);
     const token = 'ghp_' + 'Q'.repeat(36);
     writeFileSync(join(root, 'packages/contracts/dist/index.js'), `const example = "${token}";`);

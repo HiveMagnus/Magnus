@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+### Security
+
+- Update the standalone dashboard to Next.js 16.5.2, including the fix for automatic
+  HEAD handling on streaming routes (GHSA-88fg-wmqf-r2vf).
+
 ### Fixed
 
 - Retry transient registry 404s after tagging release images and verify each tag against
