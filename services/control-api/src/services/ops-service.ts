@@ -381,7 +381,7 @@ export async function getRetentionSummary(): Promise<Record<string, unknown>> {
         cutoffs: { expiresBefore: recoveryExerciseCutoff.toISOString() } },
       { name: 'LogEntry', count: logs, oldestAt: oldestLog?.timestamp.toISOString() ?? null, policy: `${process.env['LOG_RETENTION_DAYS'] ?? 30} days` },
       { name: 'Notification', count: notifications, oldestAt: oldestNotification?.createdAt.toISOString() ?? null, policy: `read ${notificationPolicy.readDays}d; maximum ${notificationPolicy.maximumDays}d`, cutoffs: { readBefore: notificationReadCutoff.toISOString(), expiresBefore: notificationMaximumCutoff.toISOString() } },
-      { name: 'SecurityFusionEvent', count: securityEvents, oldestAt: oldestSecurityEvent?.observedAt.toISOString() ?? null, policy: '90 days; linked evidence preserved by case policy' },
+      { name: 'SecurityFusionEvent', count: securityEvents, oldestAt: oldestSecurityEvent?.observedAt.toISOString() ?? null, policy: 'Historical Magnus records. Cindertrace manages current security events separately.' },
       { name: 'RemoteCommand', count: commands, oldestAt: null, policy: historyPolicy },
       { name: 'DeployJob', count: deploys, oldestAt: null, policy: historyPolicy },
       { name: 'HermesOperationJob', count: hermesJobs, oldestAt: null, policy: historyPolicy },
@@ -395,16 +395,11 @@ export async function getTraceDependencyMap(): Promise<Record<string, unknown>> 
   const health = await getDependencyHealth();
   return {
     generatedAt: new Date().toISOString(),
-    observedEdges: [
-      { from: 'dashboard', to: 'control-api', source: 'configured proxy/fleetFetch' },
-      { from: 'control-api', to: 'postgres', status: health.checks.find((c) => c.name === 'postgres')?.status },
-      { from: 'control-api', to: 'redis', status: health.checks.find((c) => c.name === 'redis')?.status },
-      { from: 'control-api', to: 'hive-router', status: health.checks.find((c) => c.name === 'hive-router')?.status },
-      { from: 'control-api', to: 'hivemem', status: health.checks.find((c) => c.name === 'hivemem')?.status },
-      { from: 'agent', to: 'hermes-cli', source: 'node-local reconciliation' },
-    ],
+    observedEdges: health.checks
+      .filter(check => ['postgres', 'redis', 'hive-router', 'hivemem'].includes(check.name) && check.status !== 'skip')
+      .map(check => ({ from: 'control-api', to: check.name, status: check.status, source: 'health check' })),
     notes: [
-      'Traceparent headers are propagated today; full collector export can populate this map with observed spans.',
+      'Edges represent dependency health checks. They do not measure browser traffic or node-local reconciliation.',
     ],
   };
 }

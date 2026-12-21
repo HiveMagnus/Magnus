@@ -20,6 +20,7 @@ import { NodeApiClient } from '../sdk/index.js';
 import { getNodeBaseUrl } from '../utils/node-url.js';
 import { getNodeManagerSecret } from '../utils/env.js';
 import { readManagedCronHistory } from '../services/managed-cron-history.js';
+import { checkScheduledSkill } from '../services/skill-service.js';
 import { assertNodeOperationReach } from '../services/control-host-reach.js';
 
 export const cronRouter = new Hono<AppVariables>();
@@ -125,6 +126,7 @@ cronRouter.post('/', requireRole('ADMIN', 'OPERATOR'), async (c) => {
   const node = await db.node.findUnique({ where: { id: body.nodeId } });
   if (!node) throw new HttpError(404, 'NOT_FOUND', 'Node not found');
   await assertNodeOperationReach(node.id, 'manage cron');
+  await checkScheduledSkill(body.command);
   const mode = await cronMutationMode(node.id);
   if (mode === 'managed' && !body.managed) managedRequired();
   if (mode === 'legacy' && body.managed) throw new HttpError(409, 'MANAGED_CRON_ENROLLMENT_REQUIRED',
@@ -241,6 +243,7 @@ cronRouter.post('/:cronId/managed', requireRole('ADMIN'), async c => {
   const existing = await getDb().cronJob.findUnique({ where: { id: c.req.param('cronId')! } });
   if (!existing) throw new HttpError(404, 'NOT_FOUND', 'Cron job not found');
   const input = await parseBody(c, managedCronRegistrationSchema);
+  await checkScheduledSkill(existing.command);
   if (await canStageLegacyCronForEnrollment(c.req.param('cronId')!)) {
     const definition = await stageLegacyCronForEnrollment(c.req.param('cronId')!, input);
     await logAuditEvent({ action: 'cron.update', actorId: getUser(c).userId, targetType: 'cron',
@@ -276,6 +279,9 @@ cronRouter.patch('/:cronId', requireRole('ADMIN', 'OPERATOR'), async (c) => {
     || body.timeoutSeconds !== undefined;
   const disabling = nextStatus !== undefined && nextStatus !== 'ACTIVE';
   const needsInstall = !disabling && (executionChanged || nextStatus === 'ACTIVE' && initial.status !== 'ACTIVE');
+  // Even a metadata-only edit syncs an active legacy job to the node.
+  const willSync = mode === 'legacy' ? (nextStatus ?? initial.status) === 'ACTIVE' : needsInstall;
+  if (willSync) await checkScheduledSkill(body.command ?? initial.command);
   if (mode === 'managed' && body.name !== undefined && body.name !== initial.name)
     throw new HttpError(409, 'MANAGED_CRON_RENAME_UNSUPPORTED', 'Revoke and create a new managed cron identity when changing its name');
   if (mode === 'managed' && needsInstall && !body.managed)

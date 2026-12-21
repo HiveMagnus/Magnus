@@ -6,6 +6,16 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+### Fixed
+
+- Generated skills and runbooks now start as drafts that refuse execution.
+  The server marks drafts in the skill list and blocks their publication, push,
+  scheduled skill commands and assistant dispatch. Proposed scripts are saved
+  for review in the configured skills directory. Existing files are unchanged.
+- The dependency map describes health checks and omits the retired dashboard.
+  API documentation now identifies the browser sign-in path. Retention reports
+  label historical Security Fusion records separately from Cindertrace.
+
 ## [5.0.0] - 2026-12-21
 
 ### Added

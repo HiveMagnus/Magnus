@@ -3,15 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { getDb } from '../db/index.js';
 import * as skillService from './skill-service.js';
-
-// ─── Helpers ───
-
-/** Default skills directory — same as skill-service */
-const DEFAULT_SKILLS_DIR = path.resolve(import.meta.dirname, '../../skills');
-
-function getSkillsDir(): string {
-  return process.env['SKILLS_DIR'] ?? DEFAULT_SKILLS_DIR;
-}
+import { isDraftScript, SkillDraftError } from './skill-draft.js';
 
 // ─── Registry API ───
 
@@ -130,14 +122,18 @@ export async function publishVersion(data: {
     throw new Error(`Skill "${slug}" not found on filesystem`);
   }
 
+  if (fsSkill.draft) throw new SkillDraftError();
+
   // 2. Snapshot files + compute hashes
-  const skillDir = path.join(getSkillsDir(), slug);
+  const skillDir = path.join(skillService.getSkillsDir(), slug);
   const fileEntries: Array<{ path: string; size: number; sha256: string }> = [];
   let totalSize = 0;
 
   for (const fileName of fsSkill.files) {
     const filePath = path.join(skillDir, fileName);
     const content = await fs.readFile(filePath, 'utf-8');
+    if (fileName === (fsSkill.entryPoint ?? 'run.sh') && isDraftScript(slug, content))
+      throw new SkillDraftError();
     const hash = sha256(content);
     const size = Buffer.byteLength(content, 'utf-8');
     fileEntries.push({ path: fileName, size, sha256: hash });
@@ -307,6 +303,7 @@ export async function syncFromFilesystem(publishedBy: string): Promise<{
   const skipped: string[] = [];
 
   for (const skill of fsSkills) {
+    if (skill.draft) { skipped.push(skill.name); continue; }
     const existing = await db.skillRegistryEntry.findUnique({
       where: { slug: skill.name },
       include: { versions: { orderBy: { createdAt: 'desc' }, take: 1 } },

@@ -23,6 +23,8 @@ import { enforceIdempotencyFromHeader } from '../utils/idempotency.js';
 import { parseStringArray, serializeStringArray } from '../utils/json-fields.js';
 import { createCronSchema } from '../schemas/cron.js';
 import { cronMutationMode, installManagedCron, upsertAndRegisterManagedCron } from '../services/managed-cron.js';
+import { checkScheduledSkill } from '../services/skill-service.js';
+import { isDraftScript, SkillDraftError } from '../services/skill-draft.js';
 import { assertNodeOperationReach } from '../services/control-host-reach.js';
 
 export const libraryRouter = new Hono<AppVariables>();
@@ -359,6 +361,29 @@ libraryRouter.post(
       parsed = JSON.parse(file.content) as Record<string, unknown>;
     } catch {
       throw new HttpError(400, 'VALIDATION_ERROR', 'Library file content is not valid JSON');
+    }
+
+    // Library deployments bypass the skills registry. Check the actual payload
+    // before claiming idempotency or contacting any of the target nodes.
+    if (file.mimeType === 'application/x-magnus-cronjob' && typeof parsed['command'] === 'string') {
+      await checkScheduledSkill(parsed['command']);
+    }
+    if (file.mimeType === 'application/x-magnus-skill') {
+      const manifest = parsed['manifest'] as Record<string, unknown> | undefined;
+      const files = parsed['files'] as Record<string, unknown> | undefined;
+      const name = typeof manifest?.['name'] === 'string' ? manifest['name'] : file.name;
+      const entry = typeof manifest?.['entryPoint'] === 'string' ? manifest['entryPoint'] : 'run.sh';
+      if (manifest?.['draft'] === true) throw new SkillDraftError();
+      for (const [path, content] of Object.entries(files ?? {})) {
+        if (typeof content !== 'string') continue;
+        if ((path === entry || path.endsWith('.sh')) && isDraftScript(name, content)) throw new SkillDraftError();
+        if (path === 'manifest.json') {
+          let metadata: unknown;
+          try { metadata = JSON.parse(content); }
+          catch { throw new HttpError(400, 'VALIDATION_ERROR', 'Invalid library skill manifest'); }
+          if (metadata && typeof metadata === 'object' && 'draft' in metadata && metadata.draft === true) throw new SkillDraftError();
+        }
+      }
     }
 
     // Load target nodes

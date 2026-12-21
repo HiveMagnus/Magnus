@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { getSkillsDir, listManifests } from '@hivemagnus/magnus-skills';
+import { isDraftScript } from './skill-draft.js';
 import { getDb } from '../db/index.js';
 import { assignSkillTargets, isDeployHost, publishRevision } from './hermes-registry-service.js';
 
@@ -31,6 +32,12 @@ export async function importPackageSkills(): Promise<{ published: number; held: 
     }
     await visit(directory);
     files.sort((a, b) => a.path.localeCompare(b.path));
+    // The package directory may also be the server's writable default catalogue.
+    // Inspect the captured bytes before publishing anything to Hermes.
+    const entry = files.find(file => file.path === (manifest.entryPoint ?? 'run.sh'));
+    const metadata = files.find(file => file.path === 'manifest.json');
+    if (!metadata || !entry || JSON.parse(Buffer.from(metadata.contentBase64, 'base64').toString('utf8')).draft === true
+      || isDraftScript(manifest.name, Buffer.from(entry.contentBase64, 'base64').toString('utf8'))) continue;
     const result = await publishRevision({ kind: 'skill', slug: manifest.name,
       artifact: { format: 'magnus-hermes-skill-v1', installPath: manifest.name, files },
       metadata: { tags: manifest.tags, packageVersion: manifest.version, source: 'magnus-skills' },

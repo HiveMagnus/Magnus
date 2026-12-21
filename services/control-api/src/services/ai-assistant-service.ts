@@ -799,14 +799,14 @@ function getOllamaToolDefinitions(): LlmToolDefinition[] {
       type: 'function',
       function: {
         name: 'createSkillDraft',
-        description: 'Create a new skill bundle with a shell script. Use this to generate automated remediation or diagnostic scripts for the fleet.',
+        description: 'Save a skill proposal for review. Its draft entry point refuses execution.',
         parameters: {
           type: 'object',
           properties: {
             name: { type: 'string', description: 'Skill name in kebab-case (e.g., "memory-cleanup")' },
             description: { type: 'string', description: 'Human-readable description of what the skill does' },
             tags: { type: 'array', description: 'Tags for categorization (e.g., ["maintenance", "disk"])' },
-            scriptContent: { type: 'string', description: 'The bash script content for run.sh' },
+            scriptContent: { type: 'string', description: 'Proposed bash source saved as review text in proposal.txt' },
           },
           required: ['name', 'description', 'scriptContent'],
         },
@@ -830,7 +830,7 @@ function getOllamaToolDefinitions(): LlmToolDefinition[] {
       type: 'function',
       function: {
         name: 'generateRunbook',
-        description: 'Generate a complete operational runbook (multi-step skill bundle) from a natural language description. Creates a structured runbook with pre-checks, action steps, rollback procedures, and validation steps. Returns the runbook as a skill draft.',
+        description: 'Save a non-executable runbook draft with the scenario and a review checklist. No checks or actions run.',
         parameters: {
           type: 'object',
           properties: {

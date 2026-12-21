@@ -312,6 +312,7 @@ const componentSchemas: Record<string, JsonSchema> = {
   Skill: {
     type: 'object',
     properties: {
+      draft: { type: 'boolean', description: 'An incomplete skill that cannot be published or run.' },
       name: { type: 'string' },
       version: { type: 'string' },
       description: { type: 'string' },
@@ -1462,7 +1463,7 @@ const paths: Record<string, Record<string, unknown>> = {
     post: {
       tags: ['Cron'],
       summary: 'Create cron job',
-      description: 'Create a cron job. Legacy nodes retain best-effort raw sync. Activated or ownership-history nodes require the finite managed block and enable only after exact staged and activation acknowledgements.',
+      description: 'Create a cron job. Scheduling a draft skill returns 409 SKILL_DRAFT. Legacy nodes retain best-effort raw sync. Activated or ownership-history nodes require the finite managed block and enable only after exact staged and activation acknowledgements.',
       security: apiSecretAuth,
       requestBody: jsonBody('CreateCron'),
       responses: {
@@ -1490,7 +1491,7 @@ const paths: Record<string, Record<string, unknown>> = {
     patch: {
       tags: ['Cron'],
       summary: 'Update cron job',
-      description: 'Update a cron job. Activated or ownership-history nodes require a new finite managed revision for execution-bearing changes and exact acknowledgement for activation or revocation.',
+      description: 'Update a cron job. Draft skills may be paused but cannot be activated. Activated or ownership-history nodes require a new finite managed revision for execution-bearing changes and exact acknowledgement for activation or revocation.',
       security: apiSecretAuth,
       parameters: [pp('cronId', 'Cron job ID')],
       requestBody: jsonBody('UpdateCron'),
@@ -1629,7 +1630,7 @@ const paths: Record<string, Record<string, unknown>> = {
     post: {
       tags: ['Skills'],
       summary: 'Create skill',
-      description: 'Create a new skill directory with a manifest file.',
+      description: 'Create a draft with a manifest and a placeholder entry point that exits with failure.',
       security: apiSecretAuth,
       requestBody: jsonBody('CreateSkill'),
       responses: {
@@ -1645,12 +1646,13 @@ const paths: Record<string, Record<string, unknown>> = {
     post: {
       tags: ['Skills'],
       summary: 'Push skill to nodes',
-      description: 'Install a skill on one or more nodes. Creates SkillInstallation records and dispatches to agents.',
+      description: 'Install a published skill on one or more nodes. Drafts return 409 SKILL_DRAFT.',
       security: apiSecretAuth,
       parameters: [{ name: 'x-idempotency-key', in: 'header', required: true, schema: { type: 'string' }, description: 'Idempotency key' }],
       requestBody: jsonBody('PushSkill'),
       responses: {
         200: success('Skill push initiated'),
+        409: err409,
         400: err400,
         401: err401,
         403: err403,
@@ -1728,7 +1730,7 @@ const paths: Record<string, Record<string, unknown>> = {
     put: {
       tags: ['Skills'],
       summary: 'Update skill file',
-      description: 'Create or update a file within a skill directory.',
+      description: 'Create or update a file within a skill directory. Use the metadata route to edit a proposal manifest.',
       security: apiSecretAuth,
       parameters: [pp('name', 'Skill name'), pp('fileName', 'File name')],
       requestBody: jsonBody('UpdateSkillFile'),
@@ -1738,6 +1740,7 @@ const paths: Record<string, Record<string, unknown>> = {
         401: err401,
         403: err403,
         404: err404,
+        409: err409,
       },
     },
   },
@@ -1848,7 +1851,7 @@ const paths: Record<string, Record<string, unknown>> = {
     post: {
       tags: ['Skills'],
       summary: 'Publish version',
-      description: 'Publish a new immutable version of a skill with content-hash integrity. Optionally apply tags.',
+      description: 'Publish a new immutable version of a skill with content-hash integrity. Optionally apply tags. Drafts return 409 SKILL_DRAFT.',
       security: apiSecretAuth,
       parameters: [pp('slug', 'Skill slug')],
       requestBody: jsonBody('PublishVersion'),
@@ -2138,7 +2141,7 @@ const paths: Record<string, Record<string, unknown>> = {
     post: {
       tags: ['Library'],
       summary: 'Deploy library item',
-      description: 'Deploy a library file (as a skill or cron job) to one or more nodes.',
+      description: 'Deploy a library file (as a skill or cron job) to one or more nodes. Draft skills return 409 SKILL_DRAFT.',
       security: apiSecretAuth,
       parameters: [{ name: 'x-idempotency-key', in: 'header', required: true, schema: { type: 'string' }, description: 'Idempotency key' }],
       requestBody: jsonBody('DeployLibrary'),
@@ -2147,6 +2150,7 @@ const paths: Record<string, Record<string, unknown>> = {
         400: err400,
         401: err401,
         403: err403,
+        409: err409,
       },
     },
   },
@@ -3101,8 +3105,8 @@ export function buildOpenApiSpec() {
         'deployments, and more across a distributed fleet of agents.\n\n' +
         '## Authentication\n\n' +
         'Most endpoints require authentication via one of:\n' +
-        '- **API Secret** — `x-api-secret` header (injected by the dashboard proxy)\n' +
-        '- **JWT Bearer** — `Authorization: Bearer <token>` (HS256, from `/auth/login`)\n' +
+        '- **API Secret** — `x-api-secret` header for trusted service callers only\n' +
+        '- **JWT Bearer** — `Authorization: Bearer <token>` (Oathweave resource token for HiveXUI or a native user session)\n' +
         '- **Node Signature** — `x-magnus-*` headers (per-node Ed25519 key; see docs/NODE_CREDENTIALS.md)\n' +
         '- **Node Token** — `x-node-token` header (shared secret for agents without their own key)\n\n' +
         '## RBAC Roles\n\n' +
@@ -3131,7 +3135,7 @@ export function buildOpenApiSpec() {
           type: 'apiKey',
           in: 'header',
           name: 'x-api-secret',
-          description: 'Shared API secret. Injected server-side by the dashboard proxy — never sent from browsers.',
+          description: 'Server-side credential for trusted services. Browser clients use Oathweave resource tokens.',
         },
         bearerAuth: {
           type: 'http',

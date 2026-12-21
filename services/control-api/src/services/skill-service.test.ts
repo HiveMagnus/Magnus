@@ -24,7 +24,7 @@ describe('skill storage stays inside the skills directory', () => {
   it('creates a skill with its manifest and entry point', async () => {
     const skill = await createSkill({ name: 'disk-check', version: '1.2.0' });
     expect(skill.files.sort()).toEqual(['manifest.json', 'run.sh']);
-    expect(await readFile(path.join(skills, 'disk-check', 'run.sh'), 'utf-8')).toContain('echo "disk-check v1.2.0"');
+    expect(await readFile(path.join(skills, 'disk-check', 'run.sh'), 'utf-8')).toContain('exit 1');
   });
 
   it.each(['../escaped', '..', 'a/b', '/tmp/absolute', 'with space', 'semi;colon', ''])('refuses to create a skill named %j', async (name) => {
@@ -33,7 +33,7 @@ describe('skill storage stays inside the skills directory', () => {
     expect(await readdir(skills)).toEqual([]);
   });
 
-  it.each(['../../outside.sh', '/tmp/outside.sh', 'sub/run.sh', '..'])('refuses the entry point %j and creates nothing', async (entryPoint) => {
+  it.each(['../../outside.sh', '/tmp/outside.sh', 'sub/run.sh', '..', 'manifest.json'])('refuses the entry point %j and creates nothing', async (entryPoint) => {
     await expect(createSkill({ name: 'disk-check', version: '1.0.0', entryPoint })).rejects.toMatchObject({ status: 400 });
     await expect(updateSkill('disk-check', { entryPoint })).rejects.toBeTruthy();
     expect(await readdir(root)).toEqual(['skills']);
@@ -43,7 +43,7 @@ describe('skill storage stays inside the skills directory', () => {
   it('keeps shell syntax in a version out of the generated script', async () => {
     await createSkill({ name: 'disk-check', version: '1.0.0"; touch /tmp/owned; echo "' });
     const script = await readFile(path.join(skills, 'disk-check', 'run.sh'), 'utf-8');
-    expect(script).toContain('echo "disk-check"');
+    expect(script).toContain('exit 1');
     expect(script).not.toContain('touch');
   });
 

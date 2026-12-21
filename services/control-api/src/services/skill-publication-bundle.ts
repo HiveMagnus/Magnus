@@ -3,6 +3,7 @@ import { constants } from 'node:fs';
 import { open, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
+import { isDraftScript, SkillDraftError } from './skill-draft.js';
 import { getSkillsDir } from './skill-service.js';
 
 const MAX_FILES = 256;
@@ -102,7 +103,9 @@ export async function buildSkillPublicationBundle(input: {
   const manifestEntry = entries.find(entry => entry.path === 'manifest.json')!;
   const manifest = z.object({ name: z.literal(skillName), version: z.literal(version) }).passthrough()
     .parse(JSON.parse(Buffer.from(manifestEntry.contentBase64, 'base64').toString('utf8')));
-  void manifest;
+  const entry = entries.find(file => file.path === (manifest['entryPoint'] ?? 'run.sh'));
+  if (manifest['draft'] === true || !entry || isDraftScript(skillName, Buffer.from(entry.contentBase64, 'base64').toString('utf8')))
+    throw new SkillDraftError();
   const bundle = { format: 'magnus-skill-bundle-v1' as const, entries };
   const bundleSha256 = sha256(JSON.stringify(bundle));
   const treeSha256 = sha256(JSON.stringify({ format: 'magnus-skill-tree-v1',

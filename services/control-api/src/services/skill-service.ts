@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import type { Dirent } from 'node:fs';
 import path from 'node:path';
+import { draftEntryPoint, isDraftScript, SkillDraftError } from './skill-draft.js';
 
 // ─── Skill manifest shape (mirrors skills/<name>/manifest.json) ───
 
@@ -12,6 +13,7 @@ export interface SkillManifest {
   entryPoint: string;
   dependencies: string[];
   tags: string[];
+  draft?: boolean;
 }
 
 export interface SkillDetail extends SkillManifest {
@@ -28,8 +30,6 @@ import { SKILL_FILE_NAME_PATTERN, SKILL_NAME_PATTERN } from '../schemas/skills.j
 export function getSkillsDir(): string {
   return process.env['SKILLS_DIR'] ?? getPackageSkillsDir();
 }
-
-const SAFE_VERSION_TEXT = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/;
 
 /** One path segment: no separator, no NUL, and neither `.` nor `..`. */
 function isPathSegment(value: string): boolean {
@@ -76,6 +76,35 @@ async function listFilesInDir(dirPath: string): Promise<string[]> {
   return entries.filter((e) => e.isFile()).map((e) => e.name);
 }
 
+async function skillDetail(name: string, manifest: SkillManifest): Promise<SkillDetail> {
+  const files = await listFilesInDir(skillDir(name));
+  const entry = manifest.entryPoint ?? 'run.sh';
+  // Only inspect regular files listed in this directory. A missing or unreadable entry
+  // point must never make a draft look ready.
+  const source = files.includes(entry) ? await getSkillFile(name, entry) : null;
+  const draft = manifest.draft === true || source === null || isDraftScript(name, source);
+  return { ...manifest, files, draft };
+}
+
+/** A named action can differ from the manifest entry point. Some actions only
+ * exist on the node. A known local template must never reach the queue. */
+export async function checkSkillAction(skill: SkillDetail, fileName: string): Promise<void> {
+  if (skill.draft) throw new SkillDraftError();
+  if (fileName !== skill.entryPoint && skill.files?.includes(fileName)) {
+    const source = await getSkillFile(skill.name, fileName);
+    if (source === null || isDraftScript(skill.name, source)) throw new SkillDraftError();
+  }
+}
+
+/** The two direct skill paths used by Governor and native node installs.
+ * Other cron commands do not necessarily refer to a server-side skill. */
+export async function checkScheduledSkill(command: string): Promise<void> {
+  const match = /^(?:~\/\.magnus|\/opt\/magnus)\/skills\/([^/]+)\/(?:[^/]+\/)?([^/]+)$/.exec(command);
+  if (!match) return;
+  const skill = await getSkill(match[1]!);
+  if (skill) await checkSkillAction(skill, match[2]!);
+}
+
 // ─── Public API ───
 
 /** List all skills by scanning the skills directory for manifest.json files. */
@@ -96,8 +125,7 @@ export async function listSkills(): Promise<SkillDetail[]> {
     if (!entry.isDirectory()) continue;
     try {
       const manifest = await readManifest(entry.name);
-      const files = await listFilesInDir(path.join(dir, entry.name));
-      skills.push({ ...manifest, files });
+      skills.push(await skillDetail(entry.name, manifest));
     } catch {
       // Skip directories without valid manifest
     }
@@ -110,8 +138,7 @@ export async function listSkills(): Promise<SkillDetail[]> {
 export async function getSkill(name: string): Promise<SkillDetail | null> {
   try {
     const manifest = await readManifest(name);
-    const files = await listFilesInDir(skillDir(name));
-    return { ...manifest, files };
+    return await skillDetail(name, manifest);
   } catch {
     return null;
   }
@@ -135,6 +162,8 @@ export async function createSkill(data: {
   entryPoint?: string;
   dependencies?: string[];
   tags?: string[];
+  /** Generated proposals are review material, never the runnable entry point. */
+  proposal?: { readme: string; script?: string };
 }): Promise<SkillDetail> {
   if (!SKILL_NAME_PATTERN.test(data.name)) throw new InvalidSkillPathError('A skill name may contain only letters, digits, underscores and hyphens');
   const dir = skillDir(data.name);
@@ -143,16 +172,15 @@ export async function createSkill(data: {
   if (!SKILL_FILE_NAME_PATTERN.test(entryPoint)) throw new InvalidSkillPathError('Invalid skill entry point');
   const entryPath = skillFilePath(data.name, entryPoint);
 
-  // Ensure directory doesn't already exist
-  try {
-    await fs.access(dir);
-    throw new Error(`Skill "${data.name}" already exists`);
-  } catch (err: unknown) {
-    if (err instanceof Error && err.message.includes('already exists')) throw err;
-    // ENOENT is expected — proceed
-  }
+  if (entryPoint === 'manifest.json') throw new InvalidSkillPathError('Reserved skill entry point');
 
-  await fs.mkdir(dir, { recursive: true });
+  await fs.mkdir(getSkillsDir(), { recursive: true });
+  try {
+    await fs.mkdir(dir);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'EEXIST') throw new Error(`Skill "${data.name}" already exists`);
+    throw err;
+  }
 
   const manifest: SkillManifest = {
     name: data.name,
@@ -162,22 +190,24 @@ export async function createSkill(data: {
     entryPoint: data.entryPoint ?? 'run.sh',
     dependencies: data.dependencies ?? [],
     tags: data.tags ?? [],
+    ...(data.proposal ? { draft: true } : {}),
   };
 
-  await writeManifest(data.name, manifest);
-
-  // Create a stub entry point if it doesn't exist
+  // Publish the manifest last so a partially written directory is never listed.
   try {
-    await fs.access(entryPath);
-  } catch {
-    // The script quotes the name and version, so only text that is safe inside a shell string goes in.
-    const label = SAFE_VERSION_TEXT.test(data.version) ? `${data.name} v${data.version}` : data.name;
-    await fs.writeFile(entryPath, `#!/usr/bin/env bash\nset -euo pipefail\n\n# ${data.name} — entry point\necho "${label}"\n`, 'utf-8');
-    await fs.chmod(entryPath, 0o755);
+    await fs.writeFile(entryPath, draftEntryPoint, { flag: 'wx', mode: data.proposal ? 0o644 : 0o755 });
+    if (data.proposal) {
+      await fs.writeFile(skillFilePath(data.name, 'README.md'), data.proposal.readme, { flag: 'wx' });
+      if (data.proposal.script) {
+        await fs.writeFile(skillFilePath(data.name, 'proposal.txt'), data.proposal.script, { flag: 'wx', mode: 0o600 });
+      }
+    }
+    await writeManifest(data.name, manifest);
+  } catch (error) {
+    await fs.rm(dir, { recursive: true, force: true });
+    throw error;
   }
-
-  const files = await listFilesInDir(dir);
-  return { ...manifest, files };
+  return skillDetail(data.name, manifest);
 }
 
 /** Update a skill's manifest fields. */
@@ -191,7 +221,7 @@ export async function updateSkill(
   if (data.description !== undefined) manifest.description = data.description;
   if (data.author !== undefined) manifest.author = data.author;
   if (data.entryPoint !== undefined) {
-    if (!SKILL_FILE_NAME_PATTERN.test(data.entryPoint)) throw new InvalidSkillPathError('Invalid skill entry point');
+    if (data.entryPoint === 'manifest.json' || !SKILL_FILE_NAME_PATTERN.test(data.entryPoint)) throw new InvalidSkillPathError('Invalid skill entry point');
     manifest.entryPoint = data.entryPoint;
   }
   if (data.dependencies !== undefined) manifest.dependencies = data.dependencies;
@@ -199,8 +229,7 @@ export async function updateSkill(
 
   await writeManifest(name, manifest);
 
-  const files = await listFilesInDir(skillDir(name));
-  return { ...manifest, files };
+  return skillDetail(name, manifest);
 }
 
 /** Update (or create) a file within a skill directory. */
@@ -209,6 +238,8 @@ export async function updateSkillFile(
   fileName: string,
   content: string,
 ): Promise<void> {
+  // A raw save is not an approval. Use the metadata route to edit proposals.
+  if (fileName === 'manifest.json' && (await readManifest(skillName)).draft) throw new SkillDraftError();
   await fs.writeFile(skillFilePath(skillName, fileName), content, 'utf-8');
 }
 
