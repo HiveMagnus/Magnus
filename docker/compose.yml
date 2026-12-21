@@ -1,4 +1,4 @@
-# Magnus server, console, PostgreSQL and Redis from the published images.
+# Magnus server, PostgreSQL and Redis from the published images.
 #
 #   cp docker/.env.example docker/.env      # fill in every secret (openssl rand -hex 32 each)
 #   docker compose -f docker/compose.yml --env-file docker/.env up -d
@@ -13,7 +13,7 @@
 # migration stops at startup instead (MAGNUS_AUTO_MIGRATE_ALLOW_SLOW), which
 # takes the server down until you act: watch unattended pulls. Restoring a dump:
 #
-#   docker compose -f docker/compose.yml --env-file docker/.env stop magnus-ui magnus-server
+#   docker compose -f docker/compose.yml --env-file docker/.env stop magnus-server
 #   docker compose -f docker/compose.yml --env-file docker/.env run --rm --no-deps \
 #     --entrypoint magnus-server magnus-server restore /var/lib/magnus/backups/<file>.dump --yes
 #
@@ -67,7 +67,7 @@ services:
     security_opt: ["no-new-privileges:true"]
 
   magnus-server:
-    image: ${MAGNUS_REGISTRY:-ghcr.io/hivemagnus}/magnus-server:${MAGNUS_VERSION:-4}
+    image: ${MAGNUS_REGISTRY:-ghcr.io/hivemagnus}/magnus-server:${MAGNUS_VERSION:-5}
     restart: unless-stopped
     depends_on:
       postgres: { condition: service_healthy }
@@ -76,16 +76,13 @@ services:
       - "127.0.0.1:${MAGNUS_PORT:-4000}:4000"
     volumes:
       - magnus-data:/var/lib/magnus
-      # Only the server's certificate (not its key or data) is shared with the console.
-      - magnus-server-cert:/var/lib/magnus-cert
     environment:
       NODE_ENV: production
-      MAGNUS_TLS_EXPORT_DIR: /var/lib/magnus-cert
       DATABASE_URL: postgresql://magnus:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/magnus
       REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379
       CONTROL_API_URL: ${CONTROL_API_URL:-https://localhost:4000}
-      CORS_ORIGIN: ${DASHBOARD_PUBLIC_ORIGIN:-https://localhost:3000}
-      DASHBOARD_PUBLIC_ORIGIN: ${DASHBOARD_PUBLIC_ORIGIN:-https://localhost:3000}
+      CORS_ORIGIN: ${DASHBOARD_PUBLIC_ORIGIN:-https://localhost:4000}
+      DASHBOARD_PUBLIC_ORIGIN: ${DASHBOARD_PUBLIC_ORIGIN:-https://localhost:4000}
       MAGNUS_TLS_SELF_SIGNED: ${MAGNUS_TLS_SELF_SIGNED:-true}
       MAGNUS_TLS_HOSTNAMES: ${MAGNUS_TLS_HOSTNAMES:-localhost,magnus-server}
       # Upgrades: dump and migrate at startup; registry check for new releases.
@@ -123,39 +120,8 @@ services:
     tmpfs:
       - /tmp
 
-  magnus-ui:
-    image: ${MAGNUS_REGISTRY:-ghcr.io/hivemagnus}/magnus-ui:${MAGNUS_VERSION:-4}
-    restart: unless-stopped
-    depends_on:
-      magnus-server: { condition: service_healthy }
-    ports:
-      - "127.0.0.1:${MAGNUS_UI_PORT:-3000}:3000"
-    volumes:
-      - magnus-ui-data:/var/lib/magnus-ui
-      - magnus-server-cert:/var/lib/magnus-cert:ro
-    environment:
-      CONTROL_API_URL: https://magnus-server:4000
-      CONTROL_API_CA_PATH: ${CONTROL_API_CA_PATH:-/var/lib/magnus-cert/server.crt}
-      API_SECRET: ${API_SECRET:?API_SECRET is required}
-      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379
-      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required}
-      CONTROL_NODE_CREDENTIAL_KEY: ${CONTROL_NODE_CREDENTIAL_KEY:?CONTROL_NODE_CREDENTIAL_KEY is required}
-      DASHBOARD_PUBLIC_ORIGIN: ${DASHBOARD_PUBLIC_ORIGIN:-https://localhost:3000}
-      DASHBOARD_ADMIN_USERNAME: ${DASHBOARD_ADMIN_USERNAME:-admin}
-      DASHBOARD_ADMIN_PASSWORD_HASH: ${DASHBOARD_ADMIN_PASSWORD_HASH:?DASHBOARD_ADMIN_PASSWORD_HASH is required}
-      MAGNUS_TLS_SELF_SIGNED: ${MAGNUS_TLS_SELF_SIGNED:-true}
-      MAGNUS_TLS_HOSTNAMES: ${MAGNUS_TLS_HOSTNAMES:-localhost}
-    labels:
-      com.centurylinklabs.watchtower.enable: "${MAGNUS_WATCHTOWER:-false}"
-    security_opt: ["no-new-privileges:true"]
-    cap_drop: [ALL]
-    read_only: true
-    tmpfs:
-      - /tmp
 
 volumes:
   postgres-data:
   redis-data:
   magnus-data:
-  magnus-ui-data:
-  magnus-server-cert:

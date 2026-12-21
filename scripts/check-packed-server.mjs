@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Installs the packed server and console the way their images do (scripts/shrinkwrap-install-lock.mjs:
+// Installs the packed server and gateway the way their images do (scripts/shrinkwrap-install-lock.mjs:
 // the npm-shrinkwrap.json graph nested under the package, as a registry install lays it out), then
 // asks the server's own installation report whether the result matches the shipped lock.
 // `package-locks.mjs --check` already proves the lock honours each exact override (in 3.1.5 a

@@ -23,22 +23,17 @@ catalogue; each package README lists its own build and test commands.
 | Version bump | `npm run release:bump X.Y.Z` | `bump-version.mjs`: every workspace version, internal pins, `agent-version.json`, the lockfile, the release manifest and a CHANGELOG stub |
 | Release manifest | `npm run release:manifest` / `npm run release:manifest:check` | `check-release-manifest.mjs`: writes or checks `magnusRelease` in `packages/magnus/package.json` from `release/X.Y.Z.json` (tests: `npm run release:test`) |
 | Native artifacts | `npm run test:native-artifact`, `npm run build:native-agent` | Native agent, Hermes Agent and Codex artifact builders and their tests (see `tooling/`) |
-| Lockfile | `npm run lockfile:check` | `validate-lockfile.mjs`: `package-lock.json` agrees with every workspace manifest and each registry package has an integrity hash; the agent, server and console shrinkwraps pin public registry artifacts, and the server and console ones honour every exact override |
-| Server and console locks | `npm run locks:generate` / `npm run locks:refresh` | `package-locks.mjs`: regenerates the standalone, production-only `npm-shrinkwrap.json` of the server and console from the workspace lock (network; review the diff), or moves only their version and sibling pins to the local packs (offline, the release-bump step). `--check` runs in `npm run check:packs` (tests: `test-package-locks.mjs`) |
-| Packed server and console | `node scripts/check-packed-server.mjs` | Installs each packed tarball as its image does (`shrinkwrap-install-lock.mjs`) and requires the server's installation report to find no dependency that differs from the shipped lock. Part of `npm run check:packs` |
-| Documentation | `npm run docs:check` | `check-repository-docs.mjs` and `check-documentation.mjs`. Needs a console build (`npm run dashboard:build`). |
+| Lockfile | `npm run lockfile:check` | `validate-lockfile.mjs`: `package-lock.json` agrees with every workspace manifest and each registry package has an integrity hash; the agent, server and gateway shrinkwraps pin public registry artifacts, and the server and gateway ones honour every exact override |
+| Server and gateway locks | `npm run locks:generate` / `npm run locks:refresh` | `package-locks.mjs`: regenerates the standalone, production-only `npm-shrinkwrap.json` of the server and gateway from the workspace lock (network; review the diff), or moves only their version and sibling pins to the local packs (offline, the release-bump step). `--check` runs in `npm run check:packs` (tests: `test-package-locks.mjs`) |
+| Packed server and gateway | `node scripts/check-packed-server.mjs` | Installs each packed tarball as its image does (`shrinkwrap-install-lock.mjs`) and requires the server's installation report to find no dependency that differs from the shipped lock. Part of `npm run check:packs` |
+| Documentation | `npm run docs:check` | Repository documentation, links and version checks |
 | Documentation, no build | `npm run docs:links` | `check-repository-docs.mjs`: package guides, package maps and local Markdown links |
 | Documentation check tests | `npm run docs:test` | `test-repository-docs.mjs` |
-| Console environment table | `npm run docs:generate` | `generate-documentation.mjs`: regenerates the table in `apps/dashboard/README.md` |
 | TLS endpoint | `npm run tls:check -- HOST PORT` | `check-tls-endpoint.mjs`: system trust, hostname and minimum expiry |
 | TLS bypasses | `node scripts/check-tls-bypasses.mjs` | Fails when code disables TLS verification |
-| Console screenshots | `node scripts/capture-dashboard-screenshots.mjs` | Captures console pages from `PLAYWRIGHT_BASE_URL` into `output/playwright/` |
 | Preview local cleanup | `npm run clean:local` | `clean-local.mjs` |
 | Apply local cleanup | `npm run clean:local -- --apply` | `clean-local.mjs` |
 | Cleanup tests | `npm run clean:local:test` | `test-clean-local.mjs` |
-
-`start-ui-ci.mjs` starts the console for the Playwright CI configuration
-(`npm run verify:ui:ci`).
 
 `check-publish-environment.mjs` is used by the npm publication workflow. With
 `GITHUB_REPOSITORY` and a read-only `GH_TOKEN`, it verifies that the

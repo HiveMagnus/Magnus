@@ -1,9 +1,0 @@
-{
-  "summary": "Update the standalone dashboard to Next.js 16.5.2 and verify the Next.js version shipped in the package.",
-  "breaking": false,
-  "minUpgradeFrom": "4.0.0",
-  "newRequiredEnv": [],
-  "newOptionalEnv": [],
-  "removedEnv": [],
-  "migrations": []
-}

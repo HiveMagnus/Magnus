@@ -172,7 +172,7 @@ Every managed Ardent action owns the node's single execution slot through a comm
 
 ### Reconciling an unknown outcome
 
-The standalone dashboard at `/ardent/installations` lists held commands and offers **Review
+HiveXUI at `/fleet/ardent/installations` lists held commands and offers **Review
 reconciliation** to an ADMIN after `reconcilableAfter`. Select the verified outcome, enter what
 you checked (10 to 500 characters), then confirm the decision. HiveXUI offers the same recovery
 on its Ardent installations page. Without a reconciliation key, only the node's own evidence

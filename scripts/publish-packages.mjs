@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 export const PACKAGE_DIRECTORIES = [
   'packages/contracts', 'packages/skills', 'packages/agent',
-  'services/control-api', 'apps/dashboard',
+  'services/control-api',
   // Last: the installer pins every component above at this exact version.
   'packages/magnus',
 ];

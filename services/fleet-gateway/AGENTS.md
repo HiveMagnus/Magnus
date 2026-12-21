@@ -9,8 +9,7 @@ container image (`Dockerfile`) and is never published to npm.
 
 ## Rules
 
-- The Magnus API must never hold this service's SSH key, and neither must a browser. (The deprecated
-  standalone dashboard has its own terminal and `DASHBOARD_SSH_*` identity until it is removed.)
+- The Magnus API must never hold this service's SSH key, and neither must a browser.
 - A client names a node id and nothing else about its destination. Never accept a host, port,
   username, command or environment from a request. Schemas stay `.strict()`.
 - The server only reads the host-key store. Never learn a key from a connection.

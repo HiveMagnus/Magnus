@@ -3,7 +3,7 @@
 The Magnus node agent. It is a small daemon that runs on each Linux host you
 manage. It enrolls with a [magnus-server](https://github.com/HiveMagnus/Magnus/tree/main/services/control-api)
 Control API, sends heartbeats, and serves authenticated management routes for
-the server (which HiveXUI, the suite's UI, and the standalone Magnus console call).
+the server. HiveXUI calls the Control API.
 
 The agent is infrastructure, not an LLM runtime. It can manage Hermes Agent,
 the Codex CLI and Ardent when they are installed on the host. Each of these

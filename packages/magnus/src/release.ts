@@ -22,8 +22,8 @@ export const UI_PACKAGE = '@hivemagnus/magnus-ui';
 export const CONTRACTS_PACKAGE = '@hivemagnus/magnus-contracts';
 export const AGENT_PACKAGE = '@hivemagnus/magnus-agent';
 
-/** Packages a project installs; the agent runs on managed hosts, not here. */
-export const PROJECT_PACKAGES = [SERVER_PACKAGE, UI_PACKAGE, CONTRACTS_PACKAGE] as const;
+// Only pre-manifest releases need an inferred console pin for old projects.
+const LEGACY_PACKAGES = [SERVER_PACKAGE, UI_PACKAGE, CONTRACTS_PACKAGE] as const;
 
 /**
  * Upgrade-engine protocol; a newer target engine takes over migrate and switch.
@@ -177,7 +177,7 @@ export function releaseFor(catalog: ReleaseCatalog, version: string): ReleaseMan
     schema: 1,
     version,
     engines: own.engines,
-    components: Object.fromEntries([...PROJECT_PACKAGES, AGENT_PACKAGE].map((name) => [name, version])),
+    components: Object.fromEntries([...LEGACY_PACKAGES, AGENT_PACKAGE].map((name) => [name, version])),
     engineProtocol: ENGINE_PROTOCOL,
     agent: { selfUpgradeProtocol: 0, minLauncher: 0 },
     summary: 'Release without a manifest (before @hivemagnus/magnus existed).',

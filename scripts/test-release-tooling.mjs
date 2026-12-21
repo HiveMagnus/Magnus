@@ -17,7 +17,7 @@ function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'magnus-release-tooling-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   for (const file of ['package.json', 'CHANGELOG.md', 'services/control-api/agent-version.json',
-    'services/control-api/src/cli/env-catalog.ts', 'packages/agent/src/env-catalog.ts', 'apps/dashboard/runtime-environment.mjs', 'packages/magnus/src/templates.ts',
+    'services/control-api/src/cli/env-catalog.ts', 'packages/agent/src/env-catalog.ts', 'packages/magnus/src/templates.ts',
     ...[...PACKAGE_DIRECTORIES, ...UNPUBLISHED_DIRECTORIES].map((directory) => `${directory}/package.json`)]) {
     mkdirSync(join(root, file, '..'), { recursive: true });
     cpSync(join(repo, file), join(root, file));
@@ -108,7 +108,7 @@ test('the manifest carries the install scripts the release needs', () => {
 test('the Compose file and its example env default to the current major version', () => {
   const major = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')).version.split('.')[0];
   const defaults = [...readFileSync(join(repo, 'docker/compose.yml'), 'utf8').matchAll(/\/magnus-[a-z-]+:\$\{MAGNUS_VERSION:-([^}]*)\}/g)].map((match) => match[1]);
-  assert.ok(defaults.length >= 2, 'docker/compose.yml names the Magnus images by MAGNUS_VERSION');
+  assert.equal(defaults.length, 1, 'Compose ships the Control API only');
   assert.deepEqual(new Set(defaults), new Set([major]));
   assert.match(readFileSync(join(repo, 'docker/.env.example'), 'utf8'), new RegExp(`^MAGNUS_VERSION=${major}$`, 'm'));
 });
@@ -120,7 +120,7 @@ test('rejects a staged Ardent without a current reviewed Lucent pair', () => {
 });
 
 test('standalone and suite images use the same pinned runtime with patched embedded libraries', () => {
-  const images = ['packages/agent', 'apps/dashboard', 'services/control-api', 'services/fleet-gateway'];
+  const images = ['packages/agent', 'services/control-api', 'services/fleet-gateway'];
   const pins = images.map(dir => {
     const file = readFileSync(join(repo, dir, 'Dockerfile'), 'utf8');
     assert.match(file, /^FROM \$\{RUNTIME_IMAGE\} AS runtime$/mu);
@@ -136,4 +136,15 @@ test('standalone and suite images use the same pinned runtime with patched embed
   assert.throws(() => checkVersions({ ...good, zstd: '1.6.0-rc' }, '3.54.0'));
   assert.throws(() => checkVersions({ ...good, node: '26.15.0' }, '3.54.0'), /Node/u);
   assert.throws(() => checkVersions(good, '3.53.1'), /SQLite/u);
+});
+
+test('the retired dashboard is absent from fresh installs, packages, images and CI', () => {
+  const read = path => readFileSync(join(repo, path), 'utf8');
+  const lock = JSON.parse(read('package-lock.json'));
+  assert.equal(Object.keys(lock.packages).some(path => path === 'apps/dashboard' || path.endsWith('node_modules/next')), false);
+  assert.equal(PACKAGE_DIRECTORIES.includes('apps/dashboard'), false);
+  assert.equal(buildManifest(repo).components['@hivemagnus/magnus-ui'], undefined);
+  for (const file of ['package.json', 'docker/compose.yml', '.github/workflows/ci.yml', '.github/workflows/publish.yml', '.github/workflows/rebuild-runtime-images.yml']) {
+    assert.doesNotMatch(read(file), /magnus-ui|apps\/dashboard|verify:ui/, file);
+  }
 });

@@ -1,7 +1,9 @@
 # @hivemagnus/magnus
 
-Install, upgrade and roll back a [Magnus](https://github.com/HiveMagnus/Magnus) server and console
-with one command.
+Install, upgrade and roll back a [Magnus](https://github.com/HiveMagnus/Magnus) Control API.
+For browser access use [HiveXUI](https://github.com/HiveMagnus/HiveXUI).
+For a project that still manages the old console, follow the [retirement procedure](../../UPGRADING.md#retiring-the-standalone-dashboard)
+before upgrading. `magnus retire-ui` preserves the data directory and settings.
 
 ```bash
 npx @hivemagnus/magnus init       # create and start a project in ~/.magnus
@@ -10,8 +12,8 @@ magnus rollback                   # back to the previous version
 magnus status                     # versions, health, history, available updates
 ```
 
-Each release of this package pins exact, tested versions of `@hivemagnus/magnus-server`,
-`@hivemagnus/magnus-ui` and `@hivemagnus/magnus-contracts`, together with the matching agent
+Each release of this package pins exact, tested versions of `@hivemagnus/magnus-server`
+and `@hivemagnus/magnus-contracts`, together with the matching agent
 version. The pins and release notes ship as `magnusRelease` in `package.json`.
 
 ## `magnus init`
@@ -24,7 +26,6 @@ them.
   magnus-project.json            project state and history
   package.json, package-lock.json  exact pins of the serving release
   config/magnus-server.env       generated secrets (0600)
-  config/magnus-ui.env
   config/tls/                    self-signed certificate (unless --tls-cert/--tls-key)
   data/                          server data (MAGNUS_HOME: audit logs, rotation state)
   versions/3.1.1/                one npm install per release
@@ -40,8 +41,7 @@ them.
 | `--database-url URL --redis-url URL` | Use your own PostgreSQL and Redis instead of the bundled compose file |
 | `--version X.Y.Z` | Install a specific release |
 | `--public-host NAME` | Host name for URLs and the certificate |
-| `--admin-user`, `--admin-password` | Console login (the password is generated and printed once by default) |
-| `--no-ui`, `--no-start`, `--no-auto-migrate` | Server only; configure without starting; keep `MAGNUS_AUTO_MIGRATE=false` |
+| `--no-start`, `--no-auto-migrate` | Configure without starting or keep `MAGNUS_AUTO_MIGRATE=false` |
 | `--supervisor none` | Write everything, but start the processes yourself |
 
 User services start at boot only with lingering enabled (`loginctl enable-linger $USER`).
@@ -84,7 +84,7 @@ restore.
 Turns an existing npm install into a managed project without touching what runs:
 
 ```bash
-npx @hivemagnus/magnus adopt --server-env-file /etc/magnus/server.env --ui-env-file /etc/magnus/ui.env
+npx @hivemagnus/magnus adopt --server-env-file /etc/magnus/server.env
 ```
 
 See [UPGRADING.md](https://github.com/HiveMagnus/Magnus/blob/main/UPGRADING.md) for every upgrade

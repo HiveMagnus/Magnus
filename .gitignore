@@ -10,7 +10,6 @@ out/
 !.env.example
 .npmrc
 .ssh/
-apps/*/.env
 services/*/.env
 packages/*/.env
 

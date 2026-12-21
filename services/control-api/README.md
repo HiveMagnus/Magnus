@@ -2,9 +2,8 @@
 
 The Magnus server is the control plane of a Magnus fleet. It is a Hono API
 server backed by PostgreSQL and Redis that Linux hosts running
-[`@hivemagnus/magnus-agent`](../../packages/agent) report to. Its browser clients are
-[HiveXUI](https://github.com/HiveMagnus/HiveXUI), the suite's UI, and the standalone
-[Magnus console](../../apps/dashboard).
+[`@hivemagnus/magnus-agent`](../../packages/agent) report to. Its browser client is
+[HiveXUI](https://github.com/HiveMagnus/HiveXUI).
 
 It keeps the fleet inventory and desired state, ingests agent heartbeats,
 health snapshots and logs, dispatches signed commands, cron jobs, file syncs

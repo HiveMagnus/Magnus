@@ -1,11 +1,11 @@
 name: Magnus CI
 
 # A pull request or push to main that only moves pins (scripts/classify-pin-only.mjs) runs the light
-# path: privacy, Verify without its integration and browser steps, and the pinned-install smoke test.
+# path: privacy, Verify without its integration steps, and the pinned-install smoke test.
 # Everything else, the nightly run and the publish workflow (which calls this workflow on the release
 # commit unless it can reuse a passed full run of the same tree) take the full path, which adds the
 # heavy jobs: native systemd/root/Docker, container images and Compose, upgrade end to end, and
-# Verify's integration and browser steps. "CI result" passes only when every job the path needs
+# Verify's integration steps. "CI result" passes only when every job the path needs
 # passed. See docs/PUBLISHING.md (CI paths).
 on:
   pull_request:
@@ -106,25 +106,15 @@ jobs:
     env:
       DATABASE_URL: postgresql://magnus:ci-magnus-password@127.0.0.1:5432/magnus_ideas_ci
       TEST_DATABASE_URL: postgresql://magnus:ci-magnus-password@127.0.0.1:5432/magnus_ideas_ci
-      UI_TEST_REDIS_URL: redis://127.0.0.1:55449
+      REDIS_URL: redis://127.0.0.1:55449
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Reserve the browser harness ports
-        # 55440-55449 sit inside the kernel's ephemeral range, so an outbound
-        # connection (to Redis or PostgreSQL) can take 55442 as its source port
-        # just before the dashboard binds it. Reserved ports are never auto-assigned.
-        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55440-55449
       - name: Configure bounded authenticated package downloads
         run: bash scripts/ci-apt-setup.test.sh && sudo env GITHUB_ACTIONS=true bash scripts/ci-apt-setup.sh
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node-version }}
           cache: npm
-      - name: Install test tools
-        # The console's session test starts its own redis-server on a Unix socket, so the Redis
-        # service container does not replace the package. Only the Ubuntu source is refreshed.
-        timeout-minutes: 6
-        run: sudo env GITHUB_ACTIONS=true bash scripts/ci/apt-install.sh --source /etc/apt/hive-ci-sources/ubuntu.sources redis-server
       - name: Put node on the system PATH
         # Ardent starts Codex and its test fixtures with a minimal system PATH.
         run: sudo ln -sf "$(command -v node)" /usr/bin/node && /usr/bin/node --version
@@ -169,22 +159,6 @@ jobs:
         env:
           MAGNUS_PG_DUMP: /usr/lib/postgresql/17/bin/pg_dump
         run: npm --workspace @hivemagnus/magnus-server run test:integration
-      - name: Install Chromium and system dependencies
-        if: needs.changes.outputs.pin_only != 'true'
-        timeout-minutes: 8
-        run: npm --workspace @hivemagnus/magnus-ui exec playwright install --with-deps chromium
-      - name: Browser navigation tests
-        if: needs.changes.outputs.pin_only != 'true'
-        run: npm run verify:ui:ci
-      - name: Keep browser failure evidence
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: browser-evidence-node-${{ matrix.node-version }}
-          path: |
-            apps/dashboard/test-results
-            apps/dashboard/playwright-report-ci
-          retention-days: 7
 
   pinned-install:
     # The pinned published packages install as a node installs them: the packed agent with its
@@ -271,7 +245,7 @@ jobs:
         run: bash scripts/e2e/upgrade-e2e.sh
       - name: Service logs
         if: failure()
-        run: sudo journalctl -u magnus-server -u magnus-ui -u magnus-agent-e2e -n 300 --no-pager || true
+        run: sudo journalctl -u magnus-server -u magnus-agent-e2e -n 300 --no-pager || true
 
   native:
     # The agent's opt-in native tests: real transient systemd units (user manager), a root-run
@@ -349,11 +323,10 @@ jobs:
           buildkitd-config-inline: |
             [registry."docker.io"]
               mirrors = ["mirror.gcr.io"]
-      - name: Build the server, console and agent images
+      - name: Build the server, gateway and agent images
         run: |
           version=$(node -p 'require("./package.json").version')
           docker buildx build --load -f services/control-api/Dockerfile --build-arg MAGNUS_VERSION="$version" -t local/magnus-server:1 -t magnus-server:local .
-          docker buildx build --load -f apps/dashboard/Dockerfile --build-arg MAGNUS_VERSION="$version" -t local/magnus-ui:1 .
           docker buildx build --load -f packages/agent/Dockerfile --build-arg MAGNUS_VERSION="$version" -t local/magnus-agent:1 .
           docker buildx build --load -f services/fleet-gateway/Dockerfile --build-arg MAGNUS_VERSION="$version" -t local/magnus-fleet-gateway:1 .
           docker run --rm --entrypoint magnus-agent local/magnus-agent:1 --version

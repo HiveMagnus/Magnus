@@ -60,7 +60,6 @@ AGENT_DIR=/opt/magnus-agent-e2e
 # Outside /tmp: the agent unit has PrivateTmp.
 SYNTH=/opt/magnus-e2e-synthetic
 SERVER_PORT=4610
-UI_PORT=3610
 NODE_BIN=$(command -v node)
 SUDO=(sudo env "PATH=$PATH" "HOME=/root" ${MAGNUS_PG_DUMP:+"MAGNUS_PG_DUMP=$MAGNUS_PG_DUMP"})
 : "${E2E_DATABASE_ADMIN_URL:?}" "${E2E_REDIS_URL:?}"
@@ -68,7 +67,7 @@ SUDO=(sudo env "PATH=$PATH" "HOME=/root" ${MAGNUS_PG_DUMP:+"MAGNUS_PG_DUMP=$MAGN
 step() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 fail() { echo "FAIL: $*" >&2; dump; exit 1; }
 dump() {
-  sudo journalctl -u magnus-server -u magnus-ui -u magnus-agent-e2e -n 80 --no-pager 2>/dev/null | tail -120 || true
+  sudo journalctl -u magnus-server -u magnus-agent-e2e -n 80 --no-pager 2>/dev/null | tail -120 || true
 }
 json() { node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const v=JSON.parse(s);console.log($1)})"; }
 magnus() { "${SUDO[@]}" "MAGNUS_PROJECT_DIR=$PROJECT" "$NODE_BIN" "$PROJECT/current/node_modules/@hivemagnus/magnus/dist/cli.js" "$@"; }
@@ -79,14 +78,14 @@ psql_url() { DB="$1" node -e "const pg=require('$ROOT/node_modules/pg');const c=
 psql_admin() { node -e "const pg=require('$ROOT/node_modules/pg');const c=new pg.Client({connectionString:process.env.E2E_DATABASE_ADMIN_URL});c.connect().then(()=>c.query(process.argv[1])).then(r=>{console.log(JSON.stringify(r.rows));return c.end()}).catch(e=>{console.error(e.message);process.exit(1)})" "$1"; }
 
 cleanup() {
-  sudo systemctl disable --now magnus-server magnus-ui magnus-agent-e2e >/dev/null 2>&1 || true
+  sudo systemctl disable --now magnus-server magnus-agent-e2e >/dev/null 2>&1 || true
   sudo rm -rf /etc/systemd/system/magnus-server.service.d/e2e-agent-ca.conf
 }
 trap cleanup EXIT
 
 step "Packing the working tree ($VERSION)"
 mkdir -p "$PACKS"
-for workspace in packages/contracts packages/skills packages/agent services/control-api apps/dashboard packages/magnus; do
+for workspace in packages/contracts packages/skills packages/agent services/control-api packages/magnus; do
   (cd "$ROOT/$workspace" && npm pack --ignore-scripts --silent --pack-destination "$PACKS" >/dev/null)
 done
 ls "$PACKS"
@@ -103,7 +102,7 @@ mkdir -p "$WORK/tool"
   "$PACKS/hivemagnus-magnus-contracts-$VERSION.tgz" "$PACKS/hivemagnus-magnus-$VERSION.tgz")
 "${SUDO[@]}" "$NODE_BIN" "$WORK/tool/node_modules/@hivemagnus/magnus/dist/cli.js" init --system --service-user "$USER" --dir "$PROJECT" \
   --version "$FROM" --source "$PACKS" --database-url "$DATABASE_URL" --redis-url "$E2E_REDIS_URL" --public-host localhost \
-  --server-port $SERVER_PORT --ui-port $UI_PORT --admin-password ci-only-e2e-password --health-timeout 240 || fail "init $FROM"
+  --server-port $SERVER_PORT --health-timeout 240 || fail "init $FROM"
 [[ $(magnus status --json --offline | json 'v.current') == "$FROM" ]] || fail "init did not record $FROM"
 curl -fsk "https://127.0.0.1:$SERVER_PORT/api/v1/health" >/dev/null || fail "$FROM server is not healthy"
 sudo journalctl -u magnus-server --no-pager | grep -q EACCES && fail "the server cannot write its data directory"
@@ -127,7 +126,7 @@ STATUS=$(magnus status --json --offline)
 [[ $(json 'v.serving.version' <<<"$STATUS") == "$VERSION" ]] || fail "the serving runtime is not $VERSION"
 [[ $(server_cli migrations --format json | json 'v.pending.length') == 0 ]] || fail "migrations pending after the upgrade"
 curl -fsk "https://127.0.0.1:$SERVER_PORT/api/v1/health" >/dev/null || fail "$VERSION server is not healthy"
-code=$(curl -sk -o /dev/null -w '%{http_code}' "https://127.0.0.1:$UI_PORT/login"); (( code < 500 )) || fail "console answered $code"
+[[ ! -e "$PROJECT/current/node_modules/@hivemagnus/magnus-ui" ]] || fail "retired console was installed"
 # No node yet: the start-up guard has nothing to protect, so the default mode (enforce) applies.
 sudo journalctl -u magnus-server --no-pager | grep -q 'node-auth mode=enforce (default)' || fail "the upgraded server does not run in enforce mode by default"
 # magnus-server upgrade finds the project from its install path and hands over to the engine.

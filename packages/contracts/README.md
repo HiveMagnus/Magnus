@@ -1,7 +1,7 @@
 # @hivemagnus/magnus-contracts
 
 Zod schemas and TypeScript types for the wire contracts that the Magnus server
-(`@hivemagnus/magnus-server`), the console (`@hivemagnus/magnus-ui`) and the
+(`@hivemagnus/magnus-server`), HiveXUI and the
 node agent (`@hivemagnus/magnus-agent`) share.
 
 The exports cover:

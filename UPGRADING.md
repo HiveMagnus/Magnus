@@ -25,6 +25,59 @@ The rules every upgrade path follows:
   `slow` or `one-way`). Upgrades print slow and one-way migrations and wait for confirmation
   (`--yes`). Startup auto-migrate refuses them unless `MAGNUS_AUTO_MIGRATE_ALLOW_SLOW=true` is set.
 
+## 5.0.0
+
+Magnus 5 retires the standalone dashboard. It supports upgrades from 4.0.0 or later.
+The Control API, fleet gateway and signed agent protocol retain their existing authentication
+behavior. Explicit `compat` and `warn` remain deprecated for fleets still migrating to signed
+requests. Keep the default `enforce` on enrolled installations.
+
+If you use Hive, follow the signed suite upgrade procedure. For a standalone installation,
+complete [dashboard retirement](#retiring-the-standalone-dashboard) first if applicable.
+Use the **5.0.0 installer** for retirement and upgrade. The installed 4.x CLI predates
+`retire-ui`. After publication, a managed project can preview the transition with
+
+```bash
+npx --yes @hivemagnus/magnus@5.0.0 upgrade --dir DIR --to 5.0.0 --allow-major --dry-run
+```
+
+Review the plan and your backup, then repeat without `--dry-run`. Upgrade the server
+before using its [agent upgrade procedure](#agents) with `--allow-major`. Check signed
+heartbeats after each upgrade. Compose users must explicitly change their existing
+`MAGNUS_VERSION` to `5.0.0` after detaching the UI. No new database migration is required.
+
+## Retiring the standalone dashboard
+
+The server and agents can run independently. Browser users now use [HiveXUI](https://github.com/HiveMagnus/HiveXUI)
+under `/fleet`. Existing Hive installations already use HiveXUI and follow their signed suite upgrade.
+Older release notes below describe the UI that shipped with those versions.
+
+1. Before changing an existing standalone install, back up the project state, database, private
+   configuration and dashboard data, including `ui-data` or the Compose volume. Keep the matching
+   old controller and units. Wait for active terminal sessions and enrollment work to finish.
+2. If you need browser access, configure Oathweave identity links and the
+   [same-origin API routes](docs/console-api.md). Set the service's `DASHBOARD_PUBLIC_ORIGIN`
+   and `CORS_ORIGIN` to the approved origin. Check sign-in, inventory and permissions in HiveXUI.
+   Verify the [fleet gateway](services/fleet-gateway/README.md) if you need the web terminal.
+   Local dashboard passwords, sessions, saved control nodes and SSH keys do not transfer.
+3. For a managed installation, stop and disable only the old UI. For example, as the account
+   that owns a user project, run `systemctl --user disable --now magnus-ui.service`. For system
+   units use the system service manager as root. For a custom supervisor remove its autostart
+   and stop the old process yourself. Keep the Control API running.
+4. Use `npx --yes @hivemagnus/magnus@5.0.0 retire-ui --dir DIR --dry-run`, then run it again
+   without `--dry-run`. It takes the upgrade lock and refuses an interrupted upgrade. It backs
+   up the state file and detaches the UI without deleting files or moving the current version.
+   Future rollbacks manage only the server. Archive the disabled UI unit outside any automatic
+   unit installer. Run the normal upgrade dry run and check service health after upgrading.
+5. For Compose, use the **old** project and file to run `docker compose stop magnus-ui` and
+   `docker compose rm magnus-ui` without deleting volumes. Keep the project name, data volumes
+   and server secrets when switching files. For manual npm installs stop the UI and remove its
+   service registration. Neither path uses `retire-ui`.
+6. Remove old dashboard ingress routes and revoke credentials dedicated to that process.
+   Preserve the gateway identity and its enrollment credentials. When no fleet gateway
+   exists and all console work has settled, configure
+   `RESOURCE_ENROLLMENT_DASHBOARD_PARTICIPANT=absent` on the server. Verify no old UI listener remains and confirm node heartbeats.
+
 ## 4.6.0
 
 Back up PostgreSQL. Apply the two migrations for the Agent server directory and enrollment
@@ -667,11 +720,10 @@ without `--dry-run`. Copy dumps you want to keep longer somewhere else first.
 
 ### Adopting an existing npm install
 
-If you installed `@hivemagnus/magnus-server` and `@hivemagnus/magnus-ui` by hand (1.0.x), turn the
-install into a managed project once:
+To adopt a manual installation of `@hivemagnus/magnus-server` after retiring its old dashboard:
 
 ```bash
-npx @hivemagnus/magnus adopt --server-env-file /etc/magnus/server.env --ui-env-file /etc/magnus/ui.env
+npx @hivemagnus/magnus adopt --server-env-file /etc/magnus/server.env
 ```
 
 Your env files stay where they are. `adopt` installs the same version under `versions/` and writes
@@ -693,10 +745,10 @@ Without a managed project, follow these steps in order:
 2. Back up: `magnus-server backup --env-file server.env` (prints the dump file and the restore command,
    `magnus-server restore <file> --env-file server.env`, to run with the server stopped).
 3. Install the exact versions together:
-   `npm install -g @hivemagnus/magnus-server@X.Y.Z @hivemagnus/magnus-ui@X.Y.Z`
+   `npm install -g @hivemagnus/magnus-server@X.Y.Z`
    (npm 12: pass the `--allow-scripts=...` list from the README).
 4. Run `magnus-server migrate --env-file server.env`, then `magnus-server check --env-file server.env`.
-5. Restart the server, then the console.
+5. Restart the server.
 
 `magnus-server migrations` shows what is pending, and the impact of each migration, before you
 migrate.
@@ -713,17 +765,17 @@ docker compose pull && docker compose up -d
 
 `MAGNUS_VERSION` in the Compose `.env` selects the tag:
 
-- `4` follows every 4.x release.
-- `4.0` takes patch releases only.
-- `4.0.0` pins one release.
+- `5` follows every 5.x release.
+- `5.0` takes patch releases only.
+- `5.0.0` pins one release.
 
 To go back, set the previous version and run `docker compose up -d`. If the newer version migrated
 the database and the old one does not start, restore the dump from the backups volume with the
-server and console stopped:
+server stopped:
 
 ```bash
 c="docker compose -f docker/compose.yml --env-file docker/.env"
-$c stop magnus-ui magnus-server
+$c stop magnus-server
 $c run --rm --no-deps --entrypoint magnus-server magnus-server restore /var/lib/magnus/backups/<file>.dump --yes
 $c up -d
 ```
@@ -747,7 +799,7 @@ Upgrades through pulls are safe to automate as long as the tag stays on one majo
       image: containrrr/watchtower
       command: --schedule "0 0 4 * * *" --cleanup --label-enable
       volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
-  # and on magnus-server and magnus-ui:
+  # and on magnus-server:
   #   labels: ["com.centurylinklabs.watchtower.enable=true"]
   ```
 
@@ -756,8 +808,8 @@ Upgrades through pulls are safe to automate as long as the tag stays on one majo
 
 Slow or one-way migrations still stop at startup until you set `MAGNUS_AUTO_MIGRATE_ALLOW_SLOW=true`
 for that one upgrade, so an unattended pull never applies one by surprise. **That stop takes the
-server down:** the new container exits at startup and restarts until you act, and the console waits
-for it. Watch for it (the container's health status, or `docker compose ps`), then either allow the
+server down:** the new container exits at startup and restarts until you act. Watch the health status
+with `docker compose ps`, then either allow the
 migration for one start or set `MAGNUS_VERSION` back. A large database can take a while to dump
 before the server listens; the server's health check allows ten minutes for startup.
 
