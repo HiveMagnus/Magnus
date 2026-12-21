@@ -6,12 +6,17 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## [5.0.0] - 2026-12-21
+
+### Added
+
+- `magnus retire-ui` detaches a stopped dashboard from a managed project. It keeps
+  the settings, data and serving version in place.
+
 ### Fixed
 
 - Retry transient registry 404s after tagging release images and verify each tag against
   the exact digest scanned on amd64 and arm64.
-
-## [4.8.4] - 2026-12-21
 
 ### Removed
 
@@ -25,7 +30,7 @@ None.
 
 ### Migration impact
 
-No database or storage changes.
+No database or storage changes. Moving from Magnus 4 requires explicit major upgrade approval.
 
 ## [4.8.3] - 2026-12-19
 

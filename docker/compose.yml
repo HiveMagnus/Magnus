@@ -67,7 +67,7 @@ services:
     security_opt: ["no-new-privileges:true"]
 
   magnus-server:
-    image: ${MAGNUS_REGISTRY:-ghcr.io/hivemagnus}/magnus-server:${MAGNUS_VERSION:-4}
+    image: ${MAGNUS_REGISTRY:-ghcr.io/hivemagnus}/magnus-server:${MAGNUS_VERSION:-5}
     restart: unless-stopped
     depends_on:
       postgres: { condition: service_healthy }

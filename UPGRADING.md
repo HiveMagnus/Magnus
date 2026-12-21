@@ -25,6 +25,27 @@ The rules every upgrade path follows:
   `slow` or `one-way`). Upgrades print slow and one-way migrations and wait for confirmation
   (`--yes`). Startup auto-migrate refuses them unless `MAGNUS_AUTO_MIGRATE_ALLOW_SLOW=true` is set.
 
+## 5.0.0
+
+Magnus 5 retires the standalone dashboard. It supports upgrades from 4.0.0 or later.
+The Control API, fleet gateway and signed agent protocol retain their existing authentication
+behavior. Explicit `compat` and `warn` remain deprecated for fleets still migrating to signed
+requests. Keep the default `enforce` on enrolled installations.
+
+If you use Hive, follow the signed suite upgrade procedure. For a standalone installation,
+complete [dashboard retirement](#retiring-the-standalone-dashboard) first if applicable.
+Use the **5.0.0 installer** for retirement and upgrade. The installed 4.x CLI predates
+`retire-ui`. After publication, a managed project can preview the transition with
+
+```bash
+npx --yes @hivemagnus/magnus@5.0.0 upgrade --dir DIR --to 5.0.0 --allow-major --dry-run
+```
+
+Review the plan and your backup, then repeat without `--dry-run`. Upgrade the server
+before using its [agent upgrade procedure](#agents) with `--allow-major`. Check signed
+heartbeats after each upgrade. Compose users must explicitly change their existing
+`MAGNUS_VERSION` to `5.0.0` after detaching the UI. No new database migration is required.
+
 ## Retiring the standalone dashboard
 
 The server and agents can run independently. Browser users now use [HiveXUI](https://github.com/HiveMagnus/HiveXUI)
@@ -43,7 +64,7 @@ Older release notes below describe the UI that shipped with those versions.
    that owns a user project, run `systemctl --user disable --now magnus-ui.service`. For system
    units use the system service manager as root. For a custom supervisor remove its autostart
    and stop the old process yourself. Keep the Control API running.
-4. Use the new installer binary with `magnus retire-ui --dir DIR --dry-run`, then run it again
+4. Use `npx --yes @hivemagnus/magnus@5.0.0 retire-ui --dir DIR --dry-run`, then run it again
    without `--dry-run`. It takes the upgrade lock and refuses an interrupted upgrade. It backs
    up the state file and detaches the UI without deleting files or moving the current version.
    Future rollbacks manage only the server. Archive the disabled UI unit outside any automatic
@@ -744,9 +765,9 @@ docker compose pull && docker compose up -d
 
 `MAGNUS_VERSION` in the Compose `.env` selects the tag:
 
-- `4` follows every 4.x release.
-- `4.0` takes patch releases only.
-- `4.0.0` pins one release.
+- `5` follows every 5.x release.
+- `5.0` takes patch releases only.
+- `5.0.0` pins one release.
 
 To go back, set the previous version and run `docker compose up -d`. If the newer version migrated
 the database and the old one does not start, restore the dump from the backups volume with the

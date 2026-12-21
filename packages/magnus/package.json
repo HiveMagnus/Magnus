@@ -1,6 +1,6 @@
 {
   "name": "@hivemagnus/magnus",
-  "version": "4.8.4",
+  "version": "5.0.0",
   "description": "Install, upgrade and roll back the Magnus Control API with `npx @hivemagnus/magnus init`, then `magnus upgrade`. Pins exact, tested component versions, backs up PostgreSQL before every migration and reverts automatically when the new version fails its health check.",
   "keywords": [
     "magnus",
@@ -47,7 +47,7 @@
     "clean": "node -e \"const fs=require('node:fs');fs.rmSync('dist',{recursive:true,force:true});fs.rmSync('tsconfig.tsbuildinfo',{force:true})\""
   },
   "dependencies": {
-    "@hivemagnus/magnus-contracts": "4.8.4"
+    "@hivemagnus/magnus-contracts": "5.0.0"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
@@ -56,14 +56,14 @@
   },
   "magnusRelease": {
     "schema": 1,
-    "version": "4.8.4",
+    "version": "5.0.0",
     "engines": {
       "node": "^24.22.3 || ^26.13.1"
     },
     "components": {
-      "@hivemagnus/magnus-server": "4.8.4",
-      "@hivemagnus/magnus-contracts": "4.8.4",
-      "@hivemagnus/magnus-agent": "4.8.4"
+      "@hivemagnus/magnus-server": "5.0.0",
+      "@hivemagnus/magnus-contracts": "5.0.0",
+      "@hivemagnus/magnus-agent": "5.0.0"
     },
     "breaking": true,
     "minUpgradeFrom": "4.0.0",
@@ -77,7 +77,7 @@
       "minLauncher": 1
     },
     "summary": "Retire the standalone dashboard. Use HiveXUI for browser access and detach the old UI before upgrading managed projects.",
-    "notesUrl": "https://github.com/HiveMagnus/Magnus/releases/tag/v4.8.4",
+    "notesUrl": "https://github.com/HiveMagnus/Magnus/releases/tag/v5.0.0",
     "allowScripts": {
       "@prisma/engines": true,
       "argon2": true,
