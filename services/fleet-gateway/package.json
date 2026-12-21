@@ -47,10 +47,10 @@
     "test:ssh": "npm run build && vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {
-    "@hivemagnus/hive-common": "^0.13.1",
+    "@hivemagnus/hive-common": "^0.14.0",
     "@hivemagnus/magnus-oathweave": "4.8.4",
     "@hono/node-server": "^2.1.13",
-    "hono": "5.0.2",
+    "hono": "5.0.3",
     "jose": "^6.3.1",
     "ssh2": "^1.17.0",
     "zod": "^4.6.7"
@@ -59,7 +59,7 @@
     "@hivemagnus/magnus-oathweave"
   ],
   "devDependencies": {
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "@types/ssh2": "^1.15.6",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"

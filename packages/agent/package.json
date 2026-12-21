@@ -66,7 +66,7 @@
     "@hono/node-server": "^2.1.13",
     "dotenv": "^18.0.10",
     "fast-xml-parser": "5.12.1",
-    "hono": "^5.0.2",
+    "hono": "^5.0.3",
     "ky": "^2.3.0",
     "nanoid": "^6.0.2",
     "tar-stream": "3.3.0",
@@ -76,9 +76,9 @@
   },
   "devDependencies": {
     "@hivemagnus/ardent": "3.10.4",
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "@types/tar-stream": "^3.1.5",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "6.0.3",
     "vitest": "^5.1.2"
   }

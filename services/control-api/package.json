@@ -86,18 +86,18 @@
     "prepublishOnly": "npm run db:generate && npm run clean && npm run build"
   },
   "dependencies": {
-    "@hivemagnus/hive-common": "^0.13.1",
+    "@hivemagnus/hive-common": "^0.14.0",
     "@hivemagnus/magnus-contracts": "4.8.4",
     "@hivemagnus/magnus-oathweave": "4.8.4",
     "@hono/node-server": "^2.1.13",
     "@hono/swagger-ui": "^0.6.3",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "^7.10.1",
-    "argon2": "^0.45.2",
-    "bullmq": "^6.7.13",
+    "argon2": "^0.45.3",
+    "bullmq": "^6.7.16",
     "dotenv": "^18.0.10",
-    "hono": "5.0.2",
-    "ioredis": "^6.1.0",
+    "hono": "5.0.3",
+    "ioredis": "^6.2.0",
     "jose": "^6.3.1",
     "ky": "^2.3.0",
     "nanoid": "^6.0.2",
@@ -112,10 +112,10 @@
     "@hivemagnus/magnus-oathweave"
   ],
   "devDependencies": {
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "@types/pg": "^8.23.1",
     "@types/ssh2": "^1.15.6",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "6.0.3",
     "vitest": "^5.1.2"
   },
