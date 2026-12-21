@@ -6,15 +6,25 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+### Fixed
+
+- Retry transient registry 404s after tagging release images and verify each tag against
+  the exact digest scanned on amd64 and arm64.
+
+## [4.8.4] - 2026-12-21
+
 ### Security
 
 - Update the standalone dashboard to Next.js 16.5.2, including the fix for automatic
   HEAD handling on streaming routes (GHSA-88fg-wmqf-r2vf).
 
-### Fixed
+### New environment variables
 
-- Retry transient registry 404s after tagging release images and verify each tag against
-  the exact digest scanned on amd64 and arm64.
+None.
+
+### Migration impact
+
+No database or storage changes.
 
 ## [4.8.3] - 2026-12-19
 
