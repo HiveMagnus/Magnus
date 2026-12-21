@@ -103,8 +103,10 @@ for (const directory of PUBLISHABLE) {
       const content = readFileSync(join(cwd, file));
       // Next.js is a build dependency, but the standalone server ships its own runtime copy.
       if (directory === 'apps/dashboard' && file === NEXT_MANIFEST) {
-        const { version } = JSON.parse(content.toString());
-        if (version !== manifest.devDependencies.next) problems.push(`staged Next.js ${version} differs from dashboard pin ${manifest.devDependencies.next}`);
+        try {
+          const { version } = JSON.parse(content.toString());
+          if (!version || version !== manifest.devDependencies?.next) problems.push('staged Next.js version differs from dashboard pin');
+        } catch { problems.push('invalid staged Next.js manifest'); }
       }
       for (const finding of [...secretFindings(content.toString()), ...privateInfrastructureFindings(content.toString())]) {
         problems.push(`${file}:${finding.line}: ${finding.rule} [redacted]`);
