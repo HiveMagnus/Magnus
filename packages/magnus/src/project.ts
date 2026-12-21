@@ -113,6 +113,12 @@ export class Project {
   }
 
   save(): void {
+    // Pre-5 engines read both paths on every upgrade, even for server-only projects.
+    // Preserve an existing path or supply the old default when installing or reverting
+    // to a legacy release. Only components controls which services run.
+    if (this.state.current && Number(this.state.current.split('.')[0]) < 5) {
+      this.state.envFiles.ui ??= join('config', 'magnus-ui.env');
+    }
     const file = Project.file(this.dir);
     if (existsSync(file)) copyFileSync(file, `${file}.bak`);
     writeAtomic(file, `${JSON.stringify(this.state, null, 2)}\n`, 0o644);

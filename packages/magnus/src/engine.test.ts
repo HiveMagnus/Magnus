@@ -876,6 +876,16 @@ describe('health after a restart', async () => {
 });
 
 describe('legacy dashboard retirement', () => {
+  it('keeps older upgrade engines usable without configuring a dashboard on a new install', () => {
+    const project = makeProject({ current: '5.0.0', components: ['server'], envFiles: { server: 'config/magnus-server.env' } });
+    expect(Project.load(project.dir).state.envFiles.ui).toBeUndefined();
+    project.state.current = '4.0.0';
+    project.save();
+    const legacy = Project.load(project.dir);
+    expect(legacy.envFile('ui')).toBe(project.path('config', 'magnus-ui.env'));
+    expect(legacy.state.components).toEqual(['server']);
+  });
+
   it('blocks an upgrade before modifying a project that still needs the dashboard', async () => {
     const project = makeProject();
     const next = manifest('1.1.0');
@@ -909,6 +919,7 @@ describe('legacy dashboard retirement', () => {
     expect(Project.load(project.dir).state.components).toEqual(['server', 'ui']);
     await retireUi(io, project.dir, apply);
     expect(Project.load(project.dir).state.components).toEqual(['server']);
+    expect(Project.load(project.dir).envFile('ui')).toBe(project.envFile('ui'));
     expect(existsSync(project.envFile('ui'))).toBe(true);
     expect(existsSync(Project.file(project.dir) + '.bak')).toBe(true);
     expect(project.linkedVersion()).toBe('1.0.3');

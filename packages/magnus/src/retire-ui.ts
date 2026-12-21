@@ -33,7 +33,7 @@ export async function retireUi(io: Io, dir: string, options: { dryRun: boolean; 
     }
     state.components = ['server'];
     delete state.units.ui;
-    delete state.envFiles.ui;
+    // A legacy engine still reads the env path after detachment. Keep the operator’s path.
     delete state.ports.ui;
     project.save();
     io.log('Dashboard detached. Future upgrades manage the Control API only.');
