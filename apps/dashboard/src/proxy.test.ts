@@ -29,6 +29,14 @@ describe('dashboard authentication proxy', () => {
     await expect(response.json()).resolves.toEqual({ error: 'authentication_required' });
   });
 
+  it.each(['/api/terminal/stream?sessionId=example', '/api/proxy/events/stream'])(
+    'rejects anonymous HEAD requests before streaming from %s',
+    async (path) => {
+      const response = await proxy(new NextRequest(`https://magnus.example.com${path}`, { method: 'HEAD' }));
+      expect(response.status).toBe(401);
+    },
+  );
+
   it('redirects unauthenticated page requests to login', async () => {
     const response = await proxy(new NextRequest('https://magnus.example/hermes-security'));
 
