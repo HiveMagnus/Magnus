@@ -95,6 +95,19 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
+      history-restore:
+        image: mirror.gcr.io/library/postgres:17@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49
+        env:
+          POSTGRES_USER: magnus
+          POSTGRES_PASSWORD: ci-magnus-password
+          POSTGRES_DB: magnus_ideas_recovery
+        ports:
+          - 55448:5432
+        options: >-
+          --health-cmd "pg_isready -U magnus -d magnus_ideas_recovery"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
       redis:
         image: mirror.gcr.io/library/redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
         ports:
@@ -157,6 +170,7 @@ jobs:
       - name: Server integration tests
         if: needs.changes.outputs.pin_only != 'true'
         env:
+          TEST_HISTORY_RESTORE_URL: postgresql://magnus:ci-magnus-password@127.0.0.1:55448/magnus_ideas_recovery
           MAGNUS_PG_DUMP: /usr/lib/postgresql/17/bin/pg_dump
         run: npm --workspace @hivemagnus/magnus-server run test:integration
 

@@ -13,6 +13,7 @@ import { pagination } from '../utils/query.js';
  */
 
 import { Hono } from 'hono';
+import { runbookRevisionSchema } from '../services/runbook-revision.js';
 import { z } from 'zod';
 import type { AppVariables } from '../types/index.js';
 import { authMiddleware, requireRole, getUser } from '../middleware/auth.js';
@@ -65,6 +66,7 @@ const UpdateRuleSchema = z.object({
 });
 
 const TriggerSchema = z.object({
+  draft: runbookRevisionSchema.optional(),
   anomalyEventId: z.string().min(1),
   ruleId: z.string().min(1),
 });
@@ -132,7 +134,7 @@ remediationRouter.post('/trigger', requireRole('ADMIN', 'OPERATOR'), async (c) =
     triggeredBy: user?.userId ?? 'system',
   });
   await logAuditEvent({ action: 'remediation.trigger', actorId: getUser(c).userId, targetType: 'remediation-rule',
-    targetId: body.ruleId, details: { anomalyEventId: body.anomalyEventId } });
+    targetId: body.ruleId, details: { anomalyEventId: body.anomalyEventId, executionId: result.executionId, ...optional('draft', body.draft) } });
   return c.json({ data: result }, 201);
 });
 
