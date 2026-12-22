@@ -6,6 +6,17 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+### Added
+
+- Optional offline `magnus-server retired-history` previews retired Security Fusion
+  records. Purging requires an exact backup, isolated restore and rollback rehearsal.
+  The preview includes aggregate credential-use and heartbeat counts.
+
+### Removed
+
+- Removed obsolete in-process Security Fusion counters from the Magnus metrics
+  endpoint. Current export metrics and Cindertrace records remain separate.
+
 ### Fixed
 
 - Generated skills and runbooks now start as drafts that refuse execution.

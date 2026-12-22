@@ -91,7 +91,8 @@ export const envSchema = z.object({
     .regex(/^\s*[a-z0-9](?:[a-z0-9.-]{0,98}[a-z0-9])?\s*(?:,\s*[a-z0-9](?:[a-z0-9.-]{0,98}[a-z0-9])?\s*)*$/,
       'must list domain prefixes made of a-z, 0-9, "." and "-", separated by commas')
     .optional(),
-  // Security Fusion: off (default) | local (in-process) | remote (external security console).
+  MAGNUS_HISTORY_REHEARSAL_URL: z.string().url().optional(),
+  // Local mode is retired. The service only exports to a remote security console.
   SECURITY_FUSION_MODE: z.enum(['off', 'remote'], { error: 'Embedded Security Fusion local mode is retired; export and import state into Cindertrace before selecting remote mode (docs/CINDERTRACE_MIGRATION.md)' }).default('off'),
   CINDERTRACE_RESPONSE_SECRET: z.string().min(32).optional(),
   CINDERTRACE_RESTART_ALLOWLIST: z.string().optional(),
