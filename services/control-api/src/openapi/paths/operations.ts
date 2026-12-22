@@ -131,7 +131,7 @@ export const paths: Paths = {
   },
   '/remediation/trigger': {
     post: browserOperation('POST', '/remediation/trigger', { tags: remediationTags, summary: 'Propose a remediation plan for an anomaly (operator/admin)',
-      description: 'Creates a `pending_approval` execution, or `skipped` when the runbook cannot be planned; inside the rule cooldown it returns the existing execution. Nothing runs until the plan is approved through the signed approval bridge. Audited as `remediation.trigger`.',
+      description: 'Creates a `pending_approval` execution, or `skipped` when the runbook cannot be planned; inside the rule cooldown it returns the existing execution. An optional generated draft name and digest bind the review to that exact revision. Only the server-defined rule may run after signed approval. Draft scripts are never executed. Audited as `remediation.trigger`.',
       errors: { 400: err400, 404: errorResponse('NOT_FOUND: unknown anomaly or rule'), 409: errorResponse('REMEDIATION_BUSY: the rule has reached its active plan limit') } }),
   },
 

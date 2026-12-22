@@ -75,6 +75,7 @@ magnus-server start   --env-file ~/.magnus/server.env   # MAGNUS_AUTO_MIGRATE=tr
 | `migrate` | Run `prisma migrate deploy` with the packaged schema and migrations, then create the base rows (system actor, sentinel nodes, starter library). Idempotent. |
 | `verify-migrations`, `verify-initialization` | Check the exact packaged migration checksums (and, for the second, the committed base data) with read-only queries. Nothing is applied or repaired. |
 | `migrations` | List applied and pending migrations with their impact (`fast`, `slow`, `one-way`). |
+| `retired-history` | [Preview and rehearse the retirement of local Security Fusion data](../../docs/CINDERTRACE_MIGRATION.md#retire-local-history). Only the offline CLI reads `MAGNUS_HISTORY_REHEARSAL_URL`. |
 | `backup` | Dump PostgreSQL (`pg_dump -Fc`) into `MAGNUS_BACKUP_DIR` and print the restore command. |
 | `restore FILE` | Replace the database with a dump (stop the server first; asks unless `--yes`). |
 | `upgrade`, `rollback` | Upgrade or roll back the `magnus init` project this server was installed into (runs `magnus upgrade`; see [UPGRADING.md](../../UPGRADING.md)). |

@@ -312,6 +312,14 @@ async function run(argv: readonly string[]): Promise<number> {
       if (options.format === 'table') process.stdout.write(renderEnvTable());
       else console.log(JSON.stringify(buildEnvSchemaDocument(), null, 2));
       return 0;
+    case 'runbook': {
+      loadEnvFiles(options.envFiles);
+      const [verb, name] = options.passthrough;
+      if (verb !== 'show' || !name || options.passthrough.length !== 2) throw new UsageError('Usage: magnus-server runbook show NAME');
+      const { readRunbookRevision } = await import('./services/runbook-revision.js');
+      console.log(JSON.stringify({ state: 'draft', revision: await readRunbookRevision(name), approval: 'signed proposal required' }));
+      return 0;
+    }
     case 'check':
       loadEnvFiles(options.envFiles);
       return commandCheck(options.formatGiven ? options.format : 'table');
@@ -324,6 +332,13 @@ async function run(argv: readonly string[]): Promise<number> {
     case 'migrations':
       loadEnvFiles(options.envFiles);
       return commandMigrations(options.formatGiven ? options.format : 'table');
+    case 'retired-history': {
+      if (options.yes || options.migrate || options.label !== undefined || options.formatGiven)
+        throw new UsageError('retired-history does not accept global write or format flags');
+      loadEnvFiles(options.envFiles);
+      const { commandRetiredHistory } = await import('./cli/retired-history.js');
+      return commandRetiredHistory(options.passthrough, MIGRATIONS_DIR);
+    }
     case 'backup':
       loadEnvFiles(options.envFiles);
       return commandBackup(options.label);
