@@ -60,7 +60,7 @@
       "@hono/node-server": "2.1.13"
     },
     "fast-uri": "3.1.9",
-    "mysql2": "3.24.4"
+    "mysql2": "3.25.0"
   },
   "scripts": {
     "build": "npm run clean && tsc --build && node scripts/copy-assets.mjs",
