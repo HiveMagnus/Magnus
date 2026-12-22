@@ -5,6 +5,7 @@ import { getDb } from '../db/index.js';
 import { authMiddleware, getUser, requireRole } from '../middleware/auth.js';
 import { logAuditEvent } from '../services/audit-service.js';
 import { HttpError } from '../middleware/error-handler.js';
+import { readRunbookRevision } from '../services/runbook-revision.js';
 import { SkillDraftError } from '../services/skill-draft.js';
 import * as skillService from '../services/skill-service.js';
 import * as registryService from '../services/skill-registry-service.js';
@@ -51,9 +52,10 @@ skillsRouter.get('/', async (c) => {
     installMap.set(inst.skillName, list);
   }
 
-  const data = skills.map((s) => ({
-    ...s,
-    installations: installMap.get(s.name) ?? [],
+  const data = await Promise.all(skills.map(async s => {
+    const revision = s.draft && s.tags?.includes('runbook')
+      ? await readRunbookRevision(s.name).catch(() => undefined) : undefined;
+    return { ...s, ...optional('runbookRevision', revision), installations: installMap.get(s.name) ?? [] };
   }));
 
   return c.json({ success: true, data });

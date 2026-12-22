@@ -414,6 +414,23 @@ call means the draft was saved. No operational checks or actions have run.
 The API identifies drafts with `draft: true`. Drafts cannot be published,
 pushed, scheduled as skills or dispatched with `runSkill`.
 
+The result includes a revision with the draft name and SHA-256. An operator
+can inspect the current revision with `magnus-server runbook show NAME`.
+In anomaly remediation, select an enabled operator rule and the exact
+revision to propose. The API accepts `draft` alongside `ruleId` and
+`anomalyEventId` in `POST /api/v1/remediation/trigger`. The anomaly fixes
+the node. Approval of the tool that creates a draft grants no execution rights.
+
+The signed approval bridge shows the exact target, built-in operation,
+arguments, expiry and evidence digest. A changed draft invalidates approval.
+The server dispatches only `diagnostics.v1` or the operator-allowlisted
+`restart-service.v1`. Neither shell source nor draft instructions are
+executed. Success requires command evidence and a fresh heartbeat. A restart
+also requires a fresh successful application probe. A restart cannot be
+undone. For failure or loss of contact inspect the recorded command and
+target state before requesting a separate approved recovery. Never replay
+an uncertain action.
+
 #### `listSkillActions(skillName?)`
 
 Returns skill metadata plus README content for context.

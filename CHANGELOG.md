@@ -12,6 +12,10 @@ All notable changes to this project are documented in this file. The format is b
   records. Purging requires an exact backup, isolated restore and rollback rehearsal.
   The preview includes aggregate credential-use and heartbeat counts.
 
+- Bind a generated runbook revision to a supported remediation rule and
+  target. Approval, admission and dispatch check that the revision still
+  matches. Inspect the current digest with `magnus-server runbook show NAME`.
+
 ### Removed
 
 - Removed obsolete in-process Security Fusion counters from the Magnus metrics

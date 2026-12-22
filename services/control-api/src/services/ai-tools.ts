@@ -1,4 +1,5 @@
 import { redactSecretText, redactUnknown } from '../utils/redact.js';
+import { readRunbookRevision } from './runbook-revision.js';
 import { runQueuedCommand } from './queued-command.js';
 import { optional } from '../utils/optional.js';
 /**
@@ -1129,7 +1130,7 @@ for (const tool of ['createSkillDraft', 'generateRunbook'] as const) {
       actorType: context.actorId ? 'user' : 'system',
       targetType: 'skill', targetId: name, details: { draft: true },
     });
-    return { created: true, draft: true, name, description, tags, ...(runbook ? { type: 'runbook' } : {}) };
+    return { created: true, draft: true, name, description, tags, ...(runbook ? { type: 'runbook', revision: await readRunbookRevision(name) } : {}) };
   });
 }
 
