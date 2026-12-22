@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+### Added
+
+- Bind a generated runbook revision to a supported remediation rule and
+  target. Approval, admission and dispatch check that the revision still
+  matches. Inspect the current digest with `magnus-server runbook show NAME`.
+
 ### Fixed
 
 - Generated skills and runbooks now start as drafts that refuse execution.

@@ -54,6 +54,7 @@ describe.skipIf(!process.env['TEST_DATABASE_URL'])('Telegram approval through du
     vi.stubEnv('RESULT_SIGNING_SECRET', resultSecret);
     vi.stubEnv('NODE_MANAGER_SECRET', 'dispatch-fixture-node-auth-key-at-least-32-characters');
     temporary = await mkdtemp(join(tmpdir(), 'team-approval-dispatch-'));
+    vi.stubEnv('SKILLS_DIR', join(temporary, 'drafts'));
     configFile = join(temporary, 'applications.json');
     await writeFile(configFile, JSON.stringify({ schemaVersion: 1, applications: [] }), { mode: 0o600 });
     vi.stubEnv('MAGNUS_APPLICATION_PROBES_FILE', configFile);
@@ -73,7 +74,9 @@ describe.skipIf(!process.env['TEST_DATABASE_URL'])('Telegram approval through du
     vi.restoreAllMocks(); fixture.execute.mockReset(); fixture.enqueue.mockClear();
     vi.stubEnv('APPROVAL_SIGNER_PUBLIC_KEY_B64', approvalSignerPublicKeyB64);
     if (!db) return;
-    await db.teamApprovalDecision.deleteMany({ where: { proposalId: { startsWith: `remediation:${prefix}-` } } });
+    const ids = (await db.remediationExecution.findMany({ where: { ruleId: prefix } })).map(row => row.id);
+    await db.teamApprovalDecision.deleteMany({ where: { proposalId: { in: ids.map(id => 'remediation:' + id) } } });
+    await db.executionRun.deleteMany({ where: { id: { in: ids.map(id => 'remediation_' + id) } } });
     await db.executionRun.deleteMany({ where: { id: { startsWith: `remediation_${prefix}-` } } });
     await db.remoteCommand.deleteMany({ where: { nodeId: prefix } });
     await db.remediationExecution.deleteMany({ where: { ruleId: prefix } });
@@ -208,6 +211,55 @@ describe.skipIf(!process.env['TEST_DATABASE_URL'])('Telegram approval through du
     await expect(fixture.processor!({ data: { commandId: command.id } })).rejects.toThrow(/allowlisted restart service/);
     expect(fixture.execute).not.toHaveBeenCalled();
     expect((await db.remoteCommand.findUniqueOrThrow({ where: { id: command.id } })).status).toBe('FAILED');
+  });
+
+  it.each(['review', 'dispatch', 'complete'] as const)('binds a generated draft through %s', async phase => {
+    const { createSkill, updateSkillFile } = await import('./skill-service.js');
+    const { readRunbookRevision } = await import('./runbook-revision.js');
+    const name = 'review-' + phase;
+    await createSkill({ name, version: '0.1.0', tags: ['runbook'], proposal: { readme: 'Check uptime' } });
+    const draft = await readRunbookRevision(name);
+    const anomaly = await db.anomalyEvent.create({ data: { nodeId: prefix, metric: 'cpu', value: 92, zScore: 4, mean: 30, stdDev: 15 } });
+    const input = { anomalyEventId: anomaly.id, ruleId: prefix, triggeredBy: 'operator', draft };
+    const plan = await remediation.triggerManualRemediation(input);
+    const id = plan.executionId;
+    expect(plan.status).toBe('pending_approval');
+    expect((await remediation.triggerManualRemediation(input)).executionId).toBe(id);
+    const view = await approvals.getTeamApprovalPlan('remediation:' + id);
+    expect(view.targets).toEqual([prefix]);
+    expect(view.evidence).toContain('draft:' + name + '@' + draft.sha256);
+    const payload: ApprovalPayload = { version: 2, proposal_id: view.plan_id, proposal_revision: view.revision,
+      plan_sha256: view.plan_sha256, decision: 'approve', decision_id: randomUUID(), decided_at: Date.now(),
+      expires_at: view.expires_at, actor_binding_sha256: actor, execution_id: randomUUID() };
+    const assertion = signApprovalAssertion(payload);
+    const edit = () => updateSkillFile(name, 'README.md', 'Different procedure');
+    if (phase === 'review') {
+      await edit();
+      await expect(approvals.recordTeamApproval(assertion)).rejects.toMatchObject({ code: 'RUNBOOK_CHANGED' });
+      expect(await db.executionRun.count({ where: { id: 'remediation_' + id } })).toBe(0);
+      return;
+    }
+    await approvals.recordTeamApproval(assertion);
+    await remediation.reconcileRemediation();
+    await rollout.executeRollout('remediation_' + id);
+    const command = await db.remoteCommand.findFirstOrThrow({ where: { correlationId: 'remediation_' + id } });
+    expect(command.command).toBe('/usr/bin/uptime');
+    if (phase === 'dispatch') {
+      await edit();
+      await expect(fixture.processor!({ data: { commandId: command.id } })).rejects.toThrow(/Runbook missing or changed/);
+      expect(fixture.execute).not.toHaveBeenCalled();
+      return;
+    }
+    fixture.execute.mockImplementation(async (payload: { commandId: string }) => {
+      const value = { commandId: payload.commandId, exitCode: 0, stdout: 'fixture success', stderr: '', durationMs: 1, truncated: false };
+      return { success: true, data: { ...value, signature: createHmac('sha256', resultSecret).update(commandResultSigningPayload(value)).digest('hex') } };
+    });
+    await fixture.processor!({ data: { commandId: command.id } });
+    await db.node.update({ where: { id: prefix }, data: { lastHeartbeatAt: new Date(Date.now() + 100) } });
+    await rollout.executeRollout('remediation_' + id);
+    await remediation.reconcileRemediation();
+    expect((await db.remediationExecution.findUniqueOrThrow({ where: { id } })).status).toBe('completed');
+    expect(fixture.execute).toHaveBeenCalledTimes(1);
   });
 
   it('dispatches the exact still-approved command once and persists its signed result', async () => {

@@ -43,6 +43,14 @@ it.each(['createSkillDraft', 'generateRunbook', 'createSkill'])('prevents false 
     const result = await executeAiTool({ name: tool, arguments: { name, description: 'Example', scenario: 'Check a service' } });
     expect(result.success).toBe(true);
     expect(result.result).toMatchObject({ created: true, draft: true });
+    if (tool === 'generateRunbook') {
+      const { readRunbookRevision, checkRunbookRevision } = await import('./runbook-revision.js');
+      const revision = await readRunbookRevision(name);
+      expect(result.result).toMatchObject({ revision });
+      await checkRunbookRevision(revision);
+      await updateSkillFile(name, 'notes.txt', 'Updated guidance');
+      await expect(checkRunbookRevision(revision)).rejects.toMatchObject({ code: 'RUNBOOK_CHANGED' });
+    }
     expect(await readFile(join(root, name, 'README.md'), 'utf8')).toContain('This draft cannot run');
   }
   const command = spawnSync('bash', [join(root, name, 'run.sh')], { encoding: 'utf8' });
