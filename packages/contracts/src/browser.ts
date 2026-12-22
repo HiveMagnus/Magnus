@@ -2403,7 +2403,12 @@ export const storageEvidenceAgentErrorSchema = z.object({
 // services/control-api/prisma/schema.prisma (args and environment are JSON-encoded strings; status is uppercase on the wire).
 
 // services/control-api/src/services/skill-service.ts (manifest.json is parsed without validation, so only name is guaranteed).
+const runbookRevisionSchema = z.object({
+  name: z.string().regex(/^[a-z0-9-]{1,100}$/), sha256: z.string().regex(/^[a-f0-9]{64}$/),
+}).strict();
+
 export const skillListItemSchema = z.object({
+  runbookRevision: runbookRevisionSchema.optional(),
   draft: z.boolean().optional(),
   name: z.string(),
   version: z.string().optional(),
@@ -2618,6 +2623,7 @@ export const remediationExecutionListResponseSchema = z.object({
 
 // services/control-api/src/services/remediation-service.ts (decodes execution input)
 export const remediationPlanSchema = z.object({
+  draft: runbookRevisionSchema.optional(),
   runbookVersion: z.string(),
   nodeId: z.string(),
   applicationId: z.string().optional(),
@@ -2632,6 +2638,7 @@ export const remediationPlanSchema = z.object({
 
 // services/control-api/src/routes/remediation.ts
 export const triggerRemediationRequestSchema = z.object({
+  draft: runbookRevisionSchema.optional(),
   anomalyEventId: z.string().min(1),
   ruleId: z.string().min(1),
 });

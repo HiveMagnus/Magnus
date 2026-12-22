@@ -1,3 +1,4 @@
+import { checkRunbookRevision, type RunbookRevision } from './runbook-revision.js';
 import { nanoid } from 'nanoid';
 import { describeRemediationPlan } from './team-approvals.js';
 import { getDb } from '../db/index.js';
@@ -21,6 +22,7 @@ interface RuleInput {
   createdBy?: string;
 }
 interface Plan {
+  draft?: RunbookRevision;
   runbookVersion: string;
   nodeId: string;
   applicationId?: string;
@@ -162,7 +164,7 @@ export async function listExecutions(params?: {
   ]);
   return { executions, total, page, pageSize };
 }
-async function propose(ruleId: string, anomalyEventId: string, nodeId: string) {
+async function propose(ruleId: string, anomalyEventId: string, nodeId: string, draft?: RunbookRevision) {
   const db = getDb();
   return db.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`remediation:${ruleId}`}, 0))`;
@@ -176,7 +178,22 @@ async function propose(ruleId: string, anomalyEventId: string, nodeId: string) {
       },
       orderBy: { triggeredAt: 'desc' },
     });
-    if (existing) return existing;
+    if (existing) {
+      if (draft) {
+        const prior = existing.input ? JSON.parse(existing.input).draft : undefined;
+        if (existing.anomalyEventId !== anomalyEventId || prior?.name !== draft.name || prior.sha256 !== draft.sha256)
+          throw new HttpError(409, 'REMEDIATION_BUSY', 'A different proposal is inside the rule cooldown.');
+      }
+      return existing;
+    }
+    if (draft) {
+      await checkRunbookRevision(draft);
+      const node = await tx.node.findUnique({ where: { id: nodeId } });
+      if (!rule.enabled || !node || node.status !== 'ONLINE' || !node.lastHeartbeatAt ||
+          Date.now() - node.lastHeartbeatAt.getTime() > 120000 ||
+          (rule.nodeFilter && ![node.id, node.name].includes(rule.nodeFilter)))
+        throw new HttpError(409, 'REMEDIATION_UNAVAILABLE', 'Check the live target and enabled rule before proposing this runbook.');
+    }
     const active = await tx.remediationExecution.count({
       where: { ruleId, status: { in: ['pending_approval', 'approving', 'running'] } },
     });
@@ -185,6 +202,7 @@ async function propose(ruleId: string, anomalyEventId: string, nodeId: string) {
     let plan: Plan;
     try {
       plan = buildRemediationPlan(rule, nodeId);
+      if (draft) plan.draft = draft;
     } catch (error) {
       return tx.remediationExecution.create({
         data: {
@@ -200,6 +218,7 @@ async function propose(ruleId: string, anomalyEventId: string, nodeId: string) {
     }
     return tx.remediationExecution.create({
       data: {
+        id: 'r' + nanoid(),
         ruleId,
         nodeId,
         anomalyEventId,
@@ -238,10 +257,11 @@ export async function triggerManualRemediation(params: {
   anomalyEventId: string;
   ruleId: string;
   triggeredBy: string;
+  draft?: RunbookRevision | undefined;
 }) {
   const anomaly = await getDb().anomalyEvent.findUnique({ where: { id: params.anomalyEventId } });
   if (!anomaly) throw new HttpError(404, 'NOT_FOUND', 'Anomaly not found');
-  const execution = await propose(params.ruleId, anomaly.id, anomaly.nodeId);
+  const execution = await propose(params.ruleId, anomaly.id, anomaly.nodeId, params.draft);
   return {
     executionId: execution.id,
     orchestraRunId: null,
@@ -253,6 +273,23 @@ export async function approveRemediation(_id: string, _actorId: string): Promise
   // Missing bridge configuration must never restore blanket service approvals.
   throw new HttpError(403, 'TELEGRAM_APPROVAL_REQUIRED', 'Review and approve the exact proposal through the signed approval bridge');
 }
+// Re-evaluate editable operator policy before admission and again before dispatch.
+// Never substitute a different command or application on an existing approval.
+async function checkReviewedPlan(ruleId: string, plan: Plan): Promise<void> {
+  if (!plan.draft) return;
+  await checkRunbookRevision(plan.draft);
+  const db = getDb();
+  const [rule, node] = await Promise.all([
+    db.remediationRule.findUnique({ where: { id: ruleId } }),
+    db.node.findUnique({ where: { id: plan.nodeId } }),
+  ]);
+  if (!rule?.enabled || rule.agentDefinitionId !== plan.runbookVersion ||
+    !node || node.status !== 'ONLINE' || !node.lastHeartbeatAt || Date.now() - node.lastHeartbeatAt.getTime() > 120000 ||
+    (rule.nodeFilter && ![node.id, node.name].includes(rule.nodeFilter)) ||
+    buildRemediationPlan(rule, plan.nodeId).applicationId !== plan.applicationId)
+    throw new HttpError(409, 'REMEDIATION_CHANGED', 'Review the enabled rule and target before submitting another plan.');
+}
+
 export async function reconcileRemediation() {
   const db = getDb();
   const rows = await db.remediationExecution.findMany({
@@ -283,6 +320,7 @@ export async function reconcileRemediation() {
     if (execution.status === 'approving') {
       try {
         const admitted = await db.executionRun.findUnique({ where: { id: rolloutId } });
+        if (!admitted) await checkReviewedPlan(execution.ruleId, plan);
         {
           {
             const permission = output.telegramDecisionId ? await db.teamApprovalDecision.findUnique({ where: { decisionId: output.telegramDecisionId } }) : null;
@@ -381,6 +419,7 @@ export async function validateRemediationCommandForDispatch(command: {
   const row = await db.remediationExecution.findUnique({ where: { id } });
   if (!row || !['approving', 'running'].includes(row.status)) throw new HttpError(403, 'TELEGRAM_APPROVAL_REQUIRED', 'Remediation admission is unavailable');
   const view = describeRemediationPlan(row), plan = JSON.parse(row.input) as Plan;
+  await checkReviewedPlan(row.ruleId, plan);
   const output = JSON.parse(row.output ?? '{}');
   const decision = typeof output.telegramDecisionId === 'string' ? await db.teamApprovalDecision.findUnique({ where: { decisionId: output.telegramDecisionId } }) : null;
   const current = buildRemediationPlan({ agentDefinitionId: plan.runbookVersion, input: JSON.stringify({ applicationId: plan.applicationId }) }, row.nodeId);

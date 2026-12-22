@@ -1,3 +1,4 @@
+import { checkRunbookRevision, runbookRevisionSchema } from './runbook-revision.js';
 import { z } from 'zod';
 import { getDb } from '../db/index.js';
 import { HttpError } from '../middleware/error-handler.js';
@@ -5,6 +6,7 @@ import { approvalDigest, requireFreshApproval, verifyApprovalAssertion } from '.
 import { forwardSecurityFusionApproval, getSecurityFusionApprovalPlan, listSecurityFusionApprovalPlans } from './security-fusion-approvals.js';
 
 const planSchema = z.object({
+  draft: runbookRevisionSchema.optional(),
   runbookVersion: z.enum(['diagnostics.v1', 'restart-service.v1']), nodeId: z.string().min(1).max(160),
   applicationId: z.string().min(1).max(160).optional(), command: z.string().min(1).max(500),
   args: z.array(z.string().max(500)).max(16), expiresAt: z.string().datetime(), timeoutSeconds: z.number().int().min(1).max(3600),
@@ -32,7 +34,7 @@ export function describeRemediationPlan(row: { id: string; input: string; nodeId
       ...(p.catalogPlanSha256 ? [`Catalog: ${p.catalogRunbookId}@${p.catalogRunbookVersion}`, `Catalog plan: ${p.catalogPlanSha256}`] : [])],
     risk: p.runbookVersion === 'diagnostics.v1' ? 'Read-only host uptime diagnostic.' : 'Service restart interrupts availability and can lose in-memory work.',
     rollback: p.runbookVersion === 'diagnostics.v1' ? 'No target state change; retain the result.' : 'A restart cannot be undone. Verify service/application health; any further recovery needs a new approved plan.',
-    evidence: [`anomaly:${row.anomalyEventId}`], expires_at: Date.parse(p.expiresAt),
+    evidence: [`anomaly:${row.anomalyEventId}`, ...(p.draft ? [`draft:${p.draft.name}@${p.draft.sha256}`] : [])], expires_at: Date.parse(p.expiresAt),
   };
   return { ...view, plan_sha256: approvalDigest(view) };
 }
@@ -81,6 +83,8 @@ export async function recordTeamApproval(raw: unknown) {
     const plan = describeRemediationPlan(row);
     if (plan.revision !== p.proposal_revision || plan.plan_sha256 !== p.plan_sha256 || p.expires_at > plan.expires_at)
       throw new HttpError(409, 'APPROVAL_PLAN_CHANGED', 'Telegram permission does not match the current immutable plan');
+    const draft = planSchema.parse(JSON.parse(row.input)).draft;
+    if (draft && p.decision === 'approve') await checkRunbookRevision(draft);
     const actor = `telegram:${p.actor_binding_sha256}`;
     const changed = await tx.remediationExecution.updateMany({
       where: { id, status: 'pending_approval', input: row.input },

@@ -3030,7 +3030,6 @@ export async function approveToolCall(messageId: string, actorId = 'operator'): 
     });
   }
 
-  // Execute the tool
   // Execute the tool as the user who approved it.
   const toolResult = await executeAiTool({
     name: approval.toolName,
@@ -3043,7 +3042,9 @@ export async function approveToolCall(messageId: string, actorId = 'operator'): 
   // Continue the conversation with the tool result
   return chat({
     conversationId: approval.conversationId,
-    message: `[Tool approved and executed] ${approval.toolName}. ${quotedToolData(toolResult.result)}`,
+    message: toolResult.success
+      ? `[Tool approved and executed] ${approval.toolName}. ${quotedToolData(toolResult.result)}`
+      : `[Tool failed] ${approval.toolName}. ${quotedToolData(toolResult.error)}`,
     type: 'chat',
     createdBy: 'system',
   });
