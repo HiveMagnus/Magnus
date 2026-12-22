@@ -78,6 +78,10 @@ Older release notes below describe the UI that shipped with those versions.
    exists and all console work has settled, configure
    `RESOURCE_ENROLLMENT_DASHBOARD_PARTICIPANT=absent` on the server. Verify no old UI listener remains and confirm node heartbeats.
 
+Record the original service names, launcher paths and ports **before** step 3.
+Use the [read-only retirement checks](docs/DASHBOARD_RETIREMENT.md) after the change
+and after the next approved restart. Keep the backup and a tested recovery path.
+
 ## 4.6.0
 
 Back up PostgreSQL. Apply the two migrations for the Agent server directory and enrollment

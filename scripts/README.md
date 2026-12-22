@@ -5,6 +5,7 @@ catalogue; each package README lists its own build and test commands.
 
 | Task | Command | Script |
 | --- | --- | --- |
+| [Standalone dashboard retirement](../docs/DASHBOARD_RETIREMENT.md) | `node scripts/check-dashboard-retirement.mjs --dry-run` | Read-only local observations from an explicit inventory on stdin. Use `--transport` separately for a saved credential summary. |
 | Everything CI runs | `npm run verify` | Secret and private-data scans, build, typecheck, tests, skills catalogue, OpenAPI, Ardent client types, npm packs, documentation and cleanup tests |
 | Secret scan | `npm run scan:secrets` | `scan-secrets.sh`: provider tokens, literal credentials and private infrastructure in working files and the Git index; findings redact values |
 | Publication safety tests | `npm run privacy:test` | Scanner, staged-content, npm-content, clean-build, publication-environment, release-tag and registry-failure regressions |
