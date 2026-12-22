@@ -46,6 +46,8 @@ export function localHostIdentity(env: NodeJS.ProcessEnv = process.env): LocalHo
   if (configuredIp) addresses.add(configuredIp);
   const names = new Set<string>(['localhost']);
   for (const name of [osHostname(), env['CONTROL_HOST_NODE_HOSTNAME'], controlHostAgentTlsServername()]) if (lower(name)) names.add(lower(name));
+  if (env['MAGNUS_INSTALLATION_KIND'] === 'ops' && env['MAGNUS_HIVE_CONTROL_ORIGIN'])
+    names.add(new URL(env['MAGNUS_HIVE_CONTROL_ORIGIN']).hostname);
   const nodeName = lower(env['CONTROL_HOST_NODE_NAME'] ?? env['CONTROL_NODE_SELF_NAME'] ?? osHostname());
   const configured = new Set((env['MAGNUS_CONTROL_HOST_NODES'] ?? '').split(',').map(lower).filter(Boolean));
   return { addresses, names, nodeName, configured };

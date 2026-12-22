@@ -744,3 +744,65 @@ running server notices the change within a second.
    gives way to a two-ADMIN approval. An explicit `compat` or `warn` keeps working, deprecated.
 4. **Next major.** `compat`, `warn`, `NODE_MANAGER_SECRET`, `RESULT_SIGNING_SECRET` and
    `COMMAND_RECONCILIATION_SECRET` are removed.
+
+## Move a Hive server callback
+
+Use the signed Hive controller for an installation. This procedure documents the
+server-side check it runs. It applies to an enrolled Hive server with a current
+binding and a working TLS relay on its approved console origin. Independent
+machines keep their direct agent endpoint. Updating the agent's `CONTROL_API_URL`
+alone changes where it sends heartbeats. The reverse direction uses the node
+record's host and port.
+
+Before upgrading, retain the exact controller, releases, signing keys and a
+verified pre-change backup. The new callback journal is an additive migration.
+Rehearse the upgrade and recovery on an isolated copy. For the reviewed signed
+Hive upgrade use `--allow-migrations` so Hive can apply and verify the candidate's
+schema. An older server verifies the exact migration history it shipped.
+Restore the matching pre-upgrade archive before reverting the server release.
+
+1. Prepare the HTTPS relay and keep the original direct port reachable.
+   Check its TLS chain with the server's normal trust, including the approved
+   extra CA bundle where required. Preserve exact request paths and signed
+   headers, including queries. Restrict agent callbacks to the approved Ops
+   source. For a fresh linked installation, register the console port up front.
+2. Drain work on this node, including independent writers. Require enforce mode,
+   a recent signed heartbeat, evidence signing and the current node key. Read
+   `keyId` from `magnus-agent identity show --json` on the selected host.
+   Use the public identifier only. Do not copy the key file.
+3. From the trusted server CLI, preview the exact change. Supply the linked
+   server identifier and approved origin from the installation. For the Ops
+   host substitute `--control-host` for `--agent-server "$server"` and use the
+   installation's `MAGNUS_HIVE_CONTROL_ORIGIN`. The trusted server setting
+   cannot be overridden by this command.
+
+```bash
+magnus-server node-auth callback --node "$node" --key-id "$key_id" \
+  --agent-server "$server" --origin https://agent.example.com \
+  --from 4100 --to 443
+```
+
+4. Review the JSON fields and `plan` digest. For a nondefault HTTPS origin,
+   include its approved port in the URL and `--to`. To commit, repeat the same
+   command with `--apply "$plan"`. The CLI challenges the node with a fresh,
+   signed read-only trace request and verifies its signed answer. It refuses
+   redirection, an unrecognized binding, stale link, missing signature,
+   changed approval, active lease or unresolved work. A verified numeric
+   endpoint is promoted only to its matching bound DNS name. The inventory
+   update and journal record commit together. Nothing rotates or resets the
+   credential.
+5. Verify with the same command and equal ports, for example `--from 443 --to 443`
+   without `--apply`. A retry of an already committed plan also checks the
+   target and returns `verified` without a second change. Verify heartbeats
+   and the required callback operations before restricting direct access.
+   A signed trace proves identity and reachability for that route only.
+6. For a callback rollback, restore reachability of the original agent listener.
+   Preview the same node, key, server and console origin with `--from 443 --to 4100
+   --rollback`, then review and apply the new plan. Rollback requires the
+   exact preceding transition and a signed response from the original port.
+   If the binding or key changed, stop and review the current enrollment.
+   The command never tries alternate hosts or automatically reverses a change.
+
+The CLI checks authoritative inventory, agent credentials, admission, leases,
+queue and rollout state. Keep independent schedules and external writers
+quiescent throughout. Treat the JSON output as private operator evidence.

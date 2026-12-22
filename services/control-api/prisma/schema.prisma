@@ -2416,3 +2416,21 @@ model NodeLegacyCredentialUse {
   @@index([lastUsedAt])
   @@map("node_legacy_credential_use")
 }
+
+/// Server-CLI audit and rollback provenance. No cascade on node retirement.
+model HiveNodeCallbackChange {
+  sequence  BigInt   @id @default(autoincrement())
+  nodeId    String
+  actor     String
+  plan      String   @unique @db.VarChar(64)
+  previous  String?  @db.VarChar(64)
+  binding   String   @db.VarChar(64)
+  origin    String
+  fromPort  Int
+  toPort    Int
+  rollback  Boolean
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([nodeId, sequence])
+  @@map("hive_node_callback_changes")
+}

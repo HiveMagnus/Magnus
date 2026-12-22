@@ -210,8 +210,15 @@ export async function ensureControlHostNodeNow(options: EnsureControlHostNodeOpt
         { hostname: fallbackHostname },
       ],
     },
-    select: { id: true, metadata: true, hostname: true, ipAddress: true },
+    select: { id: true, metadata: true, hostname: true, ipAddress: true, port: true },
   });
+
+  // The suite routes this host's enrolled callback over its own HTTPS
+  // origin. A local discovery poll must not restore its former direct port.
+  if (existing && process.env['MAGNUS_INSTALLATION_KIND'] === 'ops' && process.env['MAGNUS_HIVE_CONTROL_ORIGIN']) {
+    const origin = new URL(process.env['MAGNUS_HIVE_CONTROL_ORIGIN']);
+    if (origin.hostname === existing.hostname && existing.port === Number(origin.port || 443)) return;
+  }
 
   const fallbackAddress = await (options.resolveAddress ?? resolveControlHostAddress)(fallbackHostname);
   const hostname = selectControlHostNodeAddress(

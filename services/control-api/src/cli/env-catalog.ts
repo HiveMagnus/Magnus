@@ -89,6 +89,7 @@ export const ENV_CATALOG: readonly EnvVariable[] = [
 
   // ── Oathweave browser console tokens ──
   { name: 'OATHWEAVE_ISSUER', group: 'iam', description: 'Exact `iss` claim of Oathweave resource tokens (audience `magnus`).' },
+  { name: 'MAGNUS_HIVE_CONTROL_ORIGIN', group: 'agents', description: 'HTTPS origin of the Hive Ops host, set by its installation controller for the local node callback. Never set it to an Agent server.' },
   { name: 'MAGNUS_INSTALLATION_KIND', group: 'iam', description: 'Set to ops on a Hive 4 Ops server. Enables the Agent server directory and refuses Ardent profile creation and starts on the control host.' },
   { name: 'MAGNUS_AGENT_DIRECTORY_URL', group: 'iam', requiredWhen: 'MAGNUS_INSTALLATION_KIND=ops', description: 'Trusted Oathweave HTTPS API base URL containing the installations route and oauth/token.' },
   { name: 'MAGNUS_AGENT_DIRECTORY_CLIENT_ID', group: 'iam', requiredWhen: 'MAGNUS_INSTALLATION_KIND=ops', description: 'Oathweave client ID scoped to iam:installations:read for audience oathweave.' },

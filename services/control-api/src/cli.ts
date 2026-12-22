@@ -338,6 +338,7 @@ async function run(argv: readonly string[]): Promise<number> {
       const { delegateToProject } = await import('./cli/upgrade.js');
       return delegateToProject(options.command, options.passthrough, PACKAGE_ROOT);
     }
+    case 'node-auth':
     case 'agents':
     case 'ardent': {
       loadEnvFiles(options.envFiles);
@@ -352,19 +353,16 @@ async function run(argv: readonly string[]): Promise<number> {
           child.on('close', code => resolvePromise(code ?? 1));
         });
       }
+      if (options.command === 'node-auth') {
+        const { commandNodeAuth } = await import('./cli/node-auth.js');
+        return commandNodeAuth(options.passthrough);
+      }
       if (options.command === 'ardent') {
         const { commandArdent } = await import('./cli/ardent.js');
         return commandArdent(options.passthrough);
       }
       const { commandAgents } = await import('./cli/agents.js');
       return commandAgents(options.passthrough);
-    }
-    case 'node-auth': {
-      loadEnvFiles(options.envFiles);
-      // The server's own settings, so this process edits the key file the server reads.
-      loadPackageEnv();
-      const { commandNodeAuth } = await import('./cli/node-auth.js');
-      return commandNodeAuth(options.passthrough);
     }
     case 'migrate':
       loadEnvFiles(options.envFiles);
