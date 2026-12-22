@@ -1,0 +1,16 @@
+{
+  "summary": "Move enrolled Hive server callbacks to their verified HTTPS origins.",
+  "breaking": false,
+  "minUpgradeFrom": "4.0.0",
+  "newRequiredEnv": [],
+  "newOptionalEnv": [
+    {
+      "name": "MAGNUS_HIVE_CONTROL_ORIGIN",
+      "component": "@hivemagnus/magnus-server",
+      "secret": false,
+      "description": "The signed Hive installation's HTTPS origin for callbacks to the Ops host."
+    }
+  ],
+  "removedEnv": [],
+  "migrations": ["20261222160000_hive_node_callback_changes"]
+}

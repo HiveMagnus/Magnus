@@ -13,6 +13,8 @@ import { promoteNextServerKey, retirePreviousServerKey, serverKeyRotationState, 
 
 export const NODE_AUTH_USAGE = `Usage: magnus-server node-auth server-key <status|stage|promote|retire> [options]
 
+  magnus-server node-auth callback --help    Verify or move one enrolled Hive server callback
+
   status                 Show the active key, a staged next key, the replaced key and its grace, and retired keys
   stage                  Create a next key; agents pin it from their next heartbeat on
   promote --force        Sign with the next key from now on (the admin route checks agent pins first)
@@ -36,6 +38,10 @@ function render(state: ServerKeyRotationState): string {
 }
 
 export async function commandNodeAuth(args: readonly string[], out: (line: string) => void = line => console.log(line)): Promise<number> {
+  if (args[0] === 'callback') {
+    const { commandCallback } = await import('./node-callback.js');
+    return commandCallback(args.slice(1), out);
+  }
   const [group, action = 'status', ...rest] = args;
   if (group !== 'server-key' || args.includes('--help') || args.includes('-h')) { out(NODE_AUTH_USAGE); return group === 'server-key' ? 0 : 2; }
   const force = rest.includes('--force');

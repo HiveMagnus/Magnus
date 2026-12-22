@@ -1,7 +1,22 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ensureControlHostNodeNow, selectControlHostNodeAddress } from './control-host-node.js';
 
 describe('control-host endpoint identity', () => {
+  it('keeps a reviewed Ops callback despite a local discovery probe on the old port', async () => {
+    vi.stubEnv('MAGNUS_INSTALLATION_KIND', 'ops');
+    vi.stubEnv('MAGNUS_HIVE_CONTROL_ORIGIN', 'https://ops.example.com');
+    try {
+      const update = vi.fn();
+      const db = { node: { findFirst: async () => ({ hostname: 'ops.example.com', port: 443 }), update } };
+      await ensureControlHostNodeNow({ db: db as never, probeAgent: async () => ({
+        port: 4100, version: '5.0.0', nodeStatus: 'ONLINE', agentStatus: 'RUNNING',
+      }) });
+      expect(update).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('persists the hostname verified by the local HTTPS probe', () => {
     expect(
       selectControlHostNodeAddress('Magnus.Example.Com', '10.20.30.40'),

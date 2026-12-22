@@ -31,6 +31,18 @@ All notable changes to this project are documented in this file. The format is b
   API documentation now identifies the browser sign-in path. Retention reports
   label historical Security Fusion records separately from Cindertrace.
 
+### New environment variables
+
+- `MAGNUS_HIVE_CONTROL_ORIGIN` optionally identifies the approved HTTPS origin
+  for the Ops host's own native agent. Hive supplies it from the signed controller.
+
+### Migration impact
+
+- The new `hive_node_callback_changes` table records reviewed
+  [callback transitions](docs/NODE_CREDENTIALS.md#move-a-hive-server-callback).
+  The migration does not modify existing inventory. Downgrading the server
+  requires the matching pre-upgrade database backup.
+
 ### Changed
 
 - The standalone dashboard retirement guide includes a read-only

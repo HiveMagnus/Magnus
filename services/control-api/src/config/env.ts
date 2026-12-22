@@ -172,6 +172,7 @@ export const envSchema = z.object({
   OATHWEAVE_JWKS_URL: z.string().url().optional(),
   OATHWEAVE_USERINFO_URL: z.string().url().optional(),
   MAGNUS_OATHWEAVE_IDENTITIES_JSON: z.string().optional(),
+  MAGNUS_HIVE_CONTROL_ORIGIN: z.url({ protocol: /^https$/ }).optional(),
   MAGNUS_INSTALLATION_KIND: z.literal('ops').optional(),
   MAGNUS_AGENT_DIRECTORY_URL: z.url({ protocol: /^https$/ }).optional(),
   MAGNUS_AGENT_DIRECTORY_CLIENT_ID: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/).optional(),
