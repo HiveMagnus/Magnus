@@ -1,14 +1,16 @@
 import { execFileSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { generateKeyPairSync, randomUUID, sign } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer, type RequestOptions, type Server } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { disconnectDb, getDb } from '../db/index.js';
 import { generateSigningKey } from '../security/node-request-auth.js';
 import { allowServerKeyCreation, serverSigningKey } from '../services/node-server-key.js';
 import { commandNodeAuth } from './node-auth.js';
+import { prismaCliPath } from './migrations.js';
 import { callbackOptions, runCallback } from './node-callback.js';
 import { probeCallback } from './node-callback-probe.js';
 
@@ -46,16 +48,32 @@ describe.skipIf(!process.env['TEST_DATABASE_URL'])('Hive callback transition on 
   const record = () => getDb().node.findUniqueOrThrow({ where });
   let root: string;
   let server: Server;
+  // Shared-resource reservations have no node owner and other suites deliberately
+  // leave them held. Preserve those records and the production admission checks.
+  const database = 'magnus_ideas_callback_' + randomUUID().replaceAll('-', '');
+  let created = false;
+  async function adminQuery(sql: string) {
+    const client = new pg.Client({ connectionString: process.env['TEST_DATABASE_URL']! });
+    await client.connect();
+    try { await client.query(sql); } finally { await client.end(); }
+  }
 
   beforeAll(async () => {
-    const url = process.env['TEST_DATABASE_URL']!;
-    if (!new URL(url).pathname.startsWith('/magnus_ideas_')) throw Error('Disposable database required');
+    const target = new URL(process.env['TEST_DATABASE_URL']!);
+    if (!target.pathname.startsWith('/magnus_ideas_')) throw Error('Disposable database required');
+    await adminQuery(`CREATE DATABASE "${database}"`);
+    created = true;
+    target.pathname = '/' + database;
+    const url = target.href;
+    vi.stubEnv('DATABASE_URL', url);
+    vi.stubEnv('MAGNUS_MIGRATE_DATABASE_URL', url);
+    execFileSync(process.execPath, [prismaCliPath(), 'migrate', 'deploy'], { timeout: 60_000, stdio: 'pipe' });
     root = mkdtempSync(join(tmpdir(), 'magnus-callback-'));
     const tls = join(root, 'cert.pem'), privateKey = join(root, 'key.pem');
     execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=' + hostname,
       '-addext', 'subjectAltName=DNS:' + hostname, '-keyout', privateKey, '-out', tls], { stdio: 'ignore' });
     network.ca = readFileSync(tls, 'utf8');
-    for (const [name, value] of Object.entries({ DATABASE_URL: url, AGENT_INSTALL_DIR: join(root, 'agent'),
+    for (const [name, value] of Object.entries({ AGENT_INSTALL_DIR: join(root, 'agent'),
       HOST_FQDN: hostname, ENABLE_NODE_MANAGEMENT: 'true', NODE_AUTH_MODE: 'enforce',
       TLS_CERT_PATH: tls, TLS_KEY_PATH: privateKey, MAGNUS_AGENT_PRIVILEGED: 'false',
       MAGNUS_INSTALLATION_KIND: 'ops', MAGNUS_AGENT_DIRECTORY_URL: directory,
@@ -90,21 +108,17 @@ describe.skipIf(!process.env['TEST_DATABASE_URL'])('Hive callback transition on 
         publicKey: key.publicKey, keyId: key.keyId, boundFqdn: hostname, status: 'ACTIVE',
         origin: 'ENROLLMENT_TOKEN', evidenceSigning: true, lastUsedAt: new Date(),
       } } } });
-  }, 60_000);
+  }, 90_000);
 
   afterAll(async () => {
-    if (server) await new Promise<void>(resolve => server.close(() => resolve()));
-    if (root) {
-      const db = getDb();
-      await db.commandResourceLease.deleteMany({ where: { nodeId } });
-      await db.admissionFence.deleteMany({ where: { nodeId } });
-      await db.node.deleteMany({ where });
-      await db.agentServer.deleteMany({ where: { id: agentServerId } });
-      await db.hiveNodeCallbackChange.deleteMany({ where: { nodeId } });
+    try {
+      if (server) await new Promise<void>(resolve => server.close(() => resolve()));
       await disconnectDb();
-      rmSync(root, { recursive: true, force: true });
+      if (created) await adminQuery(`DROP DATABASE "${database}" WITH (FORCE)`);
+    } finally {
+      if (root) rmSync(root, { recursive: true, force: true });
+      vi.unstubAllEnvs();
     }
-    vi.unstubAllEnvs();
   });
 
   it('refuses stale, foreign or in-flight identity and invalid approval before any request', async () => {
@@ -199,5 +213,39 @@ describe.skipIf(!process.env['TEST_DATABASE_URL'])('Hive callback transition on 
     const review = await run(ops);
     expect((await run([...ops, '--apply', review.plan])).mode).toBe('applied');
     expect((await record()).port).toBe(443);
+  });
+
+  it('allows unrelated node work but holds a switch during a global shared reservation', async () => {
+    const db = getDb();
+    const other = prefix + '-other';
+    const actor = 'service:callback-fixture';
+    await db.node.create({ data: { id: other, name: other, hostname: other + '.example.com', ipAddress: '192.0.2.55',
+      token: randomUUID(), status: 'ONLINE', os: 'linux', arch: 'x64' } });
+    await db.commandResourceLease.create({ data: { id: randomUUID(), nodeId: other, resourceKey: 'node:' + other,
+      commandId: randomUUID(), ownerActor: actor, requestSha256: 'b'.repeat(64), coordinationJson: '{}',
+      state: 'unknown', deadline: new Date(0) } });
+    vi.stubEnv('MAGNUS_HIVE_CONTROL_ORIGIN', 'https://' + hostname);
+    await db.node.update({ where, data: { agentServerId: null, port: 4100 } });
+    const ops = ['--node', nodeId, '--key-id', key.keyId, '--control-host', '--origin', 'https://' + hostname,
+      '--from', '4100', '--to', '443'];
+    const review = await run(ops);
+    expect(review.mode).toBe('preview');
+
+    const { reserveSharedResources } = await import('../services/shared-resource-leases.js');
+    const { sharedResourceMissionSigningPayload } = await import('../schemas/shared-resource-lease.js');
+    const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+    const issuedAt = Math.floor(Date.now() / 1000);
+    const authority = { issuer: 'fixture', keyId: 'fixture-key', issuedAt, expiresAt: issuedAt + 60 };
+    vi.stubEnv('SHARED_RESOURCE_MISSION_TRUST_JSON', JSON.stringify([{
+      issuer: authority.issuer, keyId: authority.keyId, ownerActors: [actor], callerKinds: ['direct'],
+      publicKeySpkiB64: publicKey.export({ type: 'spki', format: 'der' }).toString('base64'),
+    }]));
+    const reservation = { version: 1 as const, resourceKeys: ['repo:fixture/project'], missionRootId: prefix,
+      missionRevision: 1, taskId: prefix, operationId: randomUUID(), requestSha256: 'f'.repeat(64),
+      actionClass: 'observe' as const, deadline: issuedAt + 60, caller: { kind: 'direct' as const } };
+    const signature = sign(null, sharedResourceMissionSigningPayload({ reservation, ownerActor: actor, authority }), privateKey);
+    await reserveSharedResources({ ...reservation, missionAssertion: { ...authority, signature: signature.toString('base64') } }, actor);
+    await expect(run([...ops, '--apply', review.plan])).rejects.toThrow('NODE_WORK_UNSETTLED');
+    expect((await record()).port).toBe(4100);
   });
 });
