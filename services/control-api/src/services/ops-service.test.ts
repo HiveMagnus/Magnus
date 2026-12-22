@@ -60,7 +60,7 @@ vi.mock('../utils/env.js', () => ({
   }),
 }));
 
-const { checkHttp, getDependencyHealth, getFleetReadiness, getRetentionSummary, resolveRouterHealthUrl } = await import('./ops-service.js');
+const { checkHttp, getDependencyHealth, getFleetReadiness, getRetentionSummary, getTraceDependencyMap, resolveRouterHealthUrl } = await import('./ops-service.js');
 
 describe('ops-service', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -84,6 +84,14 @@ describe('ops-service', () => {
     );
   });
 
+  it('only reports probed dependencies and omits the retired dashboard', async () => {
+    const trace = await getTraceDependencyMap();
+    expect(trace.observedEdges).toEqual([
+      { from: 'control-api', to: 'postgres', status: 'pass', source: 'health check' },
+      { from: 'control-api', to: 'redis', status: 'pass', source: 'health check' },
+    ]);
+  });
+
   it('returns dependency health checks', async () => {
     const health = await getDependencyHealth();
     expect(health.checks.some((check) => check.name === 'postgres')).toBe(true);
@@ -101,6 +109,9 @@ describe('ops-service', () => {
   it('returns retention table summaries', async () => {
     const retention = await getRetentionSummary() as { tables: Array<{ name: string; cutoffs?: Record<string, string> }> };
     expect(retention).toHaveProperty('tables');
+    expect(retention.tables.find(table => table.name === 'SecurityFusionEvent')).toMatchObject({
+      policy: expect.stringContaining('Historical Magnus records'),
+    });
     expect(retention.tables.find((table) => table.name === 'HealthSnapshot')?.cutoffs).toEqual({
       fullFidelityAfter: expect.any(String),
       expiresBefore: expect.any(String),

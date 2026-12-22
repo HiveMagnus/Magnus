@@ -385,7 +385,7 @@ Includes:
 
 #### `runSkill(nodeId, skillName, action?)`
 
-Runs a deployed skill action on a node.
+Runs a deployed skill action on a node. Drafts are refused before queueing.
 
 Returns:
 - skill name
@@ -402,24 +402,17 @@ Notes:
 
 #### `createSkillDraft(name, description, tags?, scriptContent)`
 
-Creates a new skill draft in the workspace.
-
-Generates:
-- manifest/registry entry
-- `run.sh`
-- `README.md`
-
-Constraints:
-- skill name must be kebab-case
-- fails if the skill already exists
-- typically approval-gated
+Saves a proposal in the configured skills directory. The proposed source is
+review text in `proposal.txt`. The generated `run.sh` refuses execution, even
+when invoked with Bash. Choose a new kebab-case name. Creating a draft is
+subject to tool approval and grants no permission to run it.
 
 #### `generateRunbook(name, description, scenario, tags?)`
 
-Creates a runbook skill draft with pre-check, action, validation, and rollback
-placeholders. It is a state-changing tool, and generated content still requires
-review before execution. The current tool policy determines whether approval is
-required.
+Saves the scenario and a review checklist in `README.md`. A successful tool
+call means the draft was saved. No operational checks or actions have run.
+The API identifies drafts with `draft: true`. Drafts cannot be published,
+pushed, scheduled as skills or dispatched with `runSkill`.
 
 #### `listSkillActions(skillName?)`
 

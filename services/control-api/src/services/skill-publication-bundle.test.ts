@@ -8,11 +8,11 @@ import { buildSkillPublicationBundle } from './skill-publication-bundle.js';
 const sha256 = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
 let root: string;
 
-async function fixture() {
+async function fixture(scriptSource = '#!/bin/sh\nprintf fixture\n') {
   const skillRoot = path.join(root, 'fixture-skill');
   await mkdir(skillRoot, { recursive: true });
   const manifest = Buffer.from(JSON.stringify({ name: 'fixture-skill', version: '1.0.0' }) + '\n');
-  const script = Buffer.from('#!/bin/sh\nprintf fixture\n');
+  const script = Buffer.from(scriptSource);
   await writeFile(path.join(skillRoot, 'manifest.json'), manifest);
   await writeFile(path.join(skillRoot, 'run.sh'), script);
   await chmod(path.join(skillRoot, 'manifest.json'), 0o644);
@@ -42,6 +42,13 @@ describe('skill publication bundle source', () => {
     expect(result.treeSha256).toBe(sha256(JSON.stringify({ format: 'magnus-skill-tree-v1',
       entries: result.bundle.entries.map(({ path: filePath, mode, sha256: fileSha256 }) => ({ path: filePath, mode, sha256: fileSha256 })) })));
     expect(Buffer.from(result.bundle.entries[0]!.contentBase64, 'base64')).toEqual(await readFile(path.join(root, 'fixture-skill', 'manifest.json')));
+  });
+
+  it('refuses an immutable registry snapshot of an old unimplemented template', async () => {
+    const source = await fixture('#!/usr/bin/env bash\nset -euo pipefail\necho "TODO: implement"');
+    await expect(buildSkillPublicationBundle({ skillName: 'fixture-skill', version: '1.0.0',
+      registryContentSha256: source.contentHash, registryFilesJson: JSON.stringify(source.files) }))
+      .rejects.toMatchObject({ status: 409, code: 'SKILL_DRAFT' });
   });
 
   it('rejects source mutation, manifest identity drift and symbolic-link files', async () => {

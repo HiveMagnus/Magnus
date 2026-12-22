@@ -23,6 +23,12 @@ const mounted = new Set(app.routes
 const undocumented = [...mounted].filter((route) => !documented.has(route)).sort();
 
 describe('OpenAPI route coverage', () => {
+  it('keeps service credentials out of the documented browser flow', () => {
+    const text = JSON.stringify(spec);
+    expect(text).not.toContain('dashboard proxy');
+    expect(text).toContain('Browser clients use Oathweave resource tokens');
+  });
+
   it('documents every mounted route', () => {
     expect(undocumented).toEqual([]);
   });

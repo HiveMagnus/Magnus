@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  agentActorIdSchema, agentIdentityResponseSchema, agentRefSchema,
+  skillListItemSchema, agentActorIdSchema, agentIdentityResponseSchema, agentRefSchema,
   consoleSessionResponseSchema, cronUpdateResponseSchema, fleetReadinessResponseSchema, magnusBrowserContractVersion,
   magnusBrowserResponseSchema, magnusBrowserRoute, magnusBrowserRoutes, nodeListItemSchema, nodeSoftwareResponseSchema, registerNodeResponseSchema, roleSchema,
   UPGRADE_REMEDIES, upgradeFailureClass, upgradeRemedy,
@@ -18,6 +18,13 @@ test('software status is an authenticated metadata read with explicit missing an
   assert.deepEqual(nodeSoftwareResponseSchema.parse(value), value);
   assert.throws(() => nodeSoftwareResponseSchema.parse({ ...value, data: { ...value.data, token: 'obviously-fake-token' } }));
   assert.throws(() => nodeSoftwareResponseSchema.parse({ ...value, data: { ...value.data, packageUpdates: { ...value.data.packageUpdates, source: 'live-refresh' } } }));
+});
+
+test('skill listings preserve draft state and accept older catalogue entries', () => {
+  const skill = { name: 'example', files: ['run.sh'], installations: [] };
+  assert.deepEqual(skillListItemSchema.parse(skill), skill);
+  assert.equal(skillListItemSchema.parse({ ...skill, draft: true }).draft, true);
+  assert.throws(() => skillListItemSchema.parse({ ...skill, draft: 'false' }));
 });
 
 test('imports only zod', () => {

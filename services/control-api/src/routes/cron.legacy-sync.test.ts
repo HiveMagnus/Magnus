@@ -1,4 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createSkill } from '../services/skill-service.js';
 import { Hono } from 'hono';
 import { errorHandler } from '../middleware/error-handler.js';
 
@@ -109,6 +113,24 @@ describe('legacy cron PATCH agent push', () => {
     const data = (await response.json()).data;
     expect(data).toMatchObject({ lastRunExitCode: 7, executions: [{ id: 'legacy-execution', exitCode: 7 }], environmentKeys: ['PRIVATE_KEY'] });
     expect(data).not.toHaveProperty('environment');
+  });
+
+  it('refuses a legacy resync of a draft even on a metadata edit, but permits pausing', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'draft-cron-'));
+    vi.stubEnv('SKILLS_DIR', root);
+    try {
+      await createSkill({ name: 'example', version: '1.0.0' });
+      fixture.initial = job({ command: '~/.magnus/skills/example/run.sh' });
+      fixture.updated = { ...fixture.initial, description: 'edited' };
+      expect((await patch({ description: 'edited' })).status).toBe(409);
+      expect(fixture.calls).toEqual([]);
+      fixture.updated.status = 'PAUSED';
+      expect((await patch({ status: 'paused' })).status).toBe(200);
+      expect(fixture.calls).toEqual(['delete:backup']);
+    } finally {
+      vi.unstubAllEnvs();
+      await rm(root, { recursive: true, force: true });
+    }
   });
 
   it('removes a paused job from the node instead of re-syncing it', async () => {

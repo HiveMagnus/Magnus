@@ -9,7 +9,8 @@ export const SKILL_NAME_PATTERN = /^[A-Za-z0-9_-]{1,100}$/;
 /** A new entry point: a plain file name. */
 export const SKILL_FILE_NAME_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$/;
 // The name becomes a directory and the entry point a file in it, on this server and on nodes.
-const entryPoint = z.string().regex(SKILL_FILE_NAME_PATTERN, 'entryPoint must be a file name inside the skill directory');
+const entryPoint = z.string().regex(SKILL_FILE_NAME_PATTERN, 'entryPoint must be a file name inside the skill directory')
+  .refine(name => name !== 'manifest.json', 'Reserved skill entry point');
 
 // ── POST /skills ──
 export const createSkillSchema = z.object({

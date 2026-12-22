@@ -26,7 +26,7 @@
       "tar": "7.5.22",
       "undici": "7.30.1"
     },
-    "mysql2": "3.24.4",
+    "mysql2": "3.25.0",
     "tinypool": "2.2.0",
     "minimatch": "11.0.10",
     "@redocly/openapi-core": "1.34.22",

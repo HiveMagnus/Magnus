@@ -5,6 +5,7 @@ import { getDb } from '../db/index.js';
 import { authMiddleware, getUser, requireRole } from '../middleware/auth.js';
 import { logAuditEvent } from '../services/audit-service.js';
 import { HttpError } from '../middleware/error-handler.js';
+import { SkillDraftError } from '../services/skill-draft.js';
 import * as skillService from '../services/skill-service.js';
 import * as registryService from '../services/skill-registry-service.js';
 import { parseBody } from '../utils/validate.js';
@@ -135,6 +136,8 @@ skillsRouter.post('/push', requireRole('ADMIN', 'OPERATOR'), async (c) => {
 
   const skill = await skillService.getSkill(skillName);
   if (!skill) throw new HttpError(404, 'NOT_FOUND', 'Skill not found');
+
+  if (skill.draft) throw new SkillDraftError();
 
   // Look up registry entry for provenance linking
   const version = body.version ?? skill.version;

@@ -2404,6 +2404,7 @@ export const storageEvidenceAgentErrorSchema = z.object({
 
 // services/control-api/src/services/skill-service.ts (manifest.json is parsed without validation, so only name is guaranteed).
 export const skillListItemSchema = z.object({
+  draft: z.boolean().optional(),
   name: z.string(),
   version: z.string().optional(),
   description: z.string().optional(),
