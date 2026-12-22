@@ -377,8 +377,12 @@ export async function reconcileRemediation() {
           where: { id: execution.id, status: 'approving' },
           data: {
             status: 'failed',
-            output:
-              'Runbook admission failed; inspect target readiness, allowlist and conflicting rollouts',
+            output: plan.draft ? JSON.stringify({
+              ...output,
+              status: 'failed',
+              stage: 'admission',
+              recovery: 'Check target readiness, the reviewed revision, allowlist and conflicting rollouts before requesting new approval.',
+            }) : 'Runbook admission failed; inspect target readiness, allowlist and conflicting rollouts',
             completedAt: new Date(),
           },
         });
@@ -395,9 +399,13 @@ export async function reconcileRemediation() {
               ...output,
               rolloutId,
               status: result.status,
+              ...(plan.draft && result.status !== 'completed' ? {
+                recovery: 'Check command status, signed result, heartbeat and application health. Do not replay the command. Any recovery action requires a new approved plan.',
+              } : {}),
               targets: result.targets.map((t) => ({
                 nodeId: t.nodeId,
                 status: t.status,
+                ...(plan.draft ? { commandId: t.commandId, error: t.error } : {}),
                 evidence: t.evidence,
               })),
             }),
