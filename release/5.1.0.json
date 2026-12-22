@@ -6,7 +6,7 @@
   "newOptionalEnv": [
     {
       "name": "MAGNUS_HIVE_CONTROL_ORIGIN",
-      "component": "@hivemagnus/magnus-server",
+      "component": "server",
       "secret": false,
       "description": "The signed Hive installation's HTTPS origin for callbacks to the Ops host."
     }

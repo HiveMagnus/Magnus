@@ -25,6 +25,21 @@ The rules every upgrade path follows:
   `slow` or `one-way`). Upgrades print slow and one-way migrations and wait for confirmation
   (`--yes`). Startup auto-migrate refuses them unless `MAGNUS_AUTO_MIGRATE_ALLOW_SLOW=true` is set.
 
+## 5.1.0
+
+Back up PostgreSQL before migrating. This release adds a callback journal without
+changing any registered endpoint. To reverse the server migration, restore the
+matching pre-upgrade database and reconcile later operations before resuming work.
+For Hive installations, follow the [callback review](docs/NODE_CREDENTIALS.md#move-a-hive-server-callback)
+using the signed Hive controller. Keep the original listener until the new endpoint,
+signed requests and recovery path have been verified.
+
+Generated runbooks require review and approval for the exact revision and target.
+Historical Security Fusion data stays in place during an upgrade. Its optional
+cleanup is a separate, explicitly approved offline maintenance operation.
+
+If upgrading from 4.x, follow the [5.0.0 instructions](#500) as well.
+
 ## 5.0.0
 
 Magnus 5 retires the standalone dashboard. It supports upgrades from 4.0.0 or later.

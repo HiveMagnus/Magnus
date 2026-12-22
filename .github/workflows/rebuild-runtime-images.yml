@@ -26,4 +26,4 @@ jobs:
     with:
       node-version: '26.15.1'
       images: >-
-        [{"name":"magnus-server","version":"5.0.0","file":"services/control-api/Dockerfile","buildArgs":"MAGNUS_VERSION=5.0.0"},{"name":"magnus-fleet-gateway","version":"5.0.0","file":"services/fleet-gateway/Dockerfile","buildArgs":"MAGNUS_VERSION=5.0.0"},{"name":"magnus-agent","version":"5.0.0","file":"packages/agent/Dockerfile","buildArgs":"MAGNUS_VERSION=5.0.0"}]
+        [{"name":"magnus-server","version":"5.1.0","file":"services/control-api/Dockerfile","buildArgs":"MAGNUS_VERSION=5.1.0"},{"name":"magnus-fleet-gateway","version":"5.1.0","file":"services/fleet-gateway/Dockerfile","buildArgs":"MAGNUS_VERSION=5.1.0"},{"name":"magnus-agent","version":"5.1.0","file":"packages/agent/Dockerfile","buildArgs":"MAGNUS_VERSION=5.1.0"}]

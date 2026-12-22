@@ -1,15 +1,15 @@
 {
   "name": "@hivemagnus/magnus-agent",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "@hivemagnus/magnus-agent",
-      "version": "5.0.0",
+      "version": "5.1.0",
       "license": "Apache-2.0",
       "dependencies": {
-        "@hivemagnus/magnus-contracts": "5.0.0",
+        "@hivemagnus/magnus-contracts": "5.1.0",
         "@hono/node-server": "^2.1.13",
         "dotenv": "^18.0.10",
         "fast-xml-parser": "5.12.1",
@@ -25,7 +25,7 @@
         "magnus-agent": "dist/index.js"
       },
       "devDependencies": {
-        "@hivemagnus/ardent": "3.10.4",
+        "@hivemagnus/ardent": "3.10.5",
         "@types/node": "^24.19.5",
         "@types/tar-stream": "^3.1.5",
         "tsx": "^4.23.16",
@@ -567,9 +567,9 @@
       }
     },
     "node_modules/@hivemagnus/ardent": {
-      "version": "3.10.4",
-      "resolved": "https://registry.npmjs.org/@hivemagnus/ardent/-/ardent-3.10.4.tgz",
-      "integrity": "sha512-N7ohob1AKs5trJvN/7sGknEH1JxHIaiFfdj8dbmKCLnc9ge1KFFJJ42P97XUQknIUbjmP6GTJf8W3AdEelYMPQ==",
+      "version": "3.10.5",
+      "resolved": "https://registry.npmjs.org/@hivemagnus/ardent/-/ardent-3.10.5.tgz",
+      "integrity": "sha512-EPRGGfTmN58UlitJNNu45jpUcY79xg2/n/4kF8/7VEDI5QPnpxvcEq6bKYpd6o8+bbin2MARHhgs0hb8nR0Pjg==",
       "dev": true,
       "license": "Apache-2.0",
       "workspaces": [
@@ -580,8 +580,8 @@
         "@bufbuild/protobuf": "2.16.0",
         "@grpc/grpc-js": "1.14.7",
         "@hivemagnus/canvas-word-codec": "1.3.0",
-        "@hivemagnus/emberfold": "0.11.2",
-        "@hivemagnus/hive-common": "0.12.2",
+        "@hivemagnus/emberfold": "0.11.3",
+        "@hivemagnus/hive-common": "0.13.1",
         "@hono/node-server": "^2.1.11",
         "@photostructure/sqlite": "3.3.1",
         "dotenv": "^18.0.9",
@@ -602,9 +602,9 @@
       }
     },
     "node_modules/@hivemagnus/ardent/node_modules/@hivemagnus/hive-common": {
-      "version": "0.12.2",
-      "resolved": "https://registry.npmjs.org/@hivemagnus/hive-common/-/hive-common-0.12.2.tgz",
-      "integrity": "sha512-YBZjfXAsZJV6wHJiDpiCSoI01RYIWXjb+6T1+Xz1i0wnPzVsfSrTvmYyfb5stjkAV1L8Ks0dYEJsiK4BMsshEA==",
+      "version": "0.13.1",
+      "resolved": "https://registry.npmjs.org/@hivemagnus/hive-common/-/hive-common-0.13.1.tgz",
+      "integrity": "sha512-oCY1WYOKaZ8eqePs9DXg2xy1TNF3BbcbVmH/elE975d+AkZSMetowWkwnMQvl3/UcrkGORiHi2IhqirBw72EFA==",
       "dev": true,
       "license": "Apache-2.0",
       "dependencies": {
@@ -614,7 +614,7 @@
         "node": "^24.22.3 || ^26.13.1"
       },
       "peerDependencies": {
-        "hono": "^4.13.18"
+        "hono": "^4.13.18 || ^5.0.0"
       },
       "peerDependenciesMeta": {
         "hono": {
@@ -650,9 +650,9 @@
       }
     },
     "node_modules/@hivemagnus/emberfold": {
-      "version": "0.11.2",
-      "resolved": "https://registry.npmjs.org/@hivemagnus/emberfold/-/emberfold-0.11.2.tgz",
-      "integrity": "sha512-XcKujdDd4IR7fqL6P8rOS87sGqquTQHFTFfjz6wgvHAByhLr1YkNqwc2INHP0sfzXCY1YiyEJlLIyb8i4S4buA==",
+      "version": "0.11.3",
+      "resolved": "https://registry.npmjs.org/@hivemagnus/emberfold/-/emberfold-0.11.3.tgz",
+      "integrity": "sha512-85FDP5m7pS6EH3fb3Ke9htux/pH3qiT3l8DVgTPJsO0CSMRC1tzMnYBogLWtkb6+FURRq2Lbnt/HpXHMS2OMUw==",
       "dev": true,
       "license": "Apache-2.0",
       "dependencies": {
@@ -663,9 +663,9 @@
       }
     },
     "node_modules/@hivemagnus/magnus-contracts": {
-      "version": "5.0.0",
-      "resolved": "https://registry.npmjs.org/@hivemagnus/magnus-contracts/-/magnus-contracts-5.0.0.tgz",
-      "integrity": "sha512-PCrWW7A2H2eG1jKSKMFIJO5/B8GzalOhJy+cU3fGzQLbnGCq8Vc6YEkNbhZoSWb1AQ76d7m1o8vjW//jKf8hqQ==",
+      "version": "5.1.0",
+      "resolved": "https://registry.npmjs.org/@hivemagnus/magnus-contracts/-/magnus-contracts-5.1.0.tgz",
+      "integrity": "sha512-EJuVsvR7Dju4uHJDzJZq4LUxOqTvDv69oA7ET+f9VRwfw5PAj2rQGCHWa/QTI1y1P1i8RjAbxKMMC9AfZ9qn5Q==",
       "license": "Apache-2.0",
       "dependencies": {
         "openapi-fetch": "^0.17.0",
