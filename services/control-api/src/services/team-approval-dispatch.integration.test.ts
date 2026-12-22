@@ -81,6 +81,7 @@ describe.skipIf(!process.env['TEST_DATABASE_URL'])('Telegram approval through du
     await db.remoteCommand.deleteMany({ where: { nodeId: prefix } });
     await db.remediationExecution.deleteMany({ where: { ruleId: prefix } });
     await db.applicationObservation.deleteMany({ where: { nodeId: prefix } });
+    await db.remediationRule.update({ where: { id: prefix }, data: { agentDefinitionId: 'diagnostics.v1', input: '{}' } });
     await db.node.update({ where: { id: prefix }, data: { lastHeartbeatAt: new Date() } });
     await writeFile(configFile, JSON.stringify({ schemaVersion: 1, applications: [] }));
   });
@@ -213,11 +214,25 @@ describe.skipIf(!process.env['TEST_DATABASE_URL'])('Telegram approval through du
     expect((await db.remoteCommand.findUniqueOrThrow({ where: { id: command.id } })).status).toBe('FAILED');
   });
 
-  it.each(['review', 'dispatch', 'complete'] as const)('binds a generated draft through %s', async phase => {
+  it.each(['review', 'dispatch', 'complete', 'interrupted', 'missing-probe', 'unhealthy', 'verified-restart'] as const)('binds a generated draft through %s', async phase => {
     const { createSkill, updateSkillFile } = await import('./skill-service.js');
     const { readRunbookRevision } = await import('./runbook-revision.js');
     const name = 'review-' + phase;
-    await createSkill({ name, version: '0.1.0', tags: ['runbook'], proposal: { readme: 'Check uptime' } });
+    const restart = ['missing-probe', 'unhealthy', 'verified-restart'].includes(phase);
+    const applicationId = prefix + '.app';
+    if (restart) {
+      await db.remediationRule.update({ where: { id: prefix }, data: {
+        agentDefinitionId: 'restart-service.v1', input: JSON.stringify({ applicationId }),
+      } });
+      await writeFile(configFile, JSON.stringify({ schemaVersion: 1, applications: [{
+        id: applicationId, projectId: 'fixture', serviceId: 'fixture', nodeId: prefix,
+        baseUrl: 'https://fixture.invalid/', healthPath: '/health', restartService: 'fixture-app.service',
+      }] }));
+      if (phase !== 'missing-probe') await db.applicationObservation.create({ data: {
+        id: applicationId, projectId: 'fixture', serviceId: 'fixture', nodeId: prefix, status: 'fail', observedAt: new Date(),
+      } });
+    }
+    await createSkill({ name, version: '0.1.0', tags: ['runbook'], proposal: { readme: restart ? 'Restart fixture' : 'Check uptime' } });
     const draft = await readRunbookRevision(name);
     const anomaly = await db.anomalyEvent.create({ data: { nodeId: prefix, metric: 'cpu', value: 92, zScore: 4, mean: 30, stdDev: 15 } });
     const input = { anomalyEventId: anomaly.id, ruleId: prefix, triggeredBy: 'operator', draft };
@@ -241,9 +256,18 @@ describe.skipIf(!process.env['TEST_DATABASE_URL'])('Telegram approval through du
     }
     await approvals.recordTeamApproval(assertion);
     await remediation.reconcileRemediation();
+    if (phase === 'missing-probe') {
+      const failed = await db.remediationExecution.findUniqueOrThrow({ where: { id } });
+      expect(failed.status).toBe('failed');
+      expect(JSON.parse(failed.output!)).toMatchObject({ stage: 'admission', telegramDecisionId: payload.decision_id, recovery: expect.any(String) });
+      expect(await db.executionRun.count({ where: { id: 'remediation_' + id } })).toBe(0);
+      expect(fixture.execute).not.toHaveBeenCalled();
+      return;
+    }
     await rollout.executeRollout('remediation_' + id);
     const command = await db.remoteCommand.findFirstOrThrow({ where: { correlationId: 'remediation_' + id } });
-    expect(command.command).toBe('/usr/bin/uptime');
+    expect(command.command).toBe(restart ? '/usr/bin/systemctl' : '/usr/bin/uptime');
+    if (restart) expect(JSON.parse(command.args)).toEqual(['restart', 'fixture-app.service']);
     if (phase === 'dispatch') {
       await edit();
       await expect(fixture.processor!({ data: { commandId: command.id } })).rejects.toThrow(/Runbook missing or changed/);
@@ -254,9 +278,38 @@ describe.skipIf(!process.env['TEST_DATABASE_URL'])('Telegram approval through du
       const value = { commandId: payload.commandId, exitCode: 0, stdout: 'fixture success', stderr: '', durationMs: 1, truncated: false };
       return { success: true, data: { ...value, signature: createHmac('sha256', resultSecret).update(commandResultSigningPayload(value)).digest('hex') } };
     });
-    await fixture.processor!({ data: { commandId: command.id } });
+    if (phase === 'interrupted') {
+      fixture.execute.mockRejectedValueOnce(new Error('Contact lost'));
+      await expect(fixture.processor!({ data: { commandId: command.id } })).rejects.toThrow('Contact lost');
+    } else {
+      await fixture.processor!({ data: { commandId: command.id } });
+    }
     await db.node.update({ where: { id: prefix }, data: { lastHeartbeatAt: new Date(Date.now() + 100) } });
+    if (restart) {
+      await rollout.executeRollout('remediation_' + id);
+      await remediation.reconcileRemediation();
+      expect((await db.remediationExecution.findUniqueOrThrow({ where: { id } })).status).toBe('running');
+      await db.applicationObservation.update({ where: { id: applicationId }, data: {
+        status: phase === 'verified-restart' ? 'pass' : 'fail', observedAt: new Date(Date.now() + 100),
+      } });
+      if (phase === 'unhealthy') await db.rolloutTarget.updateMany({
+        where: { rolloutId: 'remediation_' + id }, data: { startedAt: new Date(Date.now() - 250_000) },
+      });
+    }
     await rollout.executeRollout('remediation_' + id);
+    if (phase === 'interrupted' || phase === 'unhealthy') {
+      await remediation.reconcileRemediation();
+      await remediation.reconcileRemediation();
+      const failed = await db.remediationExecution.findUniqueOrThrow({ where: { id } });
+      expect(failed.status).toBe('failed');
+      expect(JSON.parse(failed.output!)).toMatchObject({
+        recovery: expect.stringContaining('Do not replay'), telegramDecisionId: payload.decision_id,
+        targets: [{ commandId: command.id, status: 'failed', error: expect.any(String) }],
+      });
+      expect(fixture.execute).toHaveBeenCalledTimes(1);
+      expect(await db.remoteCommand.count({ where: { correlationId: 'remediation_' + id } })).toBe(1);
+      return;
+    }
     await remediation.reconcileRemediation();
     expect((await db.remediationExecution.findUniqueOrThrow({ where: { id } })).status).toBe('completed');
     expect(fixture.execute).toHaveBeenCalledTimes(1);
