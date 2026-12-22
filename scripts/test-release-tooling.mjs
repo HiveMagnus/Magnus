@@ -4,7 +4,8 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { buildManifest, changelogSection, checkRelease } from './check-release-manifest.mjs';
+import { buildManifest, changelogSection, checkRelease, releaseFiles } from './check-release-manifest.mjs';
+import { releaseEnvChangeSchema, releaseManifestSchema } from '../packages/contracts/src/release.ts';
 import { checkLucentPair } from './check-pinned-install.mjs';
 import { bumpVersion } from './bump-version.mjs';
 import { checkVersions } from './check-container-runtime.mjs';
@@ -31,6 +32,15 @@ function fixture(t) {
 test('the committed release manifest is current', async () => {
   const { problems } = await checkRelease(repo);
   assert.deepEqual(problems, []);
+});
+
+test('the installer can read the current manifest and all declared environment additions, including future releases', () => {
+  releaseManifestSchema.parse(buildManifest(repo));
+  for (const [version, notes] of releaseFiles(repo)) {
+    for (const change of [...(notes.newRequiredEnv ?? []), ...(notes.newOptionalEnv ?? [])]) {
+      assert.doesNotThrow(() => releaseEnvChangeSchema.parse(change), `Invalid setting ${change.name} in release/${version}.json`);
+    }
+  }
 });
 
 test('upcoming migration ownership leaves the published manifest unchanged', async (t) => {

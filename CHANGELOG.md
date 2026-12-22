@@ -6,7 +6,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## [5.1.0] - 2026-12-22
+
 ### Added
+
+- Preview, verify and record individual Hive node callback migrations. Keep
+  the existing key and hostname while moving to the server's HTTPS origin.
 
 - Optional offline `magnus-server retired-history` previews retired Security Fusion
   records. Purging requires an exact backup, isolated restore and rollback rehearsal.
@@ -22,6 +27,8 @@ All notable changes to this project are documented in this file. The format is b
   endpoint. Current export metrics and Cindertrace records remain separate.
 
 ### Fixed
+
+- Update the server and standalone installer dependency locks to use the patched mysql2 driver.
 
 - Generated skills and runbooks now start as drafts that refuse execution.
   The server marks drafts in the skill list and blocks their publication, push,
@@ -44,6 +51,8 @@ All notable changes to this project are documented in this file. The format is b
   requires the matching pre-upgrade database backup.
 
 ### Changed
+
+- Stage Ardent 3.10.5 with Emberfold 0.11.3. Keep the reviewed Lucent pairing for earlier stopped profiles.
 
 - The standalone dashboard retirement guide includes a read-only
   [verification script](docs/DASHBOARD_RETIREMENT.md) for declared Linux services,
