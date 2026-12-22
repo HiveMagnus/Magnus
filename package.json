@@ -36,7 +36,7 @@
   },
   "scripts": {
     "build": "npm run build -w @hivemagnus/magnus-contracts -w @hivemagnus/magnus-oathweave -w @hivemagnus/magnus-skills -w @hivemagnus/magnus-agent -w @hivemagnus/magnus-server -w @hivemagnus/magnus-fleet-gateway -w @hivemagnus/magnus",
-    "test": "npm run test --workspaces --if-present && npm run test:native-artifact",
+    "test": "npm run test --workspaces --if-present && npm run test:native-artifact && node --test scripts/test-dashboard-retirement.mjs",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "openapi:check": "node scripts/check-openapi-contract.mjs",
     "lockfile:check": "node scripts/validate-lockfile.mjs",
@@ -107,6 +107,7 @@
     "openapi-typescript": "7.13.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
-    "yaml": "2.9.1"
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
   }
 }

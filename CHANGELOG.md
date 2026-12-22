@@ -31,6 +31,12 @@ All notable changes to this project are documented in this file. The format is b
   API documentation now identifies the browser sign-in path. Retention reports
   label historical Security Fusion records separately from Cindertrace.
 
+### Changed
+
+- The standalone dashboard retirement guide includes a read-only
+  [verification script](docs/DASHBOARD_RETIREMENT.md) for declared Linux services,
+  containers, launchers and listeners.
+
 ## [5.0.0] - 2026-12-21
 
 ### Added
