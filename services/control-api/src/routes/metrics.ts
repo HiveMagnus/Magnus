@@ -22,19 +22,10 @@ const counters = {
   webhooksFailed: 0,
   dbReadRetries: 0,
   rateLimiterFailures: 0,
-  securityFusionEvidenceAccepted: 0,
-  securityFusionEvidenceRejected: 0,
-  securityFusionEvidenceTruncated: 0,
-  securityFusionRelationshipTruncated: 0,
-  securityFusionEvidenceDeleted: 0,
-  securityFusionCasesArchived: 0,
-  securityFusionCasesDeleted: 0,
 };
 const gauges = {
   securityExportBacklog: 0,
   securityExportOldestAgeSeconds: 0,
-  securityFusionEvidenceReconciliationMismatchedCases: 0,
-  securityFusionEvidenceQuarantinedArtifacts: 0,
 };
 
 const histogramBuckets = [5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000];

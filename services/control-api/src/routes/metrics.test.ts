@@ -52,7 +52,10 @@ describe('Prometheus route latency series', () => {
       expect((await metricsRouter.request('/', { headers: { authorization: `Bearer ${'x'.repeat(40)}` } })).status).toBe(401);
       const response = await metricsRouter.request('/', { headers: { authorization: `Bearer ${'m'.repeat(40)}` } });
       expect(response.status).toBe(200);
-      const series = (await response.text()).split('\n').filter(line => line.startsWith('magnus_http_route_duration_ms_count{'));
+      const text = await response.text();
+      expect(text).not.toContain('magnus_security_fusion_');
+      expect(text).toContain('magnus_security_export_failures');
+      const series = text.split('\n').filter(line => line.startsWith('magnus_http_route_duration_ms_count{'));
       expect(series.length).toBeLessThanOrEqual(502);
       expect(series.some(line => line.includes('route="other",outcome="4xx"'))).toBe(true);
       expect(series.some(line => line.includes('route="other",outcome="2xx"'))).toBe(true);

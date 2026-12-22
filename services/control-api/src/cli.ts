@@ -332,6 +332,13 @@ async function run(argv: readonly string[]): Promise<number> {
     case 'migrations':
       loadEnvFiles(options.envFiles);
       return commandMigrations(options.formatGiven ? options.format : 'table');
+    case 'retired-history': {
+      if (options.yes || options.migrate || options.label !== undefined || options.formatGiven)
+        throw new UsageError('retired-history does not accept global write or format flags');
+      loadEnvFiles(options.envFiles);
+      const { commandRetiredHistory } = await import('./cli/retired-history.js');
+      return commandRetiredHistory(options.passthrough, MIGRATIONS_DIR);
+    }
     case 'backup':
       loadEnvFiles(options.envFiles);
       return commandBackup(options.label);
