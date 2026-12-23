@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+### Security
+
+- Update Hono to 5.0.5 and the nested Ardent copy to 4.13.28 (GHSA-mw99-gmf7-9h45).
+  HEAD requests to live log and fleet event streams now release their subscriptions and timers.
+
 ## [5.1.0] - 2026-12-22
 
 ### Added

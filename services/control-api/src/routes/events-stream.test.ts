@@ -31,6 +31,16 @@ vi.mock('../middleware/oathweave.js', () => ({
 const { eventsStreamRouter } = await import('./events-stream.js');
 
 describe('events SSE stream cleanup', () => {
+  it('releases the fleet event subscription and session watcher on HEAD', async () => {
+    bus.off.mockClear();
+    watch.stop.mockClear();
+    const response = await eventsStreamRouter.request('/', { method: 'HEAD' });
+    expect(response.status).toBe(200);
+    expect(response.body).toBeNull();
+    expect(bus.off).toHaveBeenCalledOnce();
+    expect(watch.stop).toHaveBeenCalledOnce();
+  });
+
   it('unsubscribes when the client cancels the stream', async () => {
     bus.off.mockClear();
     const response = await eventsStreamRouter.request('/');

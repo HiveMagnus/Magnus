@@ -34,6 +34,16 @@ describe('log SSE stream cleanup', () => {
     vi.restoreAllMocks();
   });
 
+  it('releases the heartbeat, session watcher and log subscription on HEAD', async () => {
+    const clear = vi.spyOn(globalThis, 'clearInterval');
+    const response = await logsRouter.request('/stream', { method: 'HEAD' });
+    expect(response.status).toBe(200);
+    expect(response.body).toBeNull();
+    expect(bus.listeners.size).toBe(0);
+    expect(watch.stop).toHaveBeenCalledOnce();
+    expect(clear).toHaveBeenCalledOnce();
+  });
+
   it('delivers log entries and unsubscribes when the client cancels', async () => {
     const response = await logsRouter.request('/stream');
     const reader = response.body!.getReader();
