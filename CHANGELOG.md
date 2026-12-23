@@ -6,6 +6,23 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## [5.2.0] - 2026-12-23
+
+### Added
+
+- Stage Ardent 3.11.0 and expose the agent access report through the existing
+  authenticated status relay. Update the generated client and review the
+  Lucent archives for this core. Keep predecessor compatibility pins.
+
+### New environment variables
+
+None.
+
+### Migration impact
+
+No new migrations. Review retained extension compatibility before upgrading a
+profile. See [upgrade guidance](UPGRADING.md#520).
+
 ### Security
 
 - Update Hono to 5.0.5 and the nested Ardent copy to 4.13.28 (GHSA-mw99-gmf7-9h45).

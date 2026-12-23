@@ -23,9 +23,9 @@ export type ArdentExtensionBundle = { manifest: ArdentExtensionManifest; text: s
 // pin-only:begin (CI treats a change to the reviewed pins alone as pin-only; scripts/classify-pin-only.mjs)
 /** Released archive and installed tree verified for the Ardent core version in `lucentCore`. */
 export const reviewedLucent = {
-  name: '@hivemagnus/lucent', version: '0.4.0',
-  integrity: 'sha512-PuTekST5PNsjXQFSeKUALX7B6rqsDYqWgXEfLk7XW/k0DYUPEEi4HdQB4HjIrmOV11N341+5JhMBf4wnnKOWYg==',
-  packageTreeSha256: 'c845fe02cc92b51edbe2f18b944de71466660bb3da862a35edab0325f69e03cb',
+  name: '@hivemagnus/lucent', version: '0.6.0',
+  integrity: 'sha512-d668HzNXOVIt4F2RLW+8A5Xz0QGt/dphDpoB2mHa6TLUUe24Tlh82D8m7H9eGJKOES/5NkZzA3zTHbEVx5THTw==',
+  packageTreeSha256: '54c1607be6aeaa7d3e7ba89ec47f6bbd08ca7ae53176da27a39f8d26b05e539a',
 } as const;
 const reviewedLucent030 = {
   name: '@hivemagnus/lucent', version: '0.3.0',
@@ -33,13 +33,28 @@ const reviewedLucent030 = {
   packageTreeSha256: 'f5bdbf1324a2fcab7fba84713fcf27569cab5dd4f2b3f62ca31cc444f84f6b54',
 } as const;
 /** The Ardent release New Agent stages with the reviewed Lucent. */
-export const lucentCore = '3.10.5';
+export const lucentCore = '3.11.0';
 
 /**
  * Earlier reviewed Lucent releases and the Ardent core each was reviewed with. A stopped profile on one of these
  * pairs is still recognized, and an Ardent upgrade replaces the archive with the current reviewed release.
  */
 export const previouslyReviewedLucent = [
+  { core: '3.10.5',
+    name: '@hivemagnus/lucent', version: '0.4.0',
+    integrity: 'sha512-PuTekST5PNsjXQFSeKUALX7B6rqsDYqWgXEfLk7XW/k0DYUPEEi4HdQB4HjIrmOV11N341+5JhMBf4wnnKOWYg==',
+    packageTreeSha256: 'c845fe02cc92b51edbe2f18b944de71466660bb3da862a35edab0325f69e03cb',
+  },
+  { core: '3.11.0',
+    name: '@hivemagnus/lucent', version: '0.5.0',
+    integrity: 'sha512-TFjCnBlvGGzuRhPAZ+LchPyAly3XqYKwQz/Faz3Qk9fVCasG1JSVIPJ7irKdql8T29F/7TIdpLSNDLVpOQ8hcA==',
+    packageTreeSha256: 'f6f9f2d435e8351ffaf1afffced0c6ed378fb3cbf5a7e48b888aadc0364560bd',
+  },
+  { core: '3.11.0',
+    name: '@hivemagnus/lucent', version: '0.4.0',
+    integrity: 'sha512-PuTekST5PNsjXQFSeKUALX7B6rqsDYqWgXEfLk7XW/k0DYUPEEi4HdQB4HjIrmOV11N341+5JhMBf4wnnKOWYg==',
+    packageTreeSha256: 'c845fe02cc92b51edbe2f18b944de71466660bb3da862a35edab0325f69e03cb',
+  },
   { core: '3.10.4',
     name: '@hivemagnus/lucent', version: '0.4.0',
     integrity: 'sha512-PuTekST5PNsjXQFSeKUALX7B6rqsDYqWgXEfLk7XW/k0DYUPEEi4HdQB4HjIrmOV11N341+5JhMBf4wnnKOWYg==',
