@@ -25,6 +25,18 @@ The rules every upgrade path follows:
   `slow` or `one-way`). Upgrades print slow and one-way migrations and wait for confirmation
   (`--yes`). Startup auto-migrate refuses them unless `MAGNUS_AUTO_MIGRATE_ALLOW_SLOW=true` is set.
 
+## 5.2.0
+
+Upgrade the server and its node agents together. The agent stages Ardent 3.11.0.
+Run the normal profile compatibility check before activating it. A retained
+extension must support the new core. The agent recognizes the reviewed Lucent
+0.4.0, 0.5.0 and 0.6.0 archives with that core and selects 0.6.0 for new work.
+Existing profiles keep their configured behavior until the host operator sets
+the optional task policy. Review the authenticated status in Fleet or Studio.
+
+No new environment variables or database migrations are required. Follow the
+[5.1.0 instructions](#510) when upgrading from an earlier release.
+
 ## 5.1.0
 
 Back up PostgreSQL before migrating. This release adds a callback journal without
