@@ -103,7 +103,7 @@
     "@apidevtools/swagger-parser": "13.1.0",
     "@hivemagnus/ardent": "3.10.5",
     "eslint": "10.17.0",
-    "hono": "5.0.3",
+    "hono": "5.0.5",
     "openapi-typescript": "7.13.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
