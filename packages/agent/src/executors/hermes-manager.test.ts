@@ -1,4 +1,4 @@
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -187,6 +187,30 @@ exit 1
       const response = await hermesRoutes.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{not json' });
       expect(response.status, path).toBe(400);
     }
+  });
+
+  it.each(['receipt', 'source', 'broken link', 'unreadable layout'])('holds core changes with a transfer %s', async kind => {
+    const marker = join(home, 'cron', 'ardent-transfer');
+    if (kind === 'source') {
+      const directory = join(home, 'hermes-agent', 'cron');
+      await mkdir(directory, { recursive: true });
+      await writeFile(join(directory, 'ardent_transfer_fence.py'), '# fixture');
+    } else if (kind === 'unreadable layout') {
+      await writeFile(join(home, 'cron'), 'unexpected');
+    } else {
+      await mkdir(join(home, 'cron'), { recursive: true });
+      if (kind === 'receipt') await mkdir(marker);
+      else await symlink('absent', marker);
+    }
+    for (const path of ['/update', '/install', '/uninstall']) {
+      const response = await hermesRoutes.request(path, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hermesHome: home, hermesBin: bin, confirm: true }),
+      });
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({ error: { code: 'HERMES_TRANSFER_HOLD' } });
+    }
+    await expect(readFile(join(home, 'calls'))).rejects.toMatchObject({ code: 'ENOENT' });
   });
 
   it('uses unattended Hermes uninstall flags while preserving configuration by default', async () => {

@@ -1,5 +1,15 @@
 # Upgrading Magnus
 
+## Hermes scheduler transfers
+
+Starting with 5.2.1, check-only version queries remain available. The node agent holds managed
+core updates, installation and removal when it finds a transfer directory or the native scheduler
+fence. This includes fleet bootstrap updates. A source change can invalidate the signed transfer
+even if Hermes stays stopped. Before a coordinated update, back up both schedulers, reconcile
+outstanding work and review the new admission checks and signed source identities. Require
+one owner per job and verify the next execution and delivery receipts. Never clear a marker,
+rewrite an epoch or replay a held delivery to make an update pass.
+
 ## Choose your installation
 
 - **Hive-managed server** — follow the [Hive upgrade guide](https://github.com/HiveMagnus/Hive/blob/main/UPGRADING.md).

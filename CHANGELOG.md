@@ -6,6 +6,16 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## [5.2.1] - 2026-12-24
+
+### Fixed
+
+- Hold managed Hermes core updates, reinstalls and removal when a scheduler transfer is present. Preserve the signed ownership checks on the retired scheduler.
+
+### Migration impact
+
+No schema changes. No new or removed environment variables.
+
 ## [5.2.0] - 2026-12-23
 
 ### Added

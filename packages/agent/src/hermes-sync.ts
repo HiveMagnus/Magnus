@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { assertHermesCoreMutable } from './hermes-transfer-guard.js';
 import { config } from 'dotenv';
 import { createHash, randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
@@ -573,6 +574,7 @@ async function coreUpdate(): Promise<void> {
         throw new Error('Installed core has no matching native update receipt');
       evidence.nativeReceiptSha256 = digest(receiptBytes);
     } else {
+      await assertHermesCoreMutable(home);
       const help = await runHermes(bin, home, ['update', '--help']);
       if (!help.includes('--plan')) throw new Error('Hermes updater lacks the read-only fleet plan');
       await runHermes(bin, home, ['update', '--plan'], 2 * 60_000);
@@ -602,6 +604,7 @@ async function coreUpdate(): Promise<void> {
             await lchown(script, owner.uid, owner.gid);
             await lchown(tempDir, owner.uid, owner.gid);
           }
+          await assertHermesCoreMutable(home);
           await runAsOwner('/usr/bin/bash', home, [script, '--commit', slot.commit, '--non-interactive', '--skip-setup', '--hermes-home', home,
             '--dir', checkout], 90 * 60_000);
         } finally { await removeTree(tempDir); }
@@ -610,6 +613,7 @@ async function coreUpdate(): Promise<void> {
       if (!updatedHelp.includes('--channel') || !updatedHelp.includes('--backup'))
         throw new Error('Updated Hermes lacks stable-channel backup support');
       await runHermes(bin, home, ['update', '--channel', 'stable', '--plan'], 2 * 60_000);
+      await assertHermesCoreMutable(home);
       await runHermes(bin, home, ['update', '--channel', 'stable', '--backup', '--yes'], 110 * 60_000);
       const head = (await runAsOwner('/usr/bin/git', home, ['-C', checkout, 'rev-parse', 'HEAD'])).trim();
       if (head !== slot.commit) throw new Error('Stable channel moved beyond the admitted rollout commit');

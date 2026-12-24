@@ -1,0 +1,9 @@
+{
+  "summary": "Protect scheduler transfer ownership during managed Hermes core changes.",
+  "breaking": false,
+  "minUpgradeFrom": "4.0.0",
+  "newRequiredEnv": [],
+  "newOptionalEnv": [],
+  "removedEnv": [],
+  "migrations": []
+}

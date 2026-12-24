@@ -1,3 +1,4 @@
+import { assertHermesCoreMutable, HermesTransferHold } from '../hermes-transfer-guard.js';
 import { spawn } from 'node:child_process';
 import { access, chmod, lchown, mkdtemp, readFile, readdir, realpath, stat, writeFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
@@ -1201,6 +1202,7 @@ export async function collectHermesState(
 }
 
 function errorResponse(c: Context, err: unknown): Response {
+  if (err instanceof HermesTransferHold) return c.json({ success: false, error: { code: 'HERMES_TRANSFER_HOLD', message: err.message } }, 409);
   const message = err instanceof Error ? err.message : String(err);
   return c.json({ success: false, error: { code: 'HERMES_OPERATION_FAILED', message: redact(message) } }, 500);
 }
@@ -1260,6 +1262,7 @@ hermesRoutes.post('/install', async (c) => {
   if (!parsed.success) return c.json({ success: false, error: { code: 'VALIDATION_ERROR', message: parsed.error.message } }, 400);
   try {
     const { home } = target(parsed.data);
+    await assertHermesCoreMutable(home);
     const result = await runPinnedHermesInstaller(home, parsed.data.skipBrowser);
     forgetHermesVersionProbes();
     if (result.code !== 0) throw new Error(redact(result.stderr || result.stdout || 'Official Hermes installer failed'));
@@ -1274,6 +1277,7 @@ hermesRoutes.post('/update', async (c) => {
   const parsed = updateSchema.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ success: false, error: { code: 'VALIDATION_ERROR', message: parsed.error.message } }, 400);
   try {
+    if (!parsed.data.checkOnly) await assertHermesCoreMutable(target(parsed.data).home);
     const args = ['update'];
     if (parsed.data.checkOnly) args.push('--check');
     else if (parsed.data.backup) args.push('--backup');
@@ -1291,6 +1295,7 @@ hermesRoutes.post('/uninstall', async (c) => {
   const parsed = uninstallSchema.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ success: false, error: { code: 'VALIDATION_ERROR', message: parsed.error.message } }, 400);
   try {
+    await assertHermesCoreMutable(target(parsed.data).home);
     await runHermes(parsed.data, ['gateway', 'stop'], 30_000);
     const args = parsed.data.keepConfiguration ? ['uninstall', '--yes'] : ['uninstall', '--full', '--yes'];
     const result = await runHermes(parsed.data, args, 5 * 60_000);

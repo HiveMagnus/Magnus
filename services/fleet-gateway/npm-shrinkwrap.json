@@ -1,19 +1,19 @@
 {
   "name": "@hivemagnus/magnus-fleet-gateway",
-  "version": "5.2.0",
+  "version": "5.2.1",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "@hivemagnus/magnus-fleet-gateway",
-      "version": "5.2.0",
+      "version": "5.2.1",
       "bundleDependencies": [
         "@hivemagnus/magnus-oathweave"
       ],
       "license": "Apache-2.0",
       "dependencies": {
         "@hivemagnus/hive-common": "^0.14.0",
-        "@hivemagnus/magnus-oathweave": "5.2.0",
+        "@hivemagnus/magnus-oathweave": "5.2.1",
         "@hono/node-server": "^2.1.13",
         "hono": "5.0.5",
         "jose": "^6.3.1",
@@ -58,7 +58,7 @@
       }
     },
     "node_modules/@hivemagnus/magnus-oathweave": {
-      "version": "5.2.0",
+      "version": "5.2.1",
       "inBundle": true,
       "license": "Apache-2.0",
       "engines": {
