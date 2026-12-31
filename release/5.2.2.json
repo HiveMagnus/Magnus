@@ -1,0 +1,9 @@
+{
+  "summary": "Stage Ardent 3.11.1 with WebSocket denial-of-service fixes for managed installations.",
+  "breaking": false,
+  "minUpgradeFrom": "4.0.0",
+  "newRequiredEnv": [],
+  "newOptionalEnv": [],
+  "removedEnv": [],
+  "migrations": []
+}
