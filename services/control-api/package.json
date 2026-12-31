@@ -106,7 +106,7 @@
     "yaml": "2.9.1",
     "zod": "^4.6.7",
     "@hivemagnus/magnus-skills": "5.2.2",
-    "prisma": "^7.10.1"
+    "prisma": "^8.0.1"
   },
   "bundleDependencies": [
     "@hivemagnus/magnus-oathweave"
