@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import test from 'node:test';
 import { checkArdentPins, compareVersions, pinnedArdentVersions } from './check-ardent-latest.mjs';
@@ -29,4 +30,14 @@ test('fails when the pins disagree or are ranges', () => {
 test('the repository pins agree with each other', () => {
   const found = pinnedArdentVersions(resolve(import.meta.dirname, '..'));
   assert.equal(new Set(Object.values(found)).size, 1, JSON.stringify(found));
+});
+
+test('Ardent development locks include the WebSocket DoS fixes', () => {
+  for (const file of ['package-lock.json', 'packages/agent/npm-shrinkwrap.json']) {
+    const { packages } = JSON.parse(readFileSync(resolve(import.meta.dirname, '..', file), 'utf8'));
+    for (const [path, entry] of Object.entries(packages)) {
+      if (!path.endsWith('node_modules/ws')) continue;
+      assert.ok(compareVersions(entry.version, '8.23.4') >= 0, `${file}: ${path}@${entry.version}`);
+    }
+  }
 });
