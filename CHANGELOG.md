@@ -6,6 +6,21 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## [5.2.2] - 2026-12-31
+
+### Security
+
+- Stage Ardent 3.11.1 with ws 8.23.4 for Mattermost connections. Keep Lucent
+  0.6.0 and recognize the previous pairing with Ardent 3.11.0 during upgrades.
+
+### New environment variables
+
+None.
+
+### Migration impact
+
+No schema changes. Upgrade existing managed Ardent profiles separately.
+
 ## [5.2.1] - 2026-12-24
 
 ### Fixed

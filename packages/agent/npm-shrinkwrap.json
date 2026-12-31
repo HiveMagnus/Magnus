@@ -1,15 +1,15 @@
 {
   "name": "@hivemagnus/magnus-agent",
-  "version": "5.2.1",
+  "version": "5.2.2",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "@hivemagnus/magnus-agent",
-      "version": "5.2.1",
+      "version": "5.2.2",
       "license": "Apache-2.0",
       "dependencies": {
-        "@hivemagnus/magnus-contracts": "5.2.1",
+        "@hivemagnus/magnus-contracts": "5.2.2",
         "@hono/node-server": "^2.1.13",
         "dotenv": "^18.0.10",
         "fast-xml-parser": "5.12.1",
@@ -25,7 +25,7 @@
         "magnus-agent": "dist/index.js"
       },
       "devDependencies": {
-        "@hivemagnus/ardent": "3.11.0",
+        "@hivemagnus/ardent": "3.11.1",
         "@types/node": "^24.19.5",
         "@types/tar-stream": "^3.1.5",
         "tsx": "^4.23.16",
@@ -567,9 +567,9 @@
       }
     },
     "node_modules/@hivemagnus/ardent": {
-      "version": "3.11.0",
-      "resolved": "https://registry.npmjs.org/@hivemagnus/ardent/-/ardent-3.11.0.tgz",
-      "integrity": "sha512-LXSqxkRJhnWabyudZsf7bkeUoO6RbsLEKCkwuFALIiu+nrDXrr8p1CYxX5/tJf08ZKeuazArzjDgKoZOsO4O6w==",
+      "version": "3.11.1",
+      "resolved": "https://registry.npmjs.org/@hivemagnus/ardent/-/ardent-3.11.1.tgz",
+      "integrity": "sha512-Iuf28GsvytW2BXScrprMr2amaPI7/Lh2PX0c6trwY9yOzRu8c7pxSzC1upVVtTb2+lKgck6uyQUsRdUWTIurtA==",
       "dev": true,
       "license": "Apache-2.0",
       "workspaces": [
@@ -590,7 +590,7 @@
         "marked": "18.1.1",
         "parse5": "8.1.1",
         "pdfmake": "0.3.13",
-        "ws": "^8.23.0",
+        "ws": "^8.23.4",
         "yaml": "2.9.1",
         "zod": "^4.6.7"
       },
@@ -663,9 +663,9 @@
       }
     },
     "node_modules/@hivemagnus/magnus-contracts": {
-      "version": "5.2.1",
-      "resolved": "https://registry.npmjs.org/@hivemagnus/magnus-contracts/-/magnus-contracts-5.2.1.tgz",
-      "integrity": "sha512-gc7jObo4zVIkPWVU9p1GMI51ZjlO/2/KrC2cy4pLs5MoMAvAsVqTQgRVJW1djidfcuIbJsd3CL26ExZbyWEt+g==",
+      "version": "5.2.2",
+      "resolved": "https://registry.npmjs.org/@hivemagnus/magnus-contracts/-/magnus-contracts-5.2.2.tgz",
+      "integrity": "sha512-687JZLs+E/pvQXaPOzKKlqTycLDmYbUQzbRE55m+mE0gKja572C+s44zk+FDEogdNMXcYjDX2vB2XYkvxksatA==",
       "license": "Apache-2.0",
       "dependencies": {
         "openapi-fetch": "^0.17.0",
