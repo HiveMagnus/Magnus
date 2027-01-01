@@ -1,0 +1,9 @@
+{
+  "summary": "Migrate the control API to Prisma 8 and update SSH support. Back up PostgreSQL before adopting the new contract metadata.",
+  "breaking": false,
+  "minUpgradeFrom": "4.0.0",
+  "newRequiredEnv": [],
+  "newOptionalEnv": [],
+  "removedEnv": [],
+  "migrations": ["20270101204500_prisma_contract_metadata"]
+}

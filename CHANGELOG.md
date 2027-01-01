@@ -6,11 +6,27 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## [5.3.0] - 2027-01-01
+
 ### Changed
 
-- Move all server models to Prisma 8 and remove the Prisma 7 client and CLI.
-  Apply packaged SQL under a PostgreSQL lock and preserve the migration ledger.
-  [Back up before adoption](UPGRADING.md#prisma-8-adoption).
+- Move all control API models to Prisma 8. The packaged server applies SQL
+  under a PostgreSQL advisory lock and checks the migration history before
+  signing the contract. Installations no longer need the Prisma 7 client,
+  CLI or native migration engine.
+- Upgrade SSH support to ssh2 2.0.0 and refresh the standalone package locks.
+
+### New environment variables
+
+None.
+
+### Migration impact
+
+- Back up PostgreSQL before upgrading. The first migration adds the
+  `prisma` metadata schema and requires permission to create it. All 20
+  application migrations retain their original checksums.
+- To roll back, restore the matching pre-upgrade dump and reconcile later
+  writes. See [Prisma 8 adoption](UPGRADING.md#prisma-8-adoption).
 
 ## [5.2.2] - 2026-12-31
 
