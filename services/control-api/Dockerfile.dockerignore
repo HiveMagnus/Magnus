@@ -23,3 +23,4 @@
 **/certs
 **/audit-logs
 services/control-api/src/db/generated
+services/control-api/src/db/contract

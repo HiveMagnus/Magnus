@@ -29,8 +29,8 @@ export const USAGE = `Usage: magnus-server [command] [options]
 Commands:
   start         Start the API server (default)
   check         Validate configuration and reach PostgreSQL and Redis; list enabled integrations
-  migrate       Apply pending migrations (prisma migrate deploy) and base data
-  verify-migrations Verify exact completed migration checksums without applying changes
+  migrate       Apply pending migrations (prisma7 migrate deploy) and base data
+  verify-migrations Verify migration checksums and the Prisma 8 signature without applying changes
   verify-initialization Verify migrations and committed base initialization without changes
   migrations    Show applied and pending migrations with their impact notes
   retired-history  Preview retirement of historical local Security Fusion rows. See retired-history --help

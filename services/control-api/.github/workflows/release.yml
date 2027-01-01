@@ -39,7 +39,7 @@ jobs:
           cd ../magnus-skills && npm ci && npm run build
 
       - name: Generate Prisma client
-        run: npx prisma generate
+        run: npm run db:generate
 
       - name: Build
         run: npm run build

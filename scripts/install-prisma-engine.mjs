@@ -33,11 +33,12 @@ export function verifyInstalled(bytes, arch) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const fromApp = createRequire(resolve(process.argv[2], 'package.json'));
-  const fromCli = createRequire(fromApp.resolve('prisma/package.json'));
+  const fromWrapper = createRequire(fromApp.resolve('@prisma/prisma7/package.json'));
+  const fromCli = createRequire(fromWrapper.resolve('prisma/package.json'));
   const fromEngines = createRequire(fromCli.resolve('@prisma/engines/package.json'));
   const directory = dirname(fromCli.resolve('@prisma/engines/package.json'));
   const { enginesVersion: revision } = fromEngines('@prisma/engines-version');
-  const { version } = fromApp('prisma/package.json');
+  const { version } = fromCli('prisma/package.json');
   const expected = process.arch === 'x64' ? 'schema-engine-debian-openssl-3.0.x' : 'schema-engine-linux-arm64-openssl-3.0.x';
   const names = readdirSync(directory).filter(name => name.startsWith('schema-engine'));
   assert.deepEqual(names, [expected]);

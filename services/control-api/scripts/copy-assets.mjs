@@ -8,5 +8,6 @@ import { linkInto } from '../../../packages/oathweave/scripts/link-into-consumer
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 cpSync(join(root, 'src', 'ai'), join(root, 'dist', 'ai'), { recursive: true });
+cpSync(join(root, 'src/db/contract/contract.json'), join(root, 'dist/db/contract/contract.json'));
 chmodSync(join(root, 'dist', 'cli.js'), 0o755);
 linkInto(root);

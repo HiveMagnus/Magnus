@@ -68,6 +68,18 @@ while [ $# -gt 0 ]; do if [ "$1" = "--file" ]; then printf PGDMP > "$2"; fi; shi
     expect(readdirSync(backupDir).filter(file => file.endsWith('.dump'))).toHaveLength(1);
   });
 
+  it('backs up once before adopting an unsigned database with no pending SQL', async () => {
+    let signed = false;
+    const result = await autoMigrate({
+      databaseUrl: target.href, migrationsDir, backupDir: join(work, 'adopt'), version: '1.1.1', pgDump: fakePgDump,
+      needsContract: async () => !signed, migrate: async () => { signed = true; },
+      settings: { autoMigrateBackup: true, autoMigrateAllowSlow: false },
+    });
+    expect(signed).toBe(true);
+    expect(result.backup?.file).toMatch(/\.dump$/);
+    expect(result.backup?.reused).toBeFalsy();
+  });
+
   it('refuses a database with a failed migration without dumping again', async () => {
     mkdirSync(join(migrationsDir, '3_broken'), { recursive: true });
     writeFileSync(join(migrationsDir, '3_broken', 'migration.sql'), 'SELECT 1;');
@@ -80,7 +92,7 @@ while [ $# -gt 0 ]; do if [ "$1" = "--file" ]; then printf PGDMP > "$2"; fi; shi
     await expect(autoMigrate({
       databaseUrl: target.toString(), migrationsDir, backupDir, version: '1.1.1', pgDump: fakePgDump, log: () => undefined,
       migrate: async () => { migrations++; }, settings: { autoMigrateBackup: true, autoMigrateAllowSlow: false },
-    })).rejects.toThrow(/3_broken failed earlier.*prisma migrate resolve/s);
+    })).rejects.toThrow(/3_broken failed earlier.*prisma7 migrate resolve/s);
     expect(migrations).toBe(0);
     expect(existsSync(backupDir)).toBe(false);
   });

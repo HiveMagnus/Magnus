@@ -97,7 +97,7 @@ export function failedMigrationAdvice(failed: readonly string[]): string {
   return [
     `migration(s) ${failed.join(', ')} failed earlier and are still marked as failed in _prisma_migrations; the database may be half-migrated.`,
     'Restore the dump taken before that attempt (`magnus restore <dump>`, or `magnus-server restore <dump> --env-file <file>` with the server stopped),',
-    'or repair the schema by hand and then mark the migration with `npx prisma migrate resolve --rolled-back <name>` (or `--applied <name>`).',
+    'or repair the schema by hand and then mark the migration with `npx prisma7 migrate resolve --rolled-back <name>` (or `--applied <name>`).',
   ].join(' ');
 }
 
@@ -130,7 +130,7 @@ export const runCommand: CommandRunner = (command, args, options = {}) => new Pr
 /** Absolute path of the prisma CLI installed next to magnus-server. */
 export function prismaCliPath(): string {
   const require = createRequire(import.meta.url);
-  return join(dirname(require.resolve('prisma/package.json')), 'build', 'index.js');
+  return join(dirname(require.resolve('@prisma/prisma7/package.json')), 'build', 'prisma7.js');
 }
 
 export function majorOf(versionText: string): number | null {

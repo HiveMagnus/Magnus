@@ -1,5 +1,27 @@
 # Upgrading Magnus
 
+## Prisma 8 adoption
+
+The first upgrade to the contract-based control API needs a verified
+PostgreSQL backup even if all existing SQL migrations are current. Check
+the backup on an isolated copy before upgrading. The database role must
+be able to create the Prisma metadata schema. Keep the earlier server
+package, its configuration and the corresponding dump together.
+
+For standalone installations, run the new server's `magnus-server migrate`
+with its protected environment file before starting the service. Automatic
+migration handles adoption under the migration lock when enabled. The
+server verifies the existing SQL checksums before recording the Prisma 8
+contract. On a mismatch, stop and compare the schema and migration history.
+Do not rewrite checksums or force a signature. Run
+`magnus-server verify-initialization` and check the Fleet overview.
+
+For Hive-managed installations, rehearse the signed upgrade against a copy
+and review the migration plan with the owning controller. Preserve both
+`public` and `prisma` in backups after adoption. To return to an older
+release, restore the matching pre-upgrade backup in isolation and reconcile
+subsequent writes before switching back.
+
 ## Hermes scheduler transfers
 
 Starting with 5.2.1, check-only version queries remain available. The node agent holds managed

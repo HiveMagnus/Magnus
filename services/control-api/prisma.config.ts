@@ -1,4 +1,4 @@
-import { defineConfig } from 'prisma/config';
+import { defineConfig } from '@prisma/config';
 
 // DATABASE_URL is required for migrations in production. The fallback matches
 // the development-only default in src/db/client.ts (local role `magnus`, no

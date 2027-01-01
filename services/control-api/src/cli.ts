@@ -45,7 +45,7 @@ async function version(): Promise<string> {
   return CONTROL_API_VERSION;
 }
 
-/** Run `prisma migrate deploy` against the packaged schema and migrations. */
+/** Run `prisma7 migrate deploy` against the packaged schema and migrations. */
 async function migrate(): Promise<void> {
   if (!process.env['DATABASE_URL'] && process.env['NODE_ENV'] === 'production')
     fatal('Configuration error: DATABASE_URL is required to run migrations in production.');
@@ -65,7 +65,10 @@ async function migrate(): Promise<void> {
     child.on('error', reject);
     child.on('close', exitCode => resolvePromise(exitCode ?? 1));
   });
-  if (code !== 0) fatal(`Migration error: prisma migrate deploy exited with code ${code}.`);
+  if (code !== 0) fatal(`Migration error: prisma7 migrate deploy exited with code ${code}.`);
+  const { resolveDatabaseUrl } = await import('./db/client.js');
+  const { signContract } = await import('./db/sign.js');
+  await signContract(migrateUrl || resolveDatabaseUrl(), MIGRATIONS_DIR);
   // Base rows (system actor, sentinel nodes, starter library); idempotent.
   const { getDb, disconnectDb } = await import('./db/client.js');
   const { seedDatabase } = await import('./db/seed.js');
@@ -141,6 +144,8 @@ async function commandVerifyMigrations(initialization = false): Promise<number> 
   await client.connect();
   try {
     await verifyCurrentMigrations(client, MIGRATIONS_DIR);
+    const { needsContract } = await import('./db/orm.js');
+    if (await needsContract(client)) throw new Error('Prisma 8 adoption pending. Run magnus-server migrate after backup.');
     if (initialization) {
       const { verifyInitialization } = await import('./cli/verify-initialization.js');
       await verifyInitialization(client);
@@ -172,7 +177,7 @@ async function commandMigrations(format: 'json' | 'table'): Promise<number> {
         console.log(`  ${pending ? '…' : '✓'} ${name}${pending ? ` (pending, ${pending.impact}${pending.note ? `: ${pending.note}` : ''})` : ''}`);
       }
       for (const migration of state.unknown) console.log(`  ? ${migration.name} (applied by a newer release; unknown to this version)`);
-      for (const name of state.failed) console.log(`  ✗ ${name} (failed; see \`prisma migrate resolve\` or restore a dump)`);
+      for (const name of state.failed) console.log(`  ✗ ${name} (failed; see \`prisma7 migrate resolve\` or restore a dump)`);
       console.log(state.pending.length === 0 ? 'All migrations applied.' : `${state.pending.length} pending; run \`magnus-server migrate\`.`);
     }
     return 0;
@@ -275,7 +280,8 @@ async function startupAutoMigrate(): Promise<void> {
   const { autoMigrate, defaultBackupDir, migrateDatabaseUrl } = await import('./cli/auto-migrate.js');
   const { magnusHome } = await import('./utils/magnus-home.js');
   try {
-    await autoMigrate({ databaseUrl: migrateDatabaseUrl(process.env, resolveDatabaseUrl()), migrationsDir: MIGRATIONS_DIR, backupDir: defaultBackupDir(process.env, magnusHome()), version: await version(), settings, ...optional("pgDump", process.env['MAGNUS_PG_DUMP']), migrate });
+    const { needsContract } = await import('./db/orm.js');
+    await autoMigrate({ needsContract, databaseUrl: migrateDatabaseUrl(process.env, resolveDatabaseUrl()), migrationsDir: MIGRATIONS_DIR, backupDir: defaultBackupDir(process.env, magnusHome()), version: await version(), settings, ...optional("pgDump", process.env['MAGNUS_PG_DUMP']), migrate });
   } catch (error) {
     if (error instanceof FatalError) throw error;
     fatal(error instanceof Error ? error.message : String(error));

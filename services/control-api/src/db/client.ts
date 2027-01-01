@@ -1,4 +1,6 @@
 import { PrismaClient } from './generated/prisma/client.js';
+import pg from 'pg';
+import { createOrm } from './orm.js';
 import { PrismaPg } from '@prisma/adapter-pg';
 
 /**
@@ -18,15 +20,25 @@ export function resolveDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string
 
 let prisma: PrismaClient | undefined;
 
-/** Singleton Prisma client — reuses connection across hot-reloads in dev. */
+// Share the connection budget with the generated delegates during adoption.
+let pool: pg.Pool | undefined;
+let orm: ReturnType<typeof createOrm> | undefined;
+function databasePool(): pg.Pool {
+  return pool ??= new pg.Pool({
+    connectionString: resolveDatabaseUrl(),
+    connectionTimeoutMillis: 5_000,
+    idleTimeoutMillis: 30_000,
+    max: Number(process.env['DATABASE_POOL_SIZE'] ?? 20),
+  });
+}
+
+export function getOrm(): ReturnType<typeof createOrm> {
+  return orm ??= createOrm(databasePool());
+}
+
 export function getDb(): PrismaClient {
   if (!prisma) {
-    const adapter = new PrismaPg({
-      connectionString: resolveDatabaseUrl(),
-      connectionTimeoutMillis: 5_000,
-      idleTimeoutMillis: 30_000,
-      max: Number(process.env['DATABASE_POOL_SIZE'] ?? 20),
-    });
+    const adapter = new PrismaPg(databasePool());
     prisma = new PrismaClient({
       adapter,
       log:
@@ -39,9 +51,15 @@ export function getDb(): PrismaClient {
 }
 
 export async function disconnectDb(): Promise<void> {
-  if (prisma) {
-    await prisma.$disconnect();
-    prisma = undefined;
+  const active = pool;
+  const clients = [prisma?.$disconnect(), orm?.close()];
+  prisma = undefined;
+  orm = undefined;
+  pool = undefined;
+  try {
+    await Promise.all(clients);
+  } finally {
+    await active?.end();
   }
 }
 

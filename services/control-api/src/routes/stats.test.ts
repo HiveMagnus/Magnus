@@ -1,12 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SENTINEL_NODE_IDS } from '../utils/sentinel-nodes.js';
 
-const nodeCount = vi.fn().mockResolvedValue(0);
-const nodeFindMany = vi.fn().mockResolvedValue([]);
-const emptyCount = { count: vi.fn().mockResolvedValue(0), findMany: vi.fn().mockResolvedValue([]) };
-
+const notIn = vi.fn();
+function groups(rows: {status: string; total: number}[]) {
+  return { groupBy: () => ({ aggregate: async () => rows }) };
+}
+const recent = { include: () => ({ orderBy: () => ({ limit: () => ({ all: async () => [] }) }) }) };
 vi.mock('../db/index.js', () => ({
-  getDb: () => ({ node: { count: nodeCount, findMany: nodeFindMany }, remoteCommand: emptyCount, cronJob: emptyCount }),
+  getOrm: () => ({
+    orm: { public: {
+      Nodes: { where: (condition: (row: unknown) => unknown) => {
+        condition({ id: { notIn } });
+        return groups([{ status: 'ONLINE', total: 2 }, { status: 'MAINTENANCE', total: 1 }]);
+      } },
+      RemoteCommands: { ...groups([{ status: 'RUNNING', total: 4 }]), select: () => recent },
+      CronJobs: groups([]),
+    } },
+    raw: { sql: () => ({ returnsRow: () => ({ build: () => ({}) }) }) },
+    query: () => ({ toArray: async () => [] }),
+  }),
 }));
 vi.mock('../middleware/auth.js', () => ({ authMiddleware: async (_c: unknown, next: () => Promise<void>) => next() }));
 vi.mock('../services/audit-service.js', () => ({ queryAuditEvents: vi.fn().mockResolvedValue({ events: [], total: 0 }) }));
@@ -18,10 +30,13 @@ describe('GET /stats/overview', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('does not count sentinel records as fleet nodes', async () => {
-    await statsRouter.request('/overview');
-    expect(nodeCount.mock.calls.length).toBeGreaterThan(0);
-    for (const [query] of [...nodeCount.mock.calls, ...nodeFindMany.mock.calls]) {
-      expect(query.where.id).toEqual({ notIn: SENTINEL_NODE_IDS });
-    }
+    const response = await statsRouter.request('/overview');
+    expect(response.status).toBe(200);
+    expect(notIn).toHaveBeenCalledWith(SENTINEL_NODE_IDS);
+    expect(await response.json()).toMatchObject({ data: {
+      nodes: { total: 3, online: 2, offline: 0, degraded: 0, provisioning: 0 },
+      commands: { total: 4, running: 4, pending: 0 },
+      cron: { total: 0, active: 0 },
+    } });
   });
 });
