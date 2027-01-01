@@ -8,6 +8,13 @@ the backup on an isolated copy before upgrading. The database role must
 be able to create the Prisma metadata schema. Keep the earlier server
 package, its configuration and the corresponding dump together.
 
+For a managed project, run `magnus upgrade --dry-run` and confirm the
+metadata migration is pending on first adoption. Run `magnus upgrade` and
+retain its pre-upgrade dump. The migration creates the metadata schema
+even when automatic startup migration is disabled. For a full rollback,
+stop incoming writes, reconcile any changes since the dump and run
+`magnus rollback --restore-db` with the upgraded installer.
+
 For standalone installations, run the new server's `magnus-server migrate`
 with its protected environment file before starting the service. Automatic
 migration handles adoption under the migration lock when enabled. The
