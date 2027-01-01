@@ -27,7 +27,7 @@ magnus-server --help
 ```
 
 The package ships compiled JavaScript, the Prisma 8 PostgreSQL contract, the
-generated compatibility client and every SQL migration. Installation needs
+compiled repositories and every SQL migration. Installation needs
 no code generation.
 
 ## Configure
@@ -73,7 +73,7 @@ magnus-server start   --env-file ~/.magnus/server.env   # MAGNUS_AUTO_MIGRATE=tr
 | --- | --- |
 | `start` (default) | Start the API server. With `MAGNUS_AUTO_MIGRATE=true` it first dumps the database and applies pending migrations under an advisory lock. `--migrate` applies them without a dump. |
 | `check` | Validate configuration, connect to PostgreSQL and Redis, report pending migrations, available updates and enabled integrations (`--format json` for tooling). Exits non-zero on a problem. |
-| `migrate` | Run `prisma7 migrate deploy` with the packaged migrations, verify the SQL history, sign the Prisma 8 contract, then create the base rows (system actor, sentinel nodes, starter library). Idempotent. |
+| `migrate` | Apply the packaged SQL under an advisory lock, verify the SQL history, sign the Prisma 8 contract, then create the base rows (system actor, sentinel nodes, starter library). Idempotent. |
 | `verify-migrations`, `verify-initialization` | Check the exact packaged migration checksums (and, for the second, the committed base data) with read-only queries. Nothing is applied or repaired. |
 | `migrations` | List applied and pending migrations with their impact (`fast`, `slow`, `one-way`). |
 | `retired-history` | [Preview and rehearse the retirement of local Security Fusion data](../../docs/CINDERTRACE_MIGRATION.md#retire-local-history). Only the offline CLI reads `MAGNUS_HISTORY_REHEARSAL_URL`. |
@@ -240,19 +240,22 @@ npm --workspace @hivemagnus/magnus-server run test:integration
 
 ### Prisma 8 and existing PostgreSQL installations
 
-The control API uses Prisma 8 for the PostgreSQL contract and Fleet overview.
-The generated Prisma 7 delegates remain available for routes being converted.
-Both clients share one connection pool. Use `getOrm()` for native contract
-queries and keep each transaction on its originating client.
+All server models use the Prisma 8 contract. Use `getOrm()` for native
+queries and `getDb()` for typed repositories. Repository statements run
+through Prisma 8 SQL plans. Explicit PostgreSQL locks and tagged queries
+share the transaction connection. Use the callback's transaction object
+for every query in a transaction.
 
-The compatibility CLI owns the SQL history during adoption. Add migrations
-with `npm run db:migrate` in the server workspace. Never edit an applied SQL
-file. Apply changes on a disposable database and use
-`npx prisma contract infer --config prisma8.config.ts --output candidate.prisma`
-to review the storage changes against `prisma/contract.prisma`. Keep the
-contract aligned with the migrated database, including named constraints
-and array nullability. Run `npm run db:generate` to emit the contract and
-client before building. Run `npm run db:verify` on the adopted test database.
+Add a new directory under `prisma/migrations` with a self-contained
+`migration.sql` file. The runner owns the transaction for each file.
+Keep transaction control and nontransactional commands out of these files.
+Never edit an applied migration. Update `prisma/contract.prisma` and the
+application naming and write policies in `scripts/repositories.json`.
+Run `npm run db:generate` to derive the contract and repository types.
+Set `DATABASE_URL` to an isolated PostgreSQL database, then run
+`npm run db:migrate:deploy` and `npm run db:verify` before building.
+The first command applies SQL, verifies the ledger and signs the contract.
+Use `npm run db:seed` separately for development fixtures.
 
 Only use the adoption command on a dedicated database. It manages the
 `prisma` schema as well as application tables in `public`. Back up both

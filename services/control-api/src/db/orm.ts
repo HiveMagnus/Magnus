@@ -8,7 +8,7 @@ export const contract = contractFromJson<Contract>(JSON.parse(
   readFileSync(new URL('./contract/contract.json', import.meta.url), 'utf8'),
 ));
 
-export function createOrm(pool: pg.Pool) {
+export function createOrm(pool: pg.Pool | pg.Client) {
   return postgres({ contract, pg: pool });
 }
 

@@ -277,7 +277,7 @@ describe('magnus upgrade', () => {
     const project = makeProject();
     const host = makeHost(project, registry(manifest('1.1.0')));
     host.failed = ['m0'];
-    await expect(upgrade(host.io, options(project))).rejects.toThrow(/m0 failed earlier.*prisma7 migrate resolve/s);
+    await expect(upgrade(host.io, options(project))).rejects.toThrow(/m0 failed earlier.*recover the failed migration/s);
     expect(host.calls).not.toContain('server 1.1.0 backup');
   });
 

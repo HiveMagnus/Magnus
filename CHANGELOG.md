@@ -8,8 +8,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Changed
 
-- Adopt the Prisma 8 PostgreSQL contract and use it for Fleet statistics.
-  Keep the Prisma 7 migration history and existing delegates during the transition.
+- Move all server models to Prisma 8 and remove the Prisma 7 client and CLI.
+  Apply packaged SQL under a PostgreSQL lock and preserve the migration ledger.
   [Back up before adoption](UPGRADING.md#prisma-8-adoption).
 
 ## [5.2.2] - 2026-12-31

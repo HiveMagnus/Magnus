@@ -19,7 +19,7 @@ describe('operator-only history retirement', () => {
   });
 
   it('pins every historical table and no active bridge, inventory or credential tables', () => {
-    const schema = readFileSync(new URL('../../prisma/schema.prisma', import.meta.url), 'utf8');
+    const schema = readFileSync(new URL('../../prisma/contract.prisma', import.meta.url), 'utf8');
     const names = [...schema.matchAll(/@@map\("(security_fusion_[a-z_]+)"\)/g)].map(hit => hit[1]);
     expect(HISTORY).toHaveLength(21);
     expect([...HISTORY].sort()).toEqual(names.sort());

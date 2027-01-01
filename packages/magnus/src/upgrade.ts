@@ -409,7 +409,7 @@ export async function applyInstalled(io: Io, project: Project, current: string, 
     throw new UpgradeError([
       `Stopped before changing anything: migration(s) ${report.failed.join(', ')} failed earlier and are still marked failed in the database, which may be half-migrated.`,
       `Restore the dump taken before that attempt (${prior ? restoreCommandFor(project, prior.backup.file) : `magnus restore <dump in ${project.path('backups')}> --dir ${project.dir}`}),`,
-      'or repair the schema and mark the migration with `npx prisma7 migrate resolve --rolled-back <name>` (or `--applied <name>`).',
+      'or recover the failed migration with a reviewed database repair before retrying.',
     ].join('\n'));
   }
   const pending = report.pending;

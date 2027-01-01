@@ -1,7 +1,7 @@
-import { PrismaClient } from './generated/prisma/client.js';
+import { database } from './database.js';
+import type { Database } from './repository.js';
 import pg from 'pg';
 import { createOrm } from './orm.js';
-import { PrismaPg } from '@prisma/adapter-pg';
 
 /**
  * Development-only fallback: a local PostgreSQL database named `magnus`
@@ -18,9 +18,8 @@ export function resolveDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string
   return DEVELOPMENT_DATABASE_URL;
 }
 
-let prisma: PrismaClient | undefined;
+let repositories: Database | undefined;
 
-// Share the connection budget with the generated delegates during adoption.
 let pool: pg.Pool | undefined;
 let orm: ReturnType<typeof createOrm> | undefined;
 function databasePool(): pg.Pool {
@@ -36,31 +35,19 @@ export function getOrm(): ReturnType<typeof createOrm> {
   return orm ??= createOrm(databasePool());
 }
 
-export function getDb(): PrismaClient {
-  if (!prisma) {
-    const adapter = new PrismaPg(databasePool());
-    prisma = new PrismaClient({
-      adapter,
-      log:
-        process.env['NODE_ENV'] === 'development'
-          ? ['query', 'warn', 'error']
-          : ['warn', 'error'],
-    });
-  }
-  return prisma;
+export function getDb(): Database {
+  return repositories ??= database(databasePool(), getOrm(), disconnectDb);
 }
 
 export async function disconnectDb(): Promise<void> {
   const active = pool;
-  const clients = [prisma?.$disconnect(), orm?.close()];
-  prisma = undefined;
+  const current = orm;
+  repositories = undefined;
   orm = undefined;
   pool = undefined;
   try {
-    await Promise.all(clients);
+    await current?.close();
   } finally {
     await active?.end();
   }
 }
-
-export { PrismaClient };

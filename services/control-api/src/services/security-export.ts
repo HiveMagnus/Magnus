@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto';
-import { getDb, type Prisma } from '../db/index.js';
+import { getDb, type Transaction } from '../db/index.js';
 import { incMetric, setMetricGauge } from '../routes/metrics.js';
 export type SecurityFusionMode = 'off' | 'remote';
 /** Security Fusion is optional: `off` unless explicitly set to `remote`. */
@@ -22,7 +22,7 @@ export function securityConsoleUrl(): string | undefined {
   } catch { return undefined; }
 }
 export async function enqueueSecurityObservations(
-  db: Prisma.TransactionClient,
+  db: Transaction,
   nodeId: string,
   nodeName: string,
   services: Array<{ name?: string; status?: string }>,

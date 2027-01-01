@@ -85,7 +85,7 @@ export function migrateDatabaseUrl(env: NodeJS.ProcessEnv, fallback: string): st
 export function poolerWarning(url: string): string | null {
   try {
     return new URL(url).searchParams.get('pgbouncer') === 'true'
-      ? 'DATABASE_URL goes through PgBouncer (pgbouncer=true): the migrate lock and prisma migrate need a direct connection; set MAGNUS_MIGRATE_DATABASE_URL.'
+      ? 'DATABASE_URL goes through PgBouncer (pgbouncer=true): the migrate lock and the SQL runner need a direct connection; set MAGNUS_MIGRATE_DATABASE_URL.'
       : null;
   } catch {
     return null;

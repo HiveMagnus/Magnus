@@ -15,10 +15,6 @@
   ],
   "overrides": {
     "@hono/node-server": "2.2.0",
-    "@prisma/config": {
-      "deepmerge-ts": "8.0.1",
-      "effect": "3.22.1"
-    },
     "fast-uri": "3.1.9",
     "npm": {
       "brace-expansion": "5.0.12",
@@ -81,20 +77,18 @@
     "hooks:install": "git config core.hooksPath .githooks",
     "verify": "npm run privacy:test && npm run reasons:test && npm run check:reasons && npm run check:remedies && npm run scan:secrets && npm run check:private && npm run build && npm run typecheck && npm run test && npm run skills:check && npm run openapi:check && npm run ardent:openapi:check && npm run ardent:latest:test && npm run runtime:test && npm run check:packs && npm run release:manifest:check && npm run release:test && npm run docs:check && npm run docs:test && npm run clean:local:test",
     "build:native-agent": "node scripts/build-native-agent.mjs",
-    "test:native-artifact": "node --test scripts/install-prisma-engine.test.mjs scripts/build-native-agent.test.mjs scripts/native-hermes.test.mjs scripts/native-codex.test.mjs scripts/entrypoint-health.test.mjs scripts/test-agent-lock.mjs scripts/test-package-locks.mjs scripts/test-packed-agent.mjs scripts/command-completion-presets.test.mjs",
+    "test:native-artifact": "node --test scripts/build-native-agent.test.mjs scripts/native-hermes.test.mjs scripts/native-codex.test.mjs scripts/entrypoint-health.test.mjs scripts/test-agent-lock.mjs scripts/test-package-locks.mjs scripts/test-packed-agent.mjs scripts/command-completion-presets.test.mjs",
     "test:native-codex": "node scripts/check-native-codex.mjs",
     "test:rehearsal-runtime": "node scripts/check-rehearsal-runtime.mjs",
     "build:native-hermes": "node scripts/build-native-hermes-image.mjs",
     "test:native-hermes": "node scripts/check-native-hermes.mjs"
   },
   "allowScripts": {
-    "@prisma/engines@7.10.1": true,
     "argon2@0.45.3": true,
     "better-sqlite3@13.0.3": true,
     "cpu-features@0.0.10": true,
     "esbuild@0.28.2": true,
     "msgpackr-extract@3.0.7": true,
-    "prisma@7.10.1": true,
     "protobufjs@7.6.6": true,
     "ssh2@1.17.0": true,
     "@photostructure/sqlite@3.3.1": false

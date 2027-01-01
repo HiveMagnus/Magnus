@@ -1,7 +1,7 @@
 import { it, expect, vi, afterEach } from 'vitest';
 import { securityFusionEventBatchSchema } from '@hivemagnus/magnus-contracts';
 import { enqueueSecurityObservations } from './security-export.js';
-import type { Prisma } from '../db/index.js';
+import { type Transaction } from '../db/index.js';
 afterEach(() => vi.unstubAllEnvs());
 it('preserves fail/recover/fail while retries and unchanged observations emit once', async () => {
   vi.stubEnv('SECURITY_FUSION_MODE', 'remote');
@@ -20,7 +20,7 @@ it('preserves fail/recover/fail while retries and unchanged observations emit on
         if (!events.has(q.where.id)) events.set(q.where.id, q.create.payload);
       },
     },
-  } as unknown as Prisma.TransactionClient;
+  } as unknown as Transaction;
   const observe = (id: string, status: string, time: string) =>
     enqueueSecurityObservations(
       db,

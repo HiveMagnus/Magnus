@@ -1,5 +1,5 @@
 /** Database access for per-node credentials. Kept narrow so the rules in node-credential-service.ts can be tested without PostgreSQL. */
-import { getDb, type Prisma } from '../db/index.js';
+import { getDb, type Transaction, type NodeWhere } from '../db/index.js';
 import { HttpError } from '../middleware/error-handler.js';
 import { SENTINEL_NODE_IDS } from '../utils/sentinel-nodes.js';
 import { AGENT_SERVER_SNAPSHOT_MAX_AGE_MS, opsAgentDirectoryUrl } from './agent-server-directory.js';
@@ -31,11 +31,11 @@ export type TokenBindOutcome = 'bound' | 'same' | 'invalid' | 'expired' | 'used'
 const nodeSelect = { id: true, name: true, hostname: true, ipAddress: true, port: true, status: true } as const;
 const row = (value: unknown): CredentialRow => value as CredentialRow;
 
-async function lockNode(tx: Prisma.TransactionClient, nodeId: string): Promise<void> {
+async function lockNode(tx: Transaction, nodeId: string): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`node-credential:${nodeId}`}, 0))`;
 }
 
-async function lockActiveAgentServer(tx: Prisma.TransactionClient, serverId: string, now: Date): Promise<void> {
+async function lockActiveAgentServer(tx: Transaction, serverId: string, now: Date): Promise<void> {
   const directory = opsAgentDirectoryUrl();
   const freshness = new Date(now.getTime() - AGENT_SERVER_SNAPSHOT_MAX_AGE_MS);
   // This row lock serializes enrollment with changes from the directory mirror.
@@ -74,7 +74,7 @@ export const nodeCredentialStore = {
 
   /** Nodes a shared-secret caller would be speaking for when it names this id or FQDN. */
   async nodesClaimedBy(claims: { nodeId?: string; fqdn?: string }): Promise<CredentialNode[]> {
-    const or: Prisma.NodeWhereInput[] = [];
+    const or: NodeWhere[] = [];
     if (claims.nodeId) or.push({ id: claims.nodeId });
     if (claims.fqdn) or.push({ hostname: { equals: claims.fqdn, mode: 'insensitive' } }, { name: { equals: claims.fqdn, mode: 'insensitive' } },
       { credentials: { some: { boundFqdn: claims.fqdn.toLowerCase() } } });

@@ -26,7 +26,7 @@ import { getNodeBaseUrl } from '../utils/node-url.js';
 import { commandResultSchema } from '../schemas/node-responses.js';
 import { NodeApiClient } from '../sdk/node-api-client.js';
 import type { ManagedMutationEvidence } from '../sdk/node-api-client.js';
-import type { Prisma } from '../db/generated/prisma/client.js';
+import { type Transaction, type CronCreate, type CronUpdate } from '../db/index.js';
 const hash = (text: string) => createHash('sha256').update(text).digest('hex');
 const fail = (message: string): never => { throw new HttpError(409, 'SCHEDULER_AUTHORITY_CONFLICT', message); };
 export { managedCronRegistrationSchema } from '../schemas/managed-cron.js';
@@ -55,7 +55,7 @@ export async function cronMutationMode(nodeId: string): Promise<'legacy' | 'mana
   });
 }
 
-async function stageManagedCronTx(tx: Prisma.TransactionClient, cronJobId: string,
+async function stageManagedCronTx(tx: Transaction, cronJobId: string,
   input: z.infer<typeof managedCronRegistrationSchema>, lock = true) {
     const initial = await tx.cronJob.findUnique({ where: { id: cronJobId } });
     if (!initial) throw new HttpError(404, 'NOT_FOUND', 'Cron job not found');
@@ -167,7 +167,7 @@ export async function stageLegacyCronForEnrollment(cronJobId: string,
   return candidate.definition;
 }
 
-export async function updateAndRegisterManagedCron(cronJobId: string, data: Prisma.CronJobUpdateInput,
+export async function updateAndRegisterManagedCron(cronJobId: string, data: CronUpdate,
   input: z.infer<typeof managedCronRegistrationSchema>) {
   return getDb().$transaction(async tx => {
     const initial = await tx.cronJob.findUnique({ where: { id: cronJobId } });
@@ -180,7 +180,7 @@ export async function updateAndRegisterManagedCron(cronJobId: string, data: Pris
 }
 
 export async function upsertAndRegisterManagedCron(nodeId: string, name: string,
-  data: Omit<Prisma.CronJobUncheckedCreateInput, 'id' | 'nodeId' | 'name' | 'createdAt' | 'updatedAt'>,
+  data: Omit<CronCreate, 'id' | 'nodeId' | 'name' | 'createdAt' | 'updatedAt'>,
   input: z.infer<typeof managedCronRegistrationSchema>) {
   return getDb().$transaction(async tx => {
     await lockResourceNode(tx, nodeId);
@@ -287,7 +287,7 @@ export async function confirmManagedCronRevocation(cronJobId: string, expected: 
 }
 
 export async function finalizeManagedCronRevocation(cronJobId: string, expected: ManagedCronIdentity,
-  data: Prisma.CronJobUpdateInput | null) {
+  data: CronUpdate | null) {
   return getDb().$transaction(async tx => {
     const initial = await tx.managedCronDefinition.findUnique({ where: { cronJobId } });
     if (!initial) return fail('Managed scheduler revocation history is absent');

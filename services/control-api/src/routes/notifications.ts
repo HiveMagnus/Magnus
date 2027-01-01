@@ -123,9 +123,9 @@ notificationsRouter.put('/preferences', async (c) => {
   const body = await parseBody(c, bulkPrefSchema);
   const db = getDb();
 
-  const results = await db.$transaction(
+  const results = await db.$transaction(async tx => Promise.all(
     body.preferences.map((pref) =>
-      db.notificationPreference.upsert({
+      tx.notificationPreference.upsert({
         where: {
           userId_channel_category: {
             userId: user.userId,
@@ -146,7 +146,7 @@ notificationsRouter.put('/preferences', async (c) => {
         },
       }),
     ),
-  );
+  ));
 
   await logAuditEvent({
     action: 'notification.preferences_update',

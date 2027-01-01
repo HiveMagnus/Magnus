@@ -1,2 +1,3 @@
-export { getDb, getOrm, disconnectDb, PrismaClient } from './client.js';
-export { Prisma } from './generated/prisma/client.js';
+export { getDb, getOrm, disconnectDb } from './client.js';
+export * as Sql from './sql.js';
+export type * from './repository.js';

@@ -38,7 +38,7 @@ describe('auto-migrate decision', () => {
   it('refuses a database with a failed migration before any dump', () => {
     const refused = decideAutoMigrate(state([{ name: 'b', impact: 'fast', note: '' }], false, ['b']), settings);
     expect(refused.action).toBe('refuse');
-    expect(refused.action === 'refuse' && refused.reason).toMatch(/b failed earlier.*prisma7 migrate resolve/s);
+    expect(refused.action === 'refuse' && refused.reason).toMatch(/b failed earlier.*recover the failed migration/s);
   });
   it('reads its limits and the migrate connection from the environment', () => {
     expect(autoMigrateLimits({})).toEqual({ lockTimeoutMs: 600_000, keepBackups: 5, keepBackupDays: 7, protectBackups: [] });

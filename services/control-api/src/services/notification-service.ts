@@ -1,5 +1,5 @@
 import { matchingMaintenance } from './maintenance-service.js';
-import { getDb, type Prisma } from '../db/index.js';
+import { getDb, type Transaction } from '../db/index.js';
 import { createWebhookDeliveries } from './webhook-service.js';
 import type { NotificationType, NotificationSeverity } from '../types/index.js';
 
@@ -33,7 +33,7 @@ export async function createNotification(input: CreateNotificationInput): Promis
 
 /** The notification and its pending webhook rows are one durable outbox write. */
 export async function createNotificationInTransaction(
-  tx: Prisma.TransactionClient, input: CreateNotificationInput, maintenanceId: string | null,
+  tx: Transaction, input: CreateNotificationInput, maintenanceId: string | null,
 ): Promise<string | null> {
   const identity = JSON.stringify([input.type, input.nodeId ?? null, input.sourceRef ?? null]);
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`notification:${identity}`}, 0))`;

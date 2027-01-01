@@ -4,7 +4,7 @@ import { isIP } from 'node:net';
 import { isLinkCa, isLinkOrigin } from '@hivemagnus/hive-common/link';
 import { z } from 'zod';
 import { assertLiveExecution } from '../config/rehearsal.js';
-import { disconnectDb, getDb, type Prisma } from '../db/index.js';
+import { disconnectDb, getDb, type Transaction } from '../db/index.js';
 import { lockSharedAdmission } from '../services/admission-fence.js';
 import { AGENT_SERVER_SNAPSHOT_MAX_AGE_MS, opsAgentDirectoryUrl } from '../services/agent-server-directory.js';
 import { isControlHostRecord } from '../services/control-host-reach.js';
@@ -75,7 +75,7 @@ export function callbackOptions(args: readonly string[]) {
 }
 
 type Change = ReturnType<typeof callbackOptions>;
-type Tx = Prisma.TransactionClient;
+type Tx = Transaction;
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 
 async function quiescent(tx: Tx, nodeId: string): Promise<void> {

@@ -1,11 +1,11 @@
 /** Durable node-scoped API reservation barrier. This is not a global writer fence. */
 import { z } from 'zod';
-import type { Prisma } from '../db/generated/prisma/client.js';
+import { type Transaction } from '../db/index.js';
 import { getDb } from '../db/index.js';
 import { HttpError } from '../middleware/error-handler.js';
 import { lockResourceNode } from './resource-node-lock.js';
 
-type Tx = Prisma.TransactionClient;
+type Tx = Transaction;
 export const admissionFenceRequest = z.object({ nodeFqdn: z.string().min(1).max(253), releaseId: z.string().guid() }).strict();
 
 /** Serialize all Control API shared-resource admissions with admission fence close.

@@ -131,7 +131,7 @@ mounted certificate it creates a self-signed one, which is meant for evaluation 
 **With npm and your own PostgreSQL and Redis:**
 
 ```bash
-npm install -g --allow-scripts=argon2,ssh2,cpu-features,prisma,@prisma/engines,msgpackr-extract \
+npm install -g --allow-scripts=argon2,ssh2,cpu-features,msgpackr-extract \
   @hivemagnus/magnus-server
 mkdir -p ~/.magnus
 cp "$(npm root -g)/@hivemagnus/magnus-server/.env.example" ~/.magnus/server.env
@@ -232,7 +232,7 @@ See the [server README](services/control-api/README.md#hiveskills-execution-brid
 git clone https://github.com/HiveMagnus/Magnus.git magnus && cd magnus
 npm ci                   # install every workspace
 npm run hooks:install    # privacy and secret checks on commit and push
-npm --workspace @hivemagnus/magnus-server run db:generate   # Prisma client, once per clone and after schema changes
+npm --workspace @hivemagnus/magnus-server run db:generate   # Prisma 8 contract, once per clone and after schema changes
 npm run build            # contracts, skills, agent, server, gateway
 npm test
 npm run verify           # everything CI runs: scans, build, typecheck, tests, contract and doc checks

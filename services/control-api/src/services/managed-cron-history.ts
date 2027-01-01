@@ -1,6 +1,6 @@
 /** Read the canonical occurrence ledger; never fabricate or backfill execution receipts. */
-import { getDb, Prisma } from '../db/index.js';
-import type { ManagedCronOccurrence, RemoteCommand, CommandResult, CommandResourceLease } from '../db/generated/prisma/client.js';
+import { getDb, Sql } from '../db/index.js';
+import type { ManagedCronOccurrence, RemoteCommand, CommandResult, CommandResourceLease } from '../db/index.js';
 
 type JobIdentity = { id: string; nodeId: string };
 type HistoryCommand = Pick<RemoteCommand, 'id' | 'nodeId' | 'status' | 'startedAt' | 'completedAt'> & { result: CommandResult | null };
@@ -29,9 +29,9 @@ export async function readManagedCronHistory(jobs: JobIdentity[], detail = false
   const rows = detail
     ? await db.managedCronOccurrence.findMany({ where: { cronJobId: jobs[0]!.id, nodeId: jobs[0]!.nodeId },
       orderBy: [{ scheduledAt: 'desc' }, { id: 'desc' }], take: 10 })
-    : await db.$queryRaw<ManagedCronOccurrence[]>(Prisma.sql`
+    : await db.$queryRaw<ManagedCronOccurrence[]>(Sql.sql`
       SELECT DISTINCT ON ("cronJobId", "nodeId") * FROM managed_cron_occurrences
-      WHERE ("cronJobId", "nodeId") IN (VALUES ${Prisma.join(jobs.map(job => Prisma.sql`(${job.id}, ${job.nodeId})`))})
+      WHERE ("cronJobId", "nodeId") IN (VALUES ${Sql.join(jobs.map(job => Sql.sql`(${job.id}, ${job.nodeId})`))})
       ORDER BY "cronJobId", "nodeId", "scheduledAt" DESC, id DESC`);
   const ids = rows.map(row => row.commandId);
   if (!ids.length) return history;

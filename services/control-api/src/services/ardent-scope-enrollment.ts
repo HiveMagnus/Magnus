@@ -2,7 +2,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { sha256Hex as sha256 } from '@hivemagnus/hive-common/secrets';
 import { z } from 'zod';
-import type { Prisma } from '../db/generated/prisma/client.js';
+import { type Transaction } from '../db/index.js';
 import { getDb } from '../db/index.js';
 import { HttpError } from '../middleware/error-handler.js';
 import { apiDrainAttestationSchema, apiDrainAttestationSigningPayload, canonical,
@@ -11,7 +11,7 @@ import { lockResourceNode, resourceNodeIdentity } from './resource-node-lock.js'
 import { reconciliationSecret } from './resource-participant-work.js';
 import { nodeEvidencePolicy, resultKeyHmac } from './node-evidence-policy.js';
 
-type Tx = Prisma.TransactionClient;
+type Tx = Transaction;
 const PARTICIPANTS = ['agent', 'api', 'dashboard'] as const;
 const HELD = ['reserved', 'running', 'unknown'];
 const hex = z.string().regex(/^[a-f0-9]{64}$/);

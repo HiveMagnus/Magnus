@@ -92,7 +92,7 @@ while [ $# -gt 0 ]; do if [ "$1" = "--file" ]; then printf PGDMP > "$2"; fi; shi
     await expect(autoMigrate({
       databaseUrl: target.toString(), migrationsDir, backupDir, version: '1.1.1', pgDump: fakePgDump, log: () => undefined,
       migrate: async () => { migrations++; }, settings: { autoMigrateBackup: true, autoMigrateAllowSlow: false },
-    })).rejects.toThrow(/3_broken failed earlier.*prisma7 migrate resolve/s);
+    })).rejects.toThrow(/3_broken failed earlier.*recover the failed migration/s);
     expect(migrations).toBe(0);
     expect(existsSync(backupDir)).toBe(false);
   });
