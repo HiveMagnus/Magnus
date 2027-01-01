@@ -1,6 +1,6 @@
-import type { Prisma } from '../db/generated/prisma/client.js';
+import { type Transaction } from '../db/index.js';
 import { HttpError } from '../middleware/error-handler.js';
-type Tx = Prisma.TransactionClient;
+type Tx = Transaction;
 function fail(code: string, message: string): never { throw new HttpError(409, code, message); }
 export async function lockResourceNode(tx: Tx, nodeId: string): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`command-resource-node:${nodeId}`}, 0))`;

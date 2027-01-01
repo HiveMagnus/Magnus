@@ -431,6 +431,18 @@ export function restoreSwapSql(aside: string): string {
   return `DO $magnus$ DECLARE owner_name text; grant_row record; BEGIN
   SELECT pg_get_userbyid(nspowner) INTO owner_name FROM pg_namespace WHERE nspname = 'public';
   IF owner_name IS NULL THEN RAISE EXCEPTION 'schema public does not exist'; END IF;
+  -- A signed Prisma 8 dump recreates its own metadata schema. Older dumps have none.
+  IF to_regnamespace('prisma_${aside}') IS NOT NULL THEN
+    RAISE EXCEPTION 'Prisma metadata from a previous restore must be reconciled';
+  END IF;
+  IF to_regnamespace('prisma') IS NOT NULL THEN
+    IF to_regclass('prisma.signatures') IS NULL OR to_regclass('prisma.contract') IS NULL
+       OR EXISTS (SELECT FROM pg_catalog.pg_tables WHERE schemaname = 'prisma'
+          AND tablename NOT IN ('signatures', 'config', 'ledger', 'contract')) THEN
+      RAISE EXCEPTION 'Unexpected objects in Prisma metadata schema';
+    END IF;
+    EXECUTE format('ALTER SCHEMA prisma RENAME TO %I', 'prisma_${aside}');
+  END IF;
   EXECUTE format('ALTER SCHEMA public RENAME TO %I', '${aside}');
   EXECUTE format('CREATE SCHEMA public AUTHORIZATION %I', owner_name);
   FOR grant_row IN SELECT CASE WHEN a.grantee = 0 THEN 'PUBLIC' ELSE quote_ident(pg_get_userbyid(a.grantee)) END AS grantee, a.privilege_type
@@ -442,10 +454,15 @@ END $magnus$;`;
 
 /** After a failed restore: drop the partial schema and put the original back. */
 export function restoreRevertSql(aside: string): string {
-  return `BEGIN; DROP SCHEMA public CASCADE; ALTER SCHEMA "${aside}" RENAME TO public; COMMIT;`;
+  return `BEGIN; DROP SCHEMA public CASCADE; ALTER SCHEMA "${aside}" RENAME TO public;
+    DO $magnus$ BEGIN
+      IF to_regnamespace('prisma_${aside}') IS NOT NULL THEN
+        ALTER SCHEMA "prisma_${aside}" RENAME TO prisma;
+      END IF;
+    END $magnus$; COMMIT;`;
 }
 
 /** After a successful restore: drop the schema kept aside. */
 export function restoreFinishSql(aside: string): string {
-  return `DROP SCHEMA "${aside}" CASCADE;`;
+  return `DROP SCHEMA "${aside}" CASCADE; DROP SCHEMA IF EXISTS "prisma_${aside}" CASCADE;`;
 }

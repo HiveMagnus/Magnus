@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Prisma } from '../db/generated/prisma/client.js';
-import type { ManagedCronOccurrence, RemoteCommand, CommandResult, CommandResourceLease } from '../db/generated/prisma/client.js';
+import * as Sql from '../db/sql.js';
+import type { ManagedCronOccurrence, RemoteCommand, CommandResult, CommandResourceLease } from '../db/index.js';
 
 const fixture = vi.hoisted(() => ({ rows: [] as unknown[], commands: [] as unknown[], leases: [] as unknown[],
   latest: vi.fn(), detail: vi.fn(), commandQuery: vi.fn(), leaseQuery: vi.fn() }));
-vi.mock('../db/index.js', () => ({ Prisma, getDb: () => ({ $queryRaw: fixture.latest,
+vi.mock('../db/index.js', () => ({ Sql, getDb: () => ({ $queryRaw: fixture.latest,
   managedCronOccurrence: { findMany: fixture.detail }, remoteCommand: { findMany: fixture.commandQuery },
   commandResourceLease: { findMany: fixture.leaseQuery } }) }));
 const { managedCronExecution, readManagedCronHistory } = await import('./managed-cron-history.js');

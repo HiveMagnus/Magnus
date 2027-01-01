@@ -45,6 +45,14 @@ export async function checkPackedServerAndConsole(root) {
         console.log(`Packed ${manifest.name}: shrinkwrapped install succeeds`);
         continue;
       }
+      const packages = JSON.parse(readFileSync(join(installed, 'npm-shrinkwrap.json'), 'utf8')).packages;
+      for (const [name, entry] of Object.entries(packages)) {
+        if (/(?:^|\/)node_modules\/(?:@prisma\/[^/]+|prisma)$/.test(name))
+          assert(!entry.version.startsWith('7.'), 'Packed server contains a Prisma 7 dependency: ' + name);
+      }
+      const { contract } = await import(pathToFileURL(join(installed, 'dist/db/orm.js')).href);
+      const { policies } = await import(pathToFileURL(join(installed, 'dist/db/contract/models.js')).href);
+      assert.deepEqual(Object.keys(contract.roots).sort(), Object.values(policies).map(policy => policy.table).sort());
       const report = buildInstallationReport(installed);
       assert.equal(report.magnus.layout, 'package');
       assert.equal(report.resolution.reference, 'npm-shrinkwrap', `${manifest.name} tarball must carry its shrinkwrap`);

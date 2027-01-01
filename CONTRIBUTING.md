@@ -24,7 +24,7 @@ The repository is an npm workspaces monorepo:
 | `packages/skills` | `@hivemagnus/magnus-skills` |
 | `packages/magnus` | `@hivemagnus/magnus` (installer) |
 
-Generate the server's Prisma client once per clone, before typechecking or building it:
+Generate the server's Prisma 8 contract once per clone, before typechecking or building it:
 `npm --workspace @hivemagnus/magnus-server run db:generate`. The server's integration tests need
 PostgreSQL and Redis; see the [server README](services/control-api/README.md#develop).
 

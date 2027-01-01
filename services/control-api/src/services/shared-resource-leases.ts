@@ -1,6 +1,6 @@
 import { createHash, createHmac, createPublicKey, timingSafeEqual, verify } from 'node:crypto';
 import type { KeyObject } from 'node:crypto';
-import type { Prisma } from '../db/generated/prisma/client.js';
+import { type Transaction } from '../db/index.js';
 import { nanoid } from 'nanoid';
 import { z } from 'zod';
 import { getDb } from '../db/index.js';
@@ -147,11 +147,11 @@ function verifyReconciliation(value: SharedResourceReconciliation): void {
     fail(403, 'SHARED_RESOURCE_EVIDENCE_INVALID', 'Shared resource reconciliation signature is invalid');
 }
 
-async function lockOperation(tx: Prisma.TransactionClient, operationId: string) {
+async function lockOperation(tx: Transaction, operationId: string) {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`shared-resource-operation:${operationId}`}, 0))`;
 }
 
-async function lockResources(tx: Prisma.TransactionClient, keys: string[]) {
+async function lockResources(tx: Transaction, keys: string[]) {
   for (const key of [...keys].sort())
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`shared-resource:${key}`}, 0))`;
 }
@@ -235,7 +235,7 @@ function resourceSetBinding(resources: Array<{ resourceKey: string; fenceGenerat
   return resources.map(resource => `${resource.resourceKey}=${resource.fenceGeneration}`).join('\n');
 }
 
-async function assertCurrentFences(tx: Prisma.TransactionClient, row: NonNullable<LeaseWithResources>) {
+async function assertCurrentFences(tx: Transaction, row: NonNullable<LeaseWithResources>) {
   const fences = await tx.sharedResourceFence.findMany({ where: { resourceKey: { in: row.resources.map(resource => resource.resourceKey) } } });
   const current = new Map(fences.map(fence => [fence.resourceKey, fence.generation]));
   if (row.resources.some(resource => current.get(resource.resourceKey) !== resource.fenceGeneration))

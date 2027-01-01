@@ -860,7 +860,7 @@ registerTool('getDashboardStats', async () => {
   ]);
 
   // Avg CPU/memory from latest health per online node
-  // Only recent snapshots: `distinct` is applied after the rows are read.
+  // PostgreSQL selects the latest recent snapshot per node.
   const latestHealth = await db.healthSnapshot.findMany({
     where: { node: { status: 'ONLINE' }, timestamp: { gte: new Date(Date.now() - 60 * 60 * 1000) } },
     orderBy: { timestamp: 'desc' },

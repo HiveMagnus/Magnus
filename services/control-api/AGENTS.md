@@ -17,7 +17,7 @@ keeps an append-only audit log. HiveXUI accesses it with Oathweave tokens.
 | Framework | Hono v4 on `@hono/node-server` |
 | Runtime | Node.js `^24.22.3 \|\| ^26.13.1`, ESM |
 | Language | TypeScript strict mode, NodeNext imports with `.js` extensions |
-| ORM | Prisma 7 on PostgreSQL with the `pg` adapter; client generated into `src/db/generated` and compiled into `dist` |
+| ORM | Prisma 8 on PostgreSQL with the shared `pg` pool and contract-based repositories |
 | Queue | BullMQ on Redis |
 | Validation | Zod 4 schemas and `parseBody()` helpers |
 | Auth | Purpose-specific API and node credentials; local HS256 user JWTs and Oathweave resource tokens |
@@ -32,7 +32,7 @@ npm run test:integration   # needs TEST_DATABASE_URL (database name magnus_ideas
 npm run build              # dist/, including dist/cli.js
 npm run dev                # tsx watch
 node dist/cli.js check     # validate env and reach PostgreSQL/Redis
-npm run db:migrate         # create a new migration while developing
+npm run db:migrate         # apply the packaged SQL to a development database
 ```
 
 The workspace packages `@hivemagnus/magnus-contracts` and
@@ -56,7 +56,7 @@ src/
   services/             domain logic
   sdk/                  typed client for the agent's management API
   utils/                env secrets, MAGNUS_HOME paths, redaction, helpers
-prisma/                 schema.prisma and migrations (never edit applied ones)
+prisma/                 contract.prisma and migrations (never edit applied ones)
 docker/                 compose.yml and the container entry point
 scripts/                build helpers, the Compose check, legacy data migrations
 ```
@@ -111,7 +111,7 @@ integrations table together.
 - `commandResourceFence.generation` only ever moves up. `services/command-fence-repair.ts` is the only code
   that adopts a value reported by an agent, and it accepts only that node's own keys, under a cap.
 - Schema changes need a new migration. Applied migrations are immutable;
-  removed features may leave unused tables mapped in `schema.prisma`.
+  removed features may leave unused tables mapped in `contract.prisma`.
 - Tests use fake data only: `example.com` hosts, RFC 5737 or RFC 1918
   addresses, `/home/operator` paths, obviously fake tokens.
 - Update `src/openapi/spec.ts` when routes change and run

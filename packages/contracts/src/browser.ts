@@ -58,13 +58,13 @@ export const apiErrorSchema = z.object({
 });
 
 // ── Shared enums ──
-// services/control-api/prisma/schema.prisma
+// services/control-api/prisma/contract.prisma
 export const nodeStatusSchema = z.enum(['ONLINE', 'OFFLINE', 'DEGRADED', 'PROVISIONING', 'DECOMMISSIONED']);
 
-// services/control-api/prisma/schema.prisma
+// services/control-api/prisma/contract.prisma
 export const agentStatusSchema = z.enum(['RUNNING', 'STOPPED', 'UPDATING', 'ERROR']);
 
-// services/control-api/prisma/schema.prisma
+// services/control-api/prisma/contract.prisma
 export const commandStatusSchema = z.enum(['PENDING', 'QUEUED', 'RUNNING', 'COMPLETED', 'FAILED', 'TIMEOUT', 'CANCELLED']);
 
 // ── Public health ──
@@ -148,7 +148,7 @@ export const statsOverviewSchema = z.object({
 export const statsOverviewResponseSchema = ok(statsOverviewSchema);
 
 // ── Nodes ──
-// services/control-api/prisma/schema.prisma (token never returned; tags and metadata are JSON strings, and metadata carries secret fingerprints for ADMIN only)
+// services/control-api/prisma/contract.prisma (token never returned; tags and metadata are JSON strings, and metadata carries secret fingerprints for ADMIN only)
 export const nodeSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -166,7 +166,7 @@ export const nodeSchema = z.object({
   updatedAt: isoDate,
 });
 
-// services/control-api/prisma/schema.prisma (capabilities is a JSON string)
+// services/control-api/prisma/contract.prisma (capabilities is a JSON string)
 export const nodeAgentSchema = z.object({
   id: z.string(),
   nodeId: z.string(),
@@ -477,7 +477,7 @@ export const serviceInfoSchema = z.object({
 });
 
 // ── Node health ──
-// services/control-api/prisma/schema.prisma (BigInt columns become numbers at services/control-api/src/routes/nodes.ts; String columns stay JSON strings)
+// services/control-api/prisma/contract.prisma (BigInt columns become numbers at services/control-api/src/routes/nodes.ts; String columns stay JSON strings)
 export const healthSnapshotSchema = z.object({
   id: z.string(),
   nodeId: z.string(),
@@ -1388,7 +1388,7 @@ export const eventStreamConnectedSchema = z.object({
 // services/control-api/src/routes/events-stream.ts (one SSE data line, not a whole body; the event name is the channel and payloads have no shared shape)
 export const eventStreamDataSchema = z.json();
 
-// services/control-api/prisma/schema.prisma
+// services/control-api/prisma/contract.prisma
 export const cronJobStatusSchema = z.enum(['ACTIVE', 'PAUSED', 'ERROR']);
 
 // services/control-api/src/schemas/commands.ts
@@ -1404,7 +1404,7 @@ export const commandsListQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).optional(),
 });
 
-// services/control-api/prisma/schema.prisma (`environment` is stripped by every command route; args is a JSON-encoded string on the wire)
+// services/control-api/prisma/contract.prisma (`environment` is stripped by every command route; args is a JSON-encoded string on the wire)
 export const remoteCommandSchema = z.object({
   id: z.string(),
   nodeId: z.string(),
@@ -1425,7 +1425,7 @@ export const remoteCommandSchema = z.object({
   completedAt: z.iso.datetime().nullable(),
 });
 
-// services/control-api/prisma/schema.prisma
+// services/control-api/prisma/contract.prisma
 export const commandResultSchema = z.object({
   id: z.string(),
   commandId: z.string(),
@@ -1511,7 +1511,7 @@ export const logQueryRequestSchema = z.object({
   cursor: z.string().optional(),
 });
 
-// services/control-api/prisma/schema.prisma (metadata is a JSON-encoded string here, unlike the SSE payload)
+// services/control-api/prisma/contract.prisma (metadata is a JSON-encoded string here, unlike the SSE payload)
 export const logEntrySchema = z.object({
   id: z.string(),
   nodeId: z.string(),
@@ -1596,7 +1596,7 @@ export const cronListQuerySchema = z.object({
   nodeId: z.string().optional(),
 });
 
-// services/control-api/prisma/schema.prisma (args is a JSON-encoded string)
+// services/control-api/prisma/contract.prisma (args is a JSON-encoded string)
 export const cronJobSchema = z.object({
   /** Public finite scheduler metadata; no specification, secrets or signed authority. */
   managed: z.object({ revision: z.number().int().positive(), enabled: z.boolean(),
@@ -1622,7 +1622,7 @@ export const cronJobSchema = z.object({
   environment: z.string().optional(),
 });
 
-// services/control-api/prisma/schema.prisma
+// services/control-api/prisma/contract.prisma
 export const cronJobExecutionSchema = z.object({
   id: z.string(),
   cronJobId: z.string(),
@@ -1720,7 +1720,7 @@ export const fileUpdatePreviewResponseSchema = z.object({
   }),
 });
 
-// services/control-api/src/routes/files.ts and services/control-api/prisma/schema.prisma (spread of the created row, so completedAt stays null even when completed)
+// services/control-api/src/routes/files.ts and services/control-api/prisma/contract.prisma (spread of the created row, so completedAt stays null even when completed)
 export const filePatchTaskSchema = z.object({
   id: z.string(),
   nodeId: z.string(),
@@ -1819,7 +1819,7 @@ export const libraryFilesQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).optional(),
 });
 
-// services/control-api/prisma/schema.prisma and services/control-api/src/routes/library.ts (no content; tags parsed to an array)
+// services/control-api/prisma/contract.prisma and services/control-api/src/routes/library.ts (no content; tags parsed to an array)
 export const libraryFileSummarySchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -2030,7 +2030,7 @@ export const incidentEvidenceResponseSchema = z.object({
 });
 
 // ─── Incidents: lessons ───
-// services/control-api/prisma/schema.prisma (evidenceIds is a JSON-encoded string array on the wire).
+// services/control-api/prisma/contract.prisma (evidenceIds is a JSON-encoded string array on the wire).
 export const incidentLessonSchema = z.object({
   id: z.string(),
   incidentId: z.string(),
@@ -2228,7 +2228,7 @@ export const applicationCanaryResponseSchema = z.object({
   }),
 });
 
-// services/control-api/prisma/schema.prisma (nodeIds and serviceIds are JSON-encoded string arrays on the wire).
+// services/control-api/prisma/contract.prisma (nodeIds and serviceIds are JSON-encoded string arrays on the wire).
 export const maintenanceWindowSchema = z.object({
   id: z.string(),
   reason: z.string(),
@@ -2400,7 +2400,7 @@ export const storageEvidenceAgentErrorSchema = z.object({
 
 // ─── Governor operations: cron ───
 
-// services/control-api/prisma/schema.prisma (args and environment are JSON-encoded strings; status is uppercase on the wire).
+// services/control-api/prisma/contract.prisma (args and environment are JSON-encoded strings; status is uppercase on the wire).
 
 // services/control-api/src/services/skill-service.ts (manifest.json is parsed without validation, so only name is guaranteed).
 const runbookRevisionSchema = z.object({
@@ -2452,7 +2452,7 @@ export const anomalyListQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).optional(),
 });
 
-// services/control-api/prisma/schema.prisma (metric and severity are free strings in the database)
+// services/control-api/prisma/contract.prisma (metric and severity are free strings in the database)
 export const anomalyEventSchema = z.object({
   id: z.string(),
   nodeId: z.string(),
@@ -2535,7 +2535,7 @@ const remediationMetricSchema = z.enum(['cpu', 'memory', 'disk', 'swap', '*']);
 const remediationSeveritySchema = z.enum(['warning', 'critical']);
 const remediationRunbookSchema = z.enum(['diagnostics.v1', 'restart-service.v1']);
 
-// services/control-api/prisma/schema.prisma (agentDefinitionId stays a free string: legacy rules keep retired values and are record-only)
+// services/control-api/prisma/contract.prisma (agentDefinitionId stays a free string: legacy rules keep retired values and are record-only)
 export const remediationRuleSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -2596,7 +2596,7 @@ export const remediationExecutionListQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(200).optional(),
 });
 
-// services/control-api/prisma/schema.prisma (status is a free string; input is a JSON-encoded remediationPlanSchema, and output a free string)
+// services/control-api/prisma/contract.prisma (status is a free string; input is a JSON-encoded remediationPlanSchema, and output a free string)
 export const remediationExecutionSchema = z.object({
   id: z.string(),
   ruleId: z.string(),
@@ -2698,7 +2698,7 @@ export const markNotificationsReadRequestSchema = z.object({ ids: z.array(z.stri
 // services/control-api/src/routes/notifications.ts
 export const notificationsMarkedResponseSchema = ok(z.object({ marked: z.number().int() }));
 
-// services/control-api/prisma/schema.prisma
+// services/control-api/prisma/contract.prisma
 export const notificationPreferenceSchema = z.object({
   id: z.string(),
   userId: z.string(),
@@ -2866,7 +2866,7 @@ export const webhookDeliveriesQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).optional(),
 });
 
-// services/control-api/prisma/schema.prisma (payload is a JSON string; status is pending, sending, success or failed)
+// services/control-api/prisma/contract.prisma (payload is a JSON string; status is pending, sending, success or failed)
 export const webhookDeliverySchema = z.object({
   id: z.string(),
   endpointId: z.string(),

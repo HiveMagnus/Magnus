@@ -85,7 +85,7 @@ export function migrateDatabaseUrl(env: NodeJS.ProcessEnv, fallback: string): st
 export function poolerWarning(url: string): string | null {
   try {
     return new URL(url).searchParams.get('pgbouncer') === 'true'
-      ? 'DATABASE_URL goes through PgBouncer (pgbouncer=true): the migrate lock and prisma migrate need a direct connection; set MAGNUS_MIGRATE_DATABASE_URL.'
+      ? 'DATABASE_URL goes through PgBouncer (pgbouncer=true): the migrate lock and the SQL runner need a direct connection; set MAGNUS_MIGRATE_DATABASE_URL.'
       : null;
   } catch {
     return null;
@@ -99,7 +99,9 @@ export interface AutoMigrateOptions {
   version: string;
   settings: Pick<UpgradeSettings, 'autoMigrateBackup' | 'autoMigrateAllowSlow'>;
   pgDump?: string;
-  /** Applies the migrations (prisma migrate deploy + base data). */
+  /** Checked under the same advisory lock as SQL migrations. */
+  needsContract?: (client: pg.Client) => Promise<boolean>;
+  /** Applies immutable SQL, signs the contract and seeds base rows. */
   migrate: () => Promise<void>;
   log?: (line: string) => void;
   limits?: Partial<AutoMigrateLimits>;
@@ -140,7 +142,11 @@ export async function autoMigrate(options: AutoMigrateOptions): Promise<AutoMigr
       log(`[auto-migrate] warning: the database has ${state.unknown.length} migration(s) this version does not know (a newer release applied them): ${state.unknown.map(m => m.name).join(', ')}. `
         + 'If this version misbehaves, upgrade again or restore the dump taken before that upgrade.');
     }
-    const decision = decideAutoMigrate(state, options.settings);
+    let decision = decideAutoMigrate(state, options.settings);
+    if (decision.action === 'skip' && !state.unknown.length && await options.needsContract?.(client)) {
+      log('[auto-migrate] adopting the Prisma 8 contract on the existing schema');
+      decision = { action: 'migrate', backup: options.settings.autoMigrateBackup };
+    }
     if (decision.action === 'skip') {
       log(`[auto-migrate] nothing to do: ${decision.reason}`);
       return { decision };

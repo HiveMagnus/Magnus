@@ -1,5 +1,7 @@
-import { PrismaClient } from './generated/prisma/client.js';
-import { PrismaPg } from '@prisma/adapter-pg';
+import { database } from './database.js';
+import type { Database } from './repository.js';
+import pg from 'pg';
+import { createOrm } from './orm.js';
 
 /**
  * Development-only fallback: a local PostgreSQL database named `magnus`
@@ -16,33 +18,36 @@ export function resolveDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string
   return DEVELOPMENT_DATABASE_URL;
 }
 
-let prisma: PrismaClient | undefined;
+let repositories: Database | undefined;
 
-/** Singleton Prisma client — reuses connection across hot-reloads in dev. */
-export function getDb(): PrismaClient {
-  if (!prisma) {
-    const adapter = new PrismaPg({
-      connectionString: resolveDatabaseUrl(),
-      connectionTimeoutMillis: 5_000,
-      idleTimeoutMillis: 30_000,
-      max: Number(process.env['DATABASE_POOL_SIZE'] ?? 20),
-    });
-    prisma = new PrismaClient({
-      adapter,
-      log:
-        process.env['NODE_ENV'] === 'development'
-          ? ['query', 'warn', 'error']
-          : ['warn', 'error'],
-    });
-  }
-  return prisma;
+let pool: pg.Pool | undefined;
+let orm: ReturnType<typeof createOrm> | undefined;
+function databasePool(): pg.Pool {
+  return pool ??= new pg.Pool({
+    connectionString: resolveDatabaseUrl(),
+    connectionTimeoutMillis: 5_000,
+    idleTimeoutMillis: 30_000,
+    max: Number(process.env['DATABASE_POOL_SIZE'] ?? 20),
+  });
+}
+
+export function getOrm(): ReturnType<typeof createOrm> {
+  return orm ??= createOrm(databasePool());
+}
+
+export function getDb(): Database {
+  return repositories ??= database(databasePool(), getOrm(), disconnectDb);
 }
 
 export async function disconnectDb(): Promise<void> {
-  if (prisma) {
-    await prisma.$disconnect();
-    prisma = undefined;
+  const active = pool;
+  const current = orm;
+  repositories = undefined;
+  orm = undefined;
+  pool = undefined;
+  try {
+    await current?.close();
+  } finally {
+    await active?.end();
   }
 }
-
-export { PrismaClient };

@@ -52,14 +52,17 @@ describe.skipIf(!process.env['TEST_DATABASE_URL'] || !hasTools)('restoring a dum
   it('drops objects the dump does not contain and keeps the schema owner and grants', async () => {
     await db.query('CREATE TABLE kept (id int PRIMARY KEY, value text)');
     await db.query(`INSERT INTO kept VALUES (1, 'before')`);
+    await db.query('CREATE SCHEMA prisma; CREATE TABLE prisma.signatures (id int); CREATE TABLE prisma.contract (id int); INSERT INTO prisma.signatures VALUES (1)');
     const before = await schemaAcl();
     const backup = await backupDatabase({ databaseUrl: target.toString(), backupDir: join(work, 'backups'), label: 'test', client: db, pgDump });
+    await db.query('UPDATE prisma.signatures SET id = 2');
     await db.query('CREATE TABLE added_by_newer_release (id int)');
     await db.query(`UPDATE kept SET value = 'after'`);
     await restoreDatabase({ databaseUrl: target.toString(), file: backup.file, client: db, pgRestore: pgRestoreFor(process.env['MAGNUS_PG_DUMP']) });
     const tables = (await db.query<{ tablename: string }>(`SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY 1`)).rows.map(row => row.tablename);
     expect(tables).toEqual(['kept']);
     expect((await db.query('SELECT value FROM kept')).rows).toEqual([{ value: 'before' }]);
+    expect((await db.query('SELECT id FROM prisma.signatures')).rows).toEqual([{ id: 1 }]);
     expect(await schemaAcl()).toEqual(before);
     const leftovers = await db.query(`SELECT nspname FROM pg_namespace WHERE nspname LIKE 'magnus_pre_restore_%'`);
     expect(leftovers.rows).toEqual([]);

@@ -10,7 +10,7 @@ import { createHmac, randomBytes, createCipheriv } from 'node:crypto';
 import { nanoid } from 'nanoid';
 import { Queue, Worker, type Job } from 'bullmq';
 import { addDurableJob } from '../queue/requeue.js';
-import { getDb, type Prisma } from '../db/index.js';
+import { getDb, type Transaction } from '../db/index.js';
 import {
   isEncryptedWebhookCredential,
   decryptWebhookCredential,
@@ -71,7 +71,7 @@ export function createWebhookJobPayload(endpointId: string): WebhookJobPayload {
  */
 /** Called in the same transaction as the notification. These pending rows are
  * the delivery outbox, so a crash before Redis insertion cannot lose an alert. */
-export async function createWebhookDeliveries(tx: Prisma.TransactionClient, event: string, payload: Record<string, unknown>): Promise<void> {
+export async function createWebhookDeliveries(tx: Transaction, event: string, payload: Record<string, unknown>): Promise<void> {
   const endpoints = await tx.webhookEndpoint.findMany({ where: { active: true } });
   for (const ep of endpoints) {
     const events: string[] = JSON.parse(ep.events || '[]');

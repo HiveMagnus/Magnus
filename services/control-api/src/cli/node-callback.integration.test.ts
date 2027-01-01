@@ -10,7 +10,7 @@ import { disconnectDb, getDb } from '../db/index.js';
 import { generateSigningKey } from '../security/node-request-auth.js';
 import { allowServerKeyCreation, serverSigningKey } from '../services/node-server-key.js';
 import { commandNodeAuth } from './node-auth.js';
-import { prismaCliPath } from './migrations.js';
+import { applySql } from '../db/deploy.js';
 import { callbackOptions, runCallback } from './node-callback.js';
 import { probeCallback } from './node-callback-probe.js';
 
@@ -67,7 +67,7 @@ describe.skipIf(!process.env['TEST_DATABASE_URL'])('Hive callback transition on 
     const url = target.href;
     vi.stubEnv('DATABASE_URL', url);
     vi.stubEnv('MAGNUS_MIGRATE_DATABASE_URL', url);
-    execFileSync(process.execPath, [prismaCliPath(), 'migrate', 'deploy'], { timeout: 60_000, stdio: 'pipe' });
+    await applySql(url, join(import.meta.dirname, '../../prisma/migrations'));
     root = mkdtempSync(join(tmpdir(), 'magnus-callback-'));
     const tls = join(root, 'cert.pem'), privateKey = join(root, 'key.pem');
     execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=' + hostname,

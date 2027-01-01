@@ -212,6 +212,9 @@ export function generateLock(root, target) {
     mkdirSync(project);
     const standalone = structuredClone(manifest);
     delete standalone.scripts;
+    // Resolve only shipped dependencies. Optional peers of development tools can otherwise
+    // leave unreachable native binaries marked as production by npm.
+    delete standalone.devDependencies;
     for (const sibling of siblings) {
       const field = dependencyField(manifest, sibling.manifest.name);
       assert.equal(standalone[field][sibling.manifest.name], sibling.manifest.version, `Build the exact ${sibling.manifest.name} version ${manifest.name} pins`);

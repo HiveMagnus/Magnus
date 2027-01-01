@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import type { AppVariables, UserRole } from '../types/index.js';
 import { mergeEnvironmentEdit } from '../services/secret-views.js';
 import { getDb } from '../db/index.js';
-import type { Role, RoleApplication } from '../db/generated/prisma/client.js';
+import type { Role, RoleApplication } from '../db/index.js';
 import { authMiddleware, getUser, requireRole } from '../middleware/auth.js';
 import { logAuditEvent } from '../services/audit-service.js';
 import { HttpError } from '../middleware/error-handler.js';

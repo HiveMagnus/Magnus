@@ -134,7 +134,7 @@ jobs:
       - run: npm ci
       - run: npm run lockfile:check
       - run: npm run audit:production
-      - name: Generate the Prisma client
+      - name: Generate the Prisma 8 contract
         run: npm --workspace @hivemagnus/magnus-server run db:generate
       - name: Build, typecheck, test and check packages
         run: npm run verify
@@ -251,7 +251,7 @@ jobs:
           sudo env GITHUB_ACTIONS=true bash scripts/ci/apt-install.sh --source /etc/apt/hive-ci-sources/pgdg.list postgresql-client-17
           pg_dump --version
       - run: npm ci
-      - name: Generate the Prisma client
+      - name: Generate the Prisma 8 contract
         run: npm --workspace @hivemagnus/magnus-server run db:generate
       - name: Build
         run: npm run build

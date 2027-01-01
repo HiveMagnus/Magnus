@@ -1,5 +1,5 @@
 import { optional } from '../utils/optional.js';
-import type { Prisma } from '../db/generated/prisma/client.js';
+import { type Transaction } from '../db/index.js';
 import { assertEnrollmentComplete, lockResourceNode } from './resource-enrollment.js';
 import { assertArdentScope } from './ardent-scope-enrollment.js';
 import { hasFreshOnlineHealth } from './resource-node-health.js';
@@ -50,7 +50,7 @@ function canonicalServiceUnit(value: unknown): string {
   return value;
 }
 
-async function completionAuthority(tx: Prisma.TransactionClient, payload: CommandRequest,
+async function completionAuthority(tx: Transaction, payload: CommandRequest,
   command: { id: string; nodeId: string; correlationId: string | null; idempotencyKey: string }, nodeId: string): Promise<{
     completionClass:string; completionRegistryVersion?:number; completionRegistrySha256?:string;
     completionDescriptorId?:string; completionOccurrenceId?:string; completionSpecSha256?:string }> {
@@ -191,7 +191,7 @@ export async function admitResourceCommand(context: ResourceCommandContext, raw:
 }
 
 /** Persist intent immediately before the sole POST; interruption from here is unknown. */
-export async function markResourceDispatched(admission: ResourceAdmission, verifyBeforeDispatch?: (tx: Prisma.TransactionClient) => Promise<void>): Promise<void> {
+export async function markResourceDispatched(admission: ResourceAdmission, verifyBeforeDispatch?: (tx: Transaction) => Promise<void>): Promise<void> {
   await getDb().$transaction(async tx => {
     await lockResourceNode(tx, admission.nodeId);
     await assertNodeAdmissionOpen(tx, admission.nodeId);

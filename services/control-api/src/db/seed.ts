@@ -6,7 +6,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import argon2 from 'argon2';
-import type { PrismaClient, Prisma } from './generated/prisma/client.js';
+import { type Database, type Transaction } from './index.js';
 
 /** Argon2id config per project security conventions. */
 const ARGON2_OPTIONS = {
@@ -21,7 +21,7 @@ async function hashPassword(password: string): Promise<string> {
 }
 
 /** Idempotently create the system actor, sentinel nodes and library content. */
-export async function seedDatabase(prisma: PrismaClient, log: (line: string) => void = console.log): Promise<void> {
+export async function seedDatabase(prisma: Database, log: (line: string) => void = console.log): Promise<void> {
   await prisma.$transaction(async (transaction) => {
     await seedBaseData(transaction, log);
     await transaction.productInitialization.upsert({
@@ -30,7 +30,7 @@ export async function seedDatabase(prisma: PrismaClient, log: (line: string) => 
   }, { timeout: 60_000 });
 }
 
-async function seedBaseData(prisma: Prisma.TransactionClient, log: (line: string) => void): Promise<void> {
+async function seedBaseData(prisma: Transaction, log: (line: string) => void): Promise<void> {
   log('🌱 Seeding database…');
 
   // ── System user (used by API-secret / agent auth) ──

@@ -10,9 +10,6 @@ dist/
 *.db-shm
 *.db-wal
 
-# Generated Prisma client
-src/db/generated/
-
 # Audit logs
 audit-logs/
 state/
@@ -31,3 +28,4 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+src/db/contract/

@@ -8,7 +8,7 @@ import { lockResourceNode, resourceNodeIdentity as identity } from './resource-n
 export { lockResourceNode } from './resource-node-lock.js';
 import { dashboardParticipantWork, reconciliationSecret } from './resource-participant-work.js';
 import { getDb } from '../db/index.js';
-import type { Prisma } from '../db/generated/prisma/client.js';
+import { type Transaction } from '../db/index.js';
 import { HttpError } from '../middleware/error-handler.js';
 import { getNodeBaseUrl } from '../utils/node-url.js';
 import { agentAuthHeaders } from './node-agent-auth.js';
@@ -20,7 +20,7 @@ import { prepareNodeReach } from './control-host-reach.js';
 
 export const PARTICIPANTS = ['agent', 'api', 'dashboard', 'scheduler'] as const;
 type Participant = typeof PARTICIPANTS[number];
-type Tx = Prisma.TransactionClient;
+type Tx = Transaction;
 const HELD = ['reserved', 'running', 'unknown'];
 const digest = (value: unknown) => createHash('sha256').update(canonical(value)).digest('hex');
 export function canonical(value: unknown): string {

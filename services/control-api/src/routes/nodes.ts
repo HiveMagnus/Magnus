@@ -7,7 +7,7 @@ import type { AppVariables } from '../types/index.js';
 import { nodeForRole } from '../services/secret-views.js';
 import { nanoid } from 'nanoid';
 import { AGENT_VERSION } from '../config/index.js';
-import { getDb, Prisma } from '../db/index.js';
+import { getDb, Sql } from '../db/index.js';
 import { promises as dns } from 'node:dns';
 import { authMiddleware, getUser, requireRole } from '../middleware/auth.js';
 import { logAuditEvent } from '../services/audit-service.js';
@@ -162,7 +162,7 @@ async function latestHealthSummaries(nodeIds: string[]) {
       ORDER BY candidate."timestamp" DESC
       LIMIT 1
     )
-    WHERE node."id" IN (${Prisma.join(nodeIds)})
+    WHERE node."id" IN (${Sql.join(nodeIds)})
   `;
   return new Map(rows.map(({ nodeId, memoryTotalBytes, memoryUsedBytes, swapTotalBytes, swapUsedBytes, ...row }) => [nodeId, {
     ...row,

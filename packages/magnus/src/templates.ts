@@ -8,12 +8,10 @@ import type { Project } from './project.js';
  * wins: the installing engine may be older than the release it installs.
  */
 export const ALLOW_SCRIPTS: Readonly<Record<string, true>> = Object.freeze({
-  '@prisma/engines': true,
   argon2: true,
   'better-sqlite3': true,
   'cpu-features': true,
   'msgpackr-extract': true,
-  prisma: true,
   ssh2: true,
 });
 

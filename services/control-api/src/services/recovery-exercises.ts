@@ -1,7 +1,7 @@
 import { createHash, createPublicKey, verify, type KeyObject } from 'node:crypto';
 import { closeSync, constants as fsConstants, fstatSync, openSync, readSync } from 'node:fs';
 import { z } from 'zod';
-import { getDb, type Prisma } from '../db/index.js';
+import { getDb, type Transaction } from '../db/index.js';
 import { HttpError } from '../middleware/error-handler.js';
 import { canonicalEvidenceJson as canonical } from '../security/node-evidence.js';
 
@@ -529,7 +529,7 @@ interface DedicatedRunnerRoleEvidence {
   hasUnexpectedTablePrivilege: boolean;
 }
 
-async function assertDedicatedRunnerDatabaseRole(tx: Prisma.TransactionClient): Promise<void> {
+async function assertDedicatedRunnerDatabaseRole(tx: Transaction): Promise<void> {
   const rows = await tx.$queryRaw<DedicatedRunnerRoleEvidence[]>`
     SELECT session_user AS "sessionUser", current_user AS "currentUser",
       role.rolsuper AS "superuser", role.rolcreatedb AS "createDb",
@@ -584,7 +584,7 @@ async function assertDedicatedRunnerDatabaseRole(tx: Prisma.TransactionClient): 
       'Recovery runner database session is not the exact least-privilege role');
 }
 
-async function captureInventorySnapshot(tx: Prisma.TransactionClient): Promise<InventorySnapshotEvidence> {
+async function captureInventorySnapshot(tx: Transaction): Promise<InventorySnapshotEvidence> {
   const snapshotRows = await tx.$queryRaw<Array<{ snapshot: string }>>`SELECT txid_current_snapshot()::text AS snapshot`;
   const nodes = await tx.node.findMany({ select: { id: true, name: true, hostname: true, ipAddress: true },
     orderBy: { id: 'asc' }, take: 10_001 });

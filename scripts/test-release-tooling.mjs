@@ -112,7 +112,8 @@ test('new settings and risky migrations must be documented', async (t) => {
 test('the manifest carries the install scripts the release needs', () => {
   const { allowScripts } = buildManifest(repo);
   assert.equal(allowScripts.argon2, true);
-  assert.equal(allowScripts.prisma, true);
+  assert.equal(allowScripts.prisma, undefined);
+  assert.equal(allowScripts['@prisma/engines'], undefined);
 });
 
 test('the Compose file and its example env default to the current major version', () => {

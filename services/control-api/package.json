@@ -36,14 +36,14 @@
     "!dist/**/*.test.*",
     "!dist/**/*.map",
     "!dist/**/*-test-fixture.js",
-    "prisma/schema.prisma",
     "prisma/migrations",
-    "prisma.config.ts",
     "agent-version.json",
     "README.md",
     "LICENSE",
     ".env.example",
-    "npm-shrinkwrap.json"
+    "npm-shrinkwrap.json",
+    "prisma/contract.prisma",
+    "dist/db/contract/contract.json"
   ],
   "engines": {
     "node": "^24.22.3 || ^26.13.1"
@@ -52,13 +52,6 @@
     "access": "public"
   },
   "overrides": {
-    "@prisma/config": {
-      "deepmerge-ts": "8.0.1",
-      "effect": "3.22.1"
-    },
-    "@prisma/dev": {
-      "@hono/node-server": "2.1.13"
-    },
     "fast-uri": "3.1.9",
     "mysql2": "3.25.0"
   },
@@ -72,18 +65,19 @@
     "test:integration": "vitest run --config vitest.integration.config.ts --passWithNoTests --fileParallelism=false",
     "test:ci": "vitest run --coverage",
     "lint": "eslint src/",
-    "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate dev",
-    "db:migrate:deploy": "prisma migrate deploy",
+    "db:generate": "prisma contract emit && node scripts/repositories.mjs",
+    "db:migrate": "tsx prisma/deploy.ts",
+    "db:migrate:deploy": "tsx prisma/deploy.ts",
     "webhooks:migrate-credentials": "tsx scripts/migrate-webhook-credentials.ts",
     "db:seed": "tsx prisma/seed.ts",
-    "db:studio": "prisma studio",
-    "db:reset": "prisma migrate reset --force",
     "engineering:recovery-exercise": "node dist/scripts/run-disposable-recovery-exercise.js",
     "engineering:recovery-reap": "node dist/scripts/run-disposable-recovery-exercise.js --reap-orphans",
     "check": "node dist/cli.js check",
     "compose:check": "bash scripts/check-compose.sh",
-    "prepublishOnly": "npm run db:generate && npm run clean && npm run build"
+    "prepublishOnly": "npm run db:generate && npm run clean && npm run build",
+    "db:studio": "prisma studio",
+    "db:sign": "tsx prisma/deploy.ts --sign-only",
+    "db:verify": "prisma db verify"
   },
   "dependencies": {
     "@hivemagnus/hive-common": "^0.15.0",
@@ -91,8 +85,6 @@
     "@hivemagnus/magnus-oathweave": "5.2.2",
     "@hono/node-server": "^2.2.0",
     "@hono/swagger-ui": "^0.6.5",
-    "@prisma/adapter-pg": "7.10.1",
-    "@prisma/client": "^7.10.1",
     "argon2": "^0.45.3",
     "bullmq": "^6.9.3",
     "dotenv": "^18.0.10",
@@ -106,7 +98,12 @@
     "yaml": "2.9.1",
     "zod": "^4.6.7",
     "@hivemagnus/magnus-skills": "5.2.2",
-    "prisma": "^7.10.1"
+    "temporal-polyfill": "^1.0.8",
+    "@prisma/orm-postgres": "8.0.1",
+    "@prisma/orm-framework": "8.0.1",
+    "@prisma/orm-family-sql": "8.0.1",
+    "@prisma/orm-target-postgres": "8.0.1",
+    "@prisma/orm-toolchain": "8.0.1"
   },
   "bundleDependencies": [
     "@hivemagnus/magnus-oathweave"
@@ -117,10 +114,7 @@
     "@types/ssh2": "^1.15.6",
     "tsx": "^4.23.16",
     "typescript": "6.0.3",
-    "vitest": "^5.1.2"
-  },
-  "prisma": {
-    "schema": "prisma/schema.prisma",
-    "seed": "tsx prisma/seed.ts"
+    "vitest": "^5.1.2",
+    "prisma": "8.0.2"
   }
 }

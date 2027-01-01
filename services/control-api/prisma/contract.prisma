@@ -1,0 +1,2364 @@
+// use prisma-8
+// PostgreSQL storage contract inferred from the immutable Magnus migrations.
+namespace public {
+  model A2aTasks {
+    id          String                       @id(map: "a2a_tasks_pkey")
+    title       String                       @default("")
+    description String                       @default("")
+    status      String                       @default("submitted")
+    fromAgent   String                       @default("user")
+    toAgent     String                       @default("magnus")
+    input       String                       @default("{}")
+    output      String?
+    artifacts   String                       @default("[]")
+    history     String                       @default("[]")
+    metadata    String                       @default("{}")
+    createdAt   DateTime(storage: timestamp) @default(now())
+    updatedAt   DateTime(storage: timestamp)
+
+    @@index([fromAgent], map: "a2a_tasks_fromAgent_idx")
+    @@index([status], map: "a2a_tasks_status_idx")
+    @@index([toAgent], map: "a2a_tasks_toAgent_idx")
+    @@map("a2a_tasks")
+  }
+
+  model AgentServers {
+    id                   String                        @id(map: "agent_servers_pkey")
+    directory            String
+    status               String
+    origin               String
+    products             String?[]
+    ca                   String?
+    linkProtocol         Int?
+    confirmedAt          DateTime(storage: timestamp)?
+    nodeEnrollmentTokens NodeEnrollmentTokens[]
+    nodes                Nodes[]
+
+    @@index([directory], map: "agent_servers_directory_idx")
+    @@map("agent_servers")
+  }
+
+  model Roles {
+    id                 String                       @id(map: "roles_pkey")
+    name               String
+    description        String                       @default("")
+    libraryFileIds     String                       @default("[]")
+    skillNames         String                       @default("[]")
+    aptPackages        String                       @default("[]")
+    npmPackages        String                       @default("[]")
+    envConfig          String                       @default("{}")
+    dockerEnabled      Boolean                      @default(false)
+    dockerNonRoot      Boolean                      @default(false)
+    dockerImage        String?
+    dockerVolumes      String                       @default("[]")
+    firewallEnabled    Boolean                      @default(false)
+    firewallMode       String                       @default("restrictive")
+    firewallAllowRules String                       @default("[]")
+    status             String                       @default("active")
+    createdAt          DateTime(storage: timestamp) @default(now())
+    updatedAt          DateTime(storage: timestamp)
+    nodes              Nodes[]
+    roleApplications   RoleApplications[]
+
+    @@index([name], map: "roles_name_key", unique: true)
+    @@map("roles")
+  }
+
+  model Nodes {
+    id                       String                        @id(map: "nodes_pkey")
+    name                     String
+    hostname                 String
+    ipAddress                String
+    port                     Int                           @default(4100)
+    status                   pg.enum(NodeStatus)           @default("PROVISIONING")
+    os                       String
+    arch                     String
+    tags                     String                        @default("[]")
+    metadata                 String                        @default("{}")
+    token                    String
+    roleId                   String?
+    lastHeartbeatAt          DateTime(storage: timestamp)?
+    createdAt                DateTime(storage: timestamp)  @default(now())
+    updatedAt                DateTime(storage: timestamp)
+    agentServerId            String?
+    agents                   Agents?
+    alertConditionStates     AlertConditionStates[]
+    alertViolations          AlertViolations[]
+    anomalyEvents            AnomalyEvents[]
+    ardentInstallations      ArdentInstallations?
+    ardentScopeEnrollments   ArdentScopeEnrollments?
+    councilAdmissionFences   CouncilAdmissionFences?
+    cronJobExecutions        CronJobExecutions[]
+    cronJobs                 CronJobs[]
+    driftScans               DriftScans[]
+    engineeringMetricSamples EngineeringMetricSamples[]
+    filePatchTasks           FilePatchTasks[]
+    gpuSnapshots             GpuSnapshots[]
+    healthSnapshots          HealthSnapshots[]
+    hermesInstallations      HermesInstallations[]
+    logEntries               LogEntries[]
+    nodeCredentials          NodeCredentials[]
+    nodeEnrollmentTokens     NodeEnrollmentTokens[]
+    nodeLegacyCredentialUses NodeLegacyCredentialUse[]
+    nodePendingBindings      NodePendingBindings[]
+    notifications            Notifications[]
+    remoteCommands           RemoteCommands[]
+    resourceEnrollments      ResourceEnrollments?
+    resourceParticipantWorks ResourceParticipantWork[]
+    roleApplications         RoleApplications[]
+    rolloutTargets           RolloutTargets[]
+    skillInstallations       SkillInstallations[]
+    agentServer              AgentServers?                 @relation(fields: [agentServerId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "nodes_agentServerId_fkey")
+    role                     Roles?                        @relation(fields: [roleId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "nodes_roleId_fkey")
+
+    @@index([agentServerId], map: "nodes_agentServerId_idx")
+    @@index([ipAddress], map: "nodes_ipAddress_idx")
+    @@index([lastHeartbeatAt], map: "nodes_lastHeartbeatAt_idx")
+    @@index([name], map: "nodes_name_key", unique: true)
+    @@index([roleId], map: "nodes_roleId_idx")
+    @@index([status], map: "nodes_status_idx")
+    @@index([token], map: "nodes_token_key", unique: true)
+    @@map("nodes")
+  }
+
+  model Agents {
+    id           String                       @id(map: "agents_pkey")
+    nodeId       String
+    version      String
+    status       pg.enum(AgentStatus)         @default("RUNNING")
+    pid          Int?
+    startedAt    DateTime(storage: timestamp) @default(now())
+    lastCheckIn  DateTime(storage: timestamp) @default(now())
+    capabilities String                       @default("[]")
+    node         Nodes                        @relation(fields: [nodeId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "agents_nodeId_fkey")
+
+    @@index([nodeId], map: "agents_nodeId_key", unique: true)
+    @@map("agents")
+  }
+
+  model AiConversations {
+    id                  String                       @id(map: "ai_conversations_pkey")
+    title               String                       @default("New conversation")
+    _type               String                       @default("chat") @map("type")
+    nodeId              String?
+    parentId            String?
+    forkedFromMessageId String?
+    status              String                       @default("active")
+    summary             String?
+    createdBy           String                       @default("system")
+    createdAt           DateTime(storage: timestamp) @default(now())
+    updatedAt           DateTime(storage: timestamp)
+    aiMessages          AiMessages[]
+    parent              AiConversations?             @relation(name: "ai_conversations_parentId_fkey", fields: [parentId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "ai_conversations_parentId_fkey", index: "ai_conversations_parentId_updatedAt_idx")
+    aiConversations     AiConversations[]            @relation(name: "ai_conversations_parentId_fkey")
+
+    @@index([forkedFromMessageId], map: "ai_conversations_forkedFromMessageId_idx")
+    @@index([nodeId], map: "ai_conversations_nodeId_idx")
+    @@index([parentId, updatedAt], map: "ai_conversations_parentId_updatedAt_idx")
+    @@index([status, createdAt], map: "ai_conversations_status_createdAt_idx")
+    @@index([_type, createdAt], map: "ai_conversations_type_createdAt_idx")
+    @@map("ai_conversations")
+  }
+
+  model AiDashboards {
+    id          String                       @id(map: "ai_dashboards_pkey")
+    name        String
+    description String?
+    layout      String                       @default("[]")
+    createdBy   String                       @default("system")
+    isDefault   Boolean                      @default(false)
+    createdAt   DateTime(storage: timestamp) @default(now())
+    updatedAt   DateTime(storage: timestamp)
+
+    @@index([createdBy], map: "ai_dashboards_createdBy_idx")
+    @@map("ai_dashboards")
+  }
+
+  model AiMemories {
+    id         String                        @id(map: "ai_memories_pkey")
+    key        String
+    category   String                        @default("general")
+    content    String
+    source     String                        @default("heartbeat")
+    relevance  Float                         @default(1)
+    accessedAt DateTime(storage: timestamp)?
+    createdAt  DateTime(storage: timestamp)  @default(now())
+    updatedAt  DateTime(storage: timestamp)
+
+    @@index([category], map: "ai_memories_category_idx")
+    @@index([key], map: "ai_memories_key_key", unique: true)
+    @@index([relevance], map: "ai_memories_relevance_idx")
+    @@map("ai_memories")
+  }
+
+  model AiMessages {
+    id                 String                        @id(map: "ai_messages_pkey")
+    conversationId     String
+    role               String
+    content            String
+    toolCalls          String                        @default("[]")
+    thinking           String?
+    structuredAnalysis String?
+    tokenCount         Int                           @default(0)
+    isRead             Boolean                       @default(false)
+    readAt             DateTime(storage: timestamp)?
+    pendingApproval    String?
+    createdAt          DateTime(storage: timestamp)  @default(now())
+    conversation       AiConversations               @relation(fields: [conversationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "ai_messages_conversationId_fkey", index: "ai_messages_conversationId_createdAt_idx")
+
+    @@index([conversationId, createdAt], map: "ai_messages_conversationId_createdAt_idx")
+    @@index([role, isRead], map: "ai_messages_role_isRead_idx")
+    @@map("ai_messages")
+  }
+
+  model AiScheduledOps {
+    id          String                        @id(map: "ai_scheduled_ops_pkey")
+    name        String
+    description String                        @default("")
+    cronExpr    String
+    enabled     Boolean                       @default(true)
+    _type       String                        @default("chat") @map("type")
+    prompt      String
+    nodeId      String?
+    createdBy   String
+    lastRunAt   DateTime(storage: timestamp)?
+    nextRunAt   DateTime(storage: timestamp)?
+    runCount    Int                           @default(0)
+    lastResult  String?
+    lastError   String?
+    createdAt   DateTime(storage: timestamp)  @default(now())
+    updatedAt   DateTime(storage: timestamp)
+
+    @@index([enabled, nextRunAt], map: "ai_scheduled_ops_enabled_nextRunAt_idx")
+    @@map("ai_scheduled_ops")
+  }
+
+  model AlertRules {
+    id                   String                       @id(map: "alert_rules_pkey")
+    name                 String
+    metric               String
+    operator             String
+    threshold            Float
+    durationSeconds      Int                          @default(0)
+    severity             String                       @default("warning")
+    nodeFilter           String                       @default("*")
+    active               Boolean                      @default(true)
+    cooldownMinutes      Int                          @default(15)
+    createdBy            String?
+    createdAt            DateTime(storage: timestamp) @default(now())
+    updatedAt            DateTime(storage: timestamp)
+    alertConditionStates AlertConditionStates[]
+    alertViolations      AlertViolations[]
+
+    @@index([active], map: "alert_rules_active_idx")
+    @@index([metric], map: "alert_rules_metric_idx")
+    @@map("alert_rules")
+  }
+
+  model AlertConditionStates {
+    ruleId         String
+    nodeId         String
+    breachedAt     DateTime(storage: timestamp)
+    lastObservedAt DateTime(storage: timestamp)
+    lastValue      Float
+    node           Nodes                        @relation(fields: [nodeId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "alert_condition_states_nodeId_fkey")
+    rule           AlertRules                   @relation(fields: [ruleId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "alert_condition_states_ruleId_fkey", index: "alert_condition_states_pkey")
+
+    @@id([ruleId, nodeId], map: "alert_condition_states_pkey")
+    @@index([nodeId], map: "alert_condition_states_nodeId_idx")
+    @@map("alert_condition_states")
+  }
+
+  model AlertViolations {
+    id         String                        @id(map: "alert_violations_pkey")
+    ruleId     String
+    nodeId     String
+    nodeName   String?
+    metric     String
+    value      Float
+    threshold  Float
+    severity   String
+    status     String                        @default("active")
+    resolvedAt DateTime(storage: timestamp)?
+    createdAt  DateTime(storage: timestamp)  @default(now())
+    node       Nodes                         @relation(fields: [nodeId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "alert_violations_nodeId_fkey", index: "alert_violations_nodeId_status_idx")
+    rule       AlertRules                    @relation(fields: [ruleId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "alert_violations_ruleId_fkey", index: "alert_violations_ruleId_status_idx")
+
+    @@index([nodeId, status], map: "alert_violations_nodeId_status_idx")
+    @@index([ruleId, status], map: "alert_violations_ruleId_status_idx")
+    @@index([status, createdAt], map: "alert_violations_status_createdAt_idx")
+    @@map("alert_violations")
+  }
+
+  model HealthSnapshots {
+    id               String                       @id(map: "health_snapshots_pkey")
+    nodeId           String
+    timestamp        DateTime(storage: timestamp) @default(now())
+    cpuUsagePercent  Float
+    cpuCores         Int
+    cpuLoadAverage   String
+    memoryTotalBytes BigInt
+    memoryUsedBytes  BigInt
+    memoryPercent    Float
+    swapTotalBytes   BigInt
+    swapUsedBytes    BigInt
+    disks            String
+    network          String
+    services         String
+    wazuh            String                       @default("{}")
+    systemUpdates    String                       @default("{}")
+    cockpitAvailable Boolean                      @default(false)
+    source           String                       @default("system-probe")
+    anomalyEvents    AnomalyEvents[]
+    node             Nodes                        @relation(fields: [nodeId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "health_snapshots_nodeId_fkey", index: "health_snapshots_nodeId_timestamp_idx")
+
+    @@index([nodeId, timestamp], map: "health_snapshots_nodeId_timestamp_idx")
+    @@map("health_snapshots")
+  }
+
+  model AnomalyEvents {
+    id               String                        @id(map: "anomaly_events_pkey")
+    nodeId           String
+    metric           String
+    value            Float
+    zScore           Float
+    mean             Float
+    stdDev           Float
+    severity         String                        @default("warning")
+    resolved         Boolean                       @default(false)
+    resolvedAt       DateTime(storage: timestamp)?
+    firstSeenAt      DateTime(storage: timestamp)  @default(now())
+    lastSeenAt       DateTime(storage: timestamp)  @default(now())
+    occurrenceCount  Int                           @default(1)
+    createdAt        DateTime(storage: timestamp)  @default(now())
+    healthSnapshotId String?
+    healthSnapshot   HealthSnapshots?              @relation(fields: [healthSnapshotId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "anomaly_events_healthSnapshotId_fkey")
+    node             Nodes                         @relation(fields: [nodeId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "anomaly_events_nodeId_fkey", index: "anomaly_events_nodeId_createdAt_idx")
+
+    @@index([healthSnapshotId], map: "anomaly_events_healthSnapshotId_idx")
+    @@index([metric, createdAt], map: "anomaly_events_metric_createdAt_idx")
+    @@index([nodeId, createdAt], map: "anomaly_events_nodeId_createdAt_idx")
+    @@index([nodeId, metric, resolved], map: "anomaly_events_nodeId_metric_resolved_idx")
+    @@index([resolved, createdAt], map: "anomaly_events_resolved_createdAt_idx")
+    @@map("anomaly_events")
+  }
+
+  model ApplicationObservations {
+    id         String                        @id(map: "application_observations_pkey")
+    projectId  String
+    serviceId  String
+    nodeId     String
+    status     String                        @default("unknown")
+    resultJson String                        @default("{}")
+    observedAt DateTime(storage: timestamp)?
+
+    @@index([nodeId], map: "application_observations_nodeId_idx")
+    @@map("application_observations")
+  }
+
+  model ArdentAgentOperations {
+    id          String                        @id(map: "ardent_agent_operations_pkey")
+    kind        String
+    nodeId      String
+    profile     String
+    status      String                        @default("running")
+    requestJson String
+    stepsJson   String                        @default("[]")
+    error       String?
+    createdBy   String
+    actingJson  String?
+    attempts    Int                           @default(1)
+    createdAt   DateTime(storage: timestamp)  @default(now())
+    updatedAt   DateTime(storage: timestamp)
+    completedAt DateTime(storage: timestamp)?
+
+    @@index([nodeId, profile], map: "ardent_agent_operations_nodeId_profile_idx")
+    @@index([nodeId, profile], map: "ardent_agent_operations_one_running", where: sql`(status = 'running'::text)`, unique: true)
+    @@index([status], map: "ardent_agent_operations_status_idx")
+    @@check(expression: sql`(kind = ANY (ARRAY['deploy'::text, 'hivemem'::text, 'definition'::text, 'model-credential'::text]))`, map: "ardent_agent_operations_kind_check")
+    @@check(expression: sql`(status = ANY (ARRAY['running'::text, 'succeeded'::text, 'failed'::text]))`, map: "ardent_agent_operations_status_check")
+    @@map("ardent_agent_operations")
+  }
+
+  model ArdentHivememCredentials {
+    id               String                        @id(map: "ardent_hivemem_credentials_pkey")
+    nodeId           String
+    profile          String
+    agentId          String
+    workspaceId      String
+    issuedAt         DateTime(storage: timestamp)
+    expiresAt        DateTime(storage: timestamp)
+    lastRenewedAt    DateTime(storage: timestamp)?
+    lastAttemptAt    DateTime(storage: timestamp)?
+    nextAttemptAt    DateTime(storage: timestamp)
+    failures         Int                           @default(0)
+    lastError        String?
+    renewals         Int                           @default(0)
+    leaseUntil       DateTime(storage: timestamp)?
+    createdAt        DateTime(storage: timestamp)  @default(now())
+    updatedAt        DateTime(storage: timestamp)
+    leaseToken       String?
+    pendingJson      String?
+    recoveryRequired Boolean                       @default(false)
+
+    @@index([nextAttemptAt], map: "ardent_hivemem_credentials_nextAttemptAt_idx")
+    @@index([nodeId, profile], map: "ardent_hivemem_credentials_nodeId_profile_key", unique: true)
+    @@check(expression: sql`((failures >= 0) AND (renewals >= 0))`, map: "ardent_hivemem_credentials_counts_check")
+    @@map("ardent_hivemem_credentials")
+  }
+
+  model ArdentInstallations {
+    id             String                        @id(map: "ardent_installations_pkey")
+    nodeId         String
+    owner          String?
+    version        String?
+    installed      Boolean                       @default(false)
+    reachable      Boolean                       @default(false)
+    error          String?
+    observedAt     DateTime(storage: timestamp)?
+    checkedAt      DateTime(storage: timestamp)  @default(now())
+    createdAt      DateTime(storage: timestamp)  @default(now())
+    updatedAt      DateTime(storage: timestamp)
+    ardentProfiles ArdentProfiles[]
+    node           Nodes                         @relation(fields: [nodeId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "ardent_installations_nodeId_fkey")
+
+    @@index([nodeId], map: "ardent_installations_nodeId_key", unique: true)
+    @@index([reachable, checkedAt], map: "ardent_installations_reachable_checkedAt_idx")
+    @@map("ardent_installations")
+  }
+
+  model ArdentProfiles {
+    id              String                       @id(map: "ardent_profiles_pkey")
+    installationId  String
+    name            String
+    displayName     String
+    backend         String?
+    apiPort         Int?
+    running         Boolean                      @default(false)
+    a2aEnabled      Boolean                      @default(false)
+    telegramEnabled Boolean                      @default(false)
+    error           String?
+    observedAt      DateTime(storage: timestamp) @default(now())
+    createdAt       DateTime(storage: timestamp) @default(now())
+    updatedAt       DateTime(storage: timestamp)
+    installation    ArdentInstallations          @relation(fields: [installationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "ardent_profiles_installationId_fkey", index: "ardent_profiles_installationId_name_key")
+
+    @@index([installationId, name], map: "ardent_profiles_installationId_name_key", unique: true)
+    @@index([running, observedAt], map: "ardent_profiles_running_observedAt_idx")
+    @@map("ardent_profiles")
+  }
+
+  model ArdentScopeEnrollments {
+    nodeId         String                       @id(map: "ardent_scope_enrollments_pkey")
+    nodeFqdn       String
+    epoch          Int
+    barrierId      String
+    decisionId     String
+    assertionJson  String
+    evidenceSha256 String
+    activatedAt    DateTime(storage: timestamp) @default(now())
+    node           Nodes                        @relation(fields: [nodeId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "ardent_scope_enrollments_nodeId_fkey")
+
+    @@index([decisionId], map: "ardent_scope_enrollments_decisionId_key", unique: true)
+    @@map("ardent_scope_enrollments")
+  }
+
+  model CindertraceResponses {
+    id              String                       @id(map: "cindertrace_responses_pkey")
+    actionOperation String
+    nodeId          String
+    requestSha256   String
+    requestJson     String
+    status          String                       @default("claimed")
+    responseJson    String?
+    createdAt       DateTime(storage: timestamp) @default(now())
+
+    @@index([actionOperation], map: "cindertrace_responses_actionOperation_key", unique: true)
+    @@map("cindertrace_responses")
+  }
+
+  model CommandResourceFences {
+    resourceKey String @id(map: "command_resource_fences_pkey")
+    generation  BigInt @default(0)
+
+    @@map("command_resource_fences")
+  }
+
+  model CommandResourceLeases {
+    id                        String                        @id(map: "command_resource_leases_pkey")
+    nodeId                    String
+    resourceKey               String
+    serviceUnit               String?
+    commandId                 String
+    ownerActor                String
+    requestSha256             String
+    coordinationJson          String
+    state                     String                        @default("reserved")
+    directCommand             Boolean                       @default(false)
+    deadline                  DateTime(storage: timestamp)
+    acquiredAt                DateTime(storage: timestamp)  @default(now())
+    dispatchedAt              DateTime(storage: timestamp)?
+    settledAt                 DateTime(storage: timestamp)?
+    settlement                String?
+    evidenceSha256            String?
+    completionClass           String?
+    completionRegistryVersion Int?
+    completionRegistrySha256  String?
+    completionDescriptorId    String?
+    completionOccurrenceId    String?
+    completionSpecSha256      String?
+    label                     String?
+
+    @@index([resourceKey], map: "command_resource_leases_active_resource", where: sql`(state = ANY (ARRAY['reserved'::text, 'running'::text, 'unknown'::text]))`, unique: true)
+    @@index([commandId], map: "command_resource_leases_commandId_key", unique: true)
+    @@index([nodeId, state], map: "command_resource_leases_nodeId_state_idx")
+    @@index([resourceKey, state], map: "command_resource_leases_resourceKey_state_idx")
+    @@check(expression: sql`((("completionClass" IS NULL) AND ("completionRegistryVersion" IS NULL) AND ("completionRegistrySha256" IS NULL) AND ("completionDescriptorId" IS NULL) AND ("completionOccurrenceId" IS NULL) AND ("completionSpecSha256" IS NULL)) OR (("completionClass" = ANY (ARRAY['node-supervised-command'::text, 'native-http'::text])) AND ("completionRegistryVersion" = 1) AND ("completionRegistrySha256" ~ '^[a-f0-9]{64}$'::text) AND ("completionDescriptorId" ~ '^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$'::text) AND ("completionOccurrenceId" IS NULL) AND ("completionSpecSha256" IS NULL)) OR (("completionClass" = 'managed-scheduler'::text) AND ("completionRegistryVersion" IS NULL) AND ("completionRegistrySha256" IS NULL) AND ("completionDescriptorId" IS NULL) AND ("completionOccurrenceId" ~ '^[a-f0-9]{64}$'::text) AND ("completionSpecSha256" ~ '^[a-f0-9]{64}$'::text)) OR (("completionClass" = 'unverified'::text) AND ("completionRegistryVersion" IS NULL) AND ("completionRegistrySha256" IS NULL) AND ("completionDescriptorId" IS NULL) AND ("completionOccurrenceId" IS NULL) AND ("completionSpecSha256" IS NULL)))`, map: "command_resource_leases_completion_authority_complete")
+    @@check(expression: sql`(state = ANY (ARRAY['reserved'::text, 'running'::text, 'unknown'::text, 'released'::text]))`, map: "command_resource_leases_state_check")
+    @@map("command_resource_leases")
+  }
+
+  model RemoteCommands {
+    id                String                        @id(map: "remote_commands_pkey")
+    nodeId            String
+    command           String
+    args              String                        @default("[]")
+    workingDirectory  String?
+    environment       String                        @default("{}")
+    timeoutSeconds    Int                           @default(300)
+    status            pg.enum(CommandStatus)        @default("PENDING")
+    riskLevel         String                        @default("low")
+    idempotencyKey    String
+    correlationId     String?
+    createdBy         String
+    approvedBy        String?
+    createdAt         DateTime(storage: timestamp)  @default(now())
+    startedAt         DateTime(storage: timestamp)?
+    completedAt       DateTime(storage: timestamp)?
+    executionDeadline DateTime(storage: timestamp)?
+    coordinationJson  String?
+    commandResults    CommandResults?
+    node              Nodes                         @relation(fields: [nodeId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "remote_commands_nodeId_fkey", index: "remote_commands_nodeId_status_idx")
+
+    @@index([correlationId], map: "remote_commands_correlationId_idx")
+    @@index([idempotencyKey], map: "remote_commands_idempotencyKey_idx")
+    @@index([idempotencyKey], map: "remote_commands_idempotencyKey_key", unique: true)
+    @@index([nodeId, status], map: "remote_commands_nodeId_status_idx")
+    @@index([status, createdAt], map: "remote_commands_status_createdAt_idx")
+    @@map("remote_commands")
+  }
+
+  model CommandResults {
+    id         String         @id(map: "command_results_pkey")
+    commandId  String
+    exitCode   Int
+    stdout     String
+    stderr     String
+    durationMs Int
+    truncated  Boolean        @default(false)
+    command    RemoteCommands @relation(fields: [commandId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "command_results_commandId_fkey")
+
+    @@index([commandId], map: "command_results_commandId_key", unique: true)
+    @@map("command_results")
+  }
+
+  model CouncilAdmissionFences {
+    nodeId    String                       @id(map: "council_admission_fences_pkey")
+    nodeFqdn  String
+    releaseId String
+    closedAt  DateTime(storage: timestamp) @default(now())
+    node      Nodes                        @relation(fields: [nodeId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "council_admission_fences_nodeId_fkey")
+
+    @@map("council_admission_fences")
+  }
+
+  model CronJobs {
+    id                String                        @id(map: "cron_jobs_pkey")
+    nodeId            String
+    name              String
+    description       String                        @default("")
+    schedule          String
+    command           String
+    args              String                        @default("[]")
+    workingDirectory  String?
+    environment       String                        @default("{}")
+    timeoutSeconds    Int                           @default(600)
+    status            pg.enum(CronJobStatus)        @default("ACTIVE")
+    lastRunAt         DateTime(storage: timestamp)?
+    lastRunExitCode   Int?
+    nextRunAt         DateTime(storage: timestamp)?
+    createdBy         String
+    createdAt         DateTime(storage: timestamp)  @default(now())
+    updatedAt         DateTime(storage: timestamp)
+    cronJobExecutions CronJobExecutions[]
+    node              Nodes                         @relation(fields: [nodeId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "cron_jobs_nodeId_fkey", index: "cron_jobs_nodeId_name_key")
+
+    @@index([nodeId, name], map: "cron_jobs_nodeId_name_key", unique: true)
+    @@map("cron_jobs")
+  }
+
+  model CronJobExecutions {
+    id          String                        @id(map: "cron_job_executions_pkey")
+    cronJobId   String
+    nodeId      String
+    startedAt   DateTime(storage: timestamp)  @default(now())
+    completedAt DateTime(storage: timestamp)?
+    exitCode    Int?
+    stdout      String
+    stderr      String
+    durationMs  Int?
+    cronJob     CronJobs                      @relation(fields: [cronJobId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "cron_job_executions_cronJobId_fkey", index: "cron_job_executions_cronJobId_startedAt_idx")
+    node        Nodes                         @relation(fields: [nodeId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "cron_job_executions_nodeId_fkey", index: false)
+
+    @@index([cronJobId, startedAt], map: "cron_job_executions_cronJobId_startedAt_idx")
+    @@map("cron_job_executions")
+  }
+
+  model DeployJobs {
+    id          String                        @id(map: "deploy_jobs_pkey")
+    _type       String                        @map("type")
+    status      String                        @default("running")
+    concurrency Int                           @default(5)
+    targets     String
+    results     String?
+    startedAt   DateTime(storage: timestamp)  @default(now())
+    completedAt DateTime(storage: timestamp)?
+    createdBy   String
+
+    @@index([createdBy], map: "deploy_jobs_createdBy_idx")
+    @@index([status], map: "deploy_jobs_status_idx")
+    @@map("deploy_jobs")
+  }
+
+  model DriftScans {
+    id        String                       @id(map: "drift_scans_pkey")
+    nodeId    String
+    roleId    String?
+    status    String
+    findings  String
+    scannedAt DateTime(storage: timestamp) @default(now())
+    node      Nodes                        @relation(fields: [nodeId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "drift_scans_nodeId_fkey")
+
+    @@index([nodeId], map: "drift_scans_nodeId_idx")
+    @@index([status], map: "drift_scans_status_idx")
+    @@map("drift_scans")
+  }
+
+  model EmbermendOperation {
+    id            String                       @id(map: "EmbermendOperation_pkey")
+    integrationId String
+    operationId   String
+    nodeId        String
+    commandId     String
+    requestDigest String
+    request       Json(storage: jsonb)
+    state         String
+    result        Json(storage: jsonb)?
+    createdAt     DateTime(storage: timestamp) @default(now())
+    updatedAt     DateTime(storage: timestamp)
+
+    @@index([commandId], map: "EmbermendOperation_commandId_key", unique: true)
+    @@index([integrationId, operationId], map: "EmbermendOperation_integrationId_operationId_key", unique: true)
+  }
+
+  model EngineeringMetricSamples {
+    id                  String                       @id(map: "engineering_metric_samples_pkey")
+    applicationId       String
+    nodeId              String
+    metric              String
+    sourceKey           String
+    unit                String
+    value               Float
+    observedAt          DateTime(storage: timestamp)
+    probeContractSha256 String
+    method              String
+    path                String
+    httpStatus          Int
+    evidenceSha256      String
+    createdAt           DateTime(storage: timestamp) @default(now())
+    node                Nodes                        @relation(fields: [nodeId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "engineering_metric_samples_nodeId_fkey", index: "engineering_metric_samples_nodeId_metric_observedAt_idx")
+
+    @@index([applicationId, metric, observedAt], map: "engineering_metric_samples_applicationId_metric_observedAt_idx")
+    @@index([applicationId, metric, sourceKey, observedAt], map: "engineering_metric_samples_applicationId_metric_sourceKey_o_key", unique: true)
+    @@index([nodeId, metric, observedAt], map: "engineering_metric_samples_nodeId_metric_observedAt_idx")
+    @@check(expression: sql`(("httpStatus" >= 200) AND ("httpStatus" <= 399))`, map: "engineering_metric_samples_http_status_check")
+    @@check(expression: sql`(method = ANY (ARRAY['GET'::text, 'POST'::text]))`, map: "engineering_metric_samples_method_check")
+    @@check(expression: sql`(metric = ANY (ARRAY['gpu_queue'::text, 'dependency_latency'::text]))`, map: "engineering_metric_samples_metric_check")
+    @@check(expression: sql`(path ~ '^/[A-Za-z0-9/_.-]*$'::text)`, map: "engineering_metric_samples_path_check")
+    @@check(expression: sql`("probeContractSha256" ~ '^[a-f0-9]{64}$'::text)`, map: "engineering_metric_samples_probe_digest_check")
+    @@check(expression: sql`(unit = ANY (ARRAY['jobs'::text, 'ms'::text]))`, map: "engineering_metric_samples_unit_check")
+    @@check(expression: sql`(value >= (0)::double precision)`, map: "engineering_metric_samples_value_check")
+    @@map("engineering_metric_samples")
+  }
+
+  model EngineeringRecoveryExercises {
+    id                           String                       @id(map: "engineering_recovery_exercises_pkey")
+    targetId                     String
+    scenario                     String
+    startedAt                    DateTime(storage: timestamp)
+    recoveredAt                  DateTime(storage: timestamp)
+    recoveryPointAt              DateTime(storage: timestamp)
+    rtoObjectiveSeconds          Int
+    rpoObjectiveSeconds          Int
+    beforeStateSha256            String
+    beforeTaskSha256             String
+    beforeArtifactSha256         String
+    afterStateSha256             String
+    afterTaskSha256              String
+    afterArtifactSha256          String
+    beforeEvidenceJson           String
+    afterEvidenceJson            String
+    runtimeEvidenceJson          String
+    directEvidenceSha256         String
+    runnerIssuer                 String
+    runnerKeyId                  String
+    runnerPublicKeySha256        String
+    runnerNonce                  String
+    runnerIssuedAt               DateTime(storage: timestamp)
+    runnerExpiresAt              DateTime(storage: timestamp)
+    runnerExerciseContractSha256 String
+    runnerReceiptJson            String
+    runnerReceiptSha256          String
+    inventorySnapshotSha256      String
+    recordSha256                 String
+    createdAt                    DateTime(storage: timestamp) @default(now())
+
+    @@index([runnerNonce], map: "engineering_recovery_exercises_runnerNonce_key", unique: true)
+    @@index([runnerReceiptSha256], map: "engineering_recovery_exercises_runnerReceiptSha256_key", unique: true)
+    @@index([scenario, createdAt], map: "engineering_recovery_exercises_scenario_createdAt_idx")
+    @@index([targetId, createdAt], map: "engineering_recovery_exercises_targetId_createdAt_idx")
+    @@check(expression: sql`(("recoveryPointAt" <= "startedAt") AND ("startedAt" <= "recoveredAt") AND ("recoveredAt" <= "runnerIssuedAt") AND ("runnerIssuedAt" <= "createdAt") AND ("createdAt" < "runnerExpiresAt"))`, map: "engineering_recovery_exercises_chronology_check")
+    @@check(expression: sql`(("beforeStateSha256" ~ '^[a-f0-9]{64}$'::text) AND ("beforeTaskSha256" ~ '^[a-f0-9]{64}$'::text) AND ("beforeArtifactSha256" ~ '^[a-f0-9]{64}$'::text) AND ("afterStateSha256" ~ '^[a-f0-9]{64}$'::text) AND ("afterTaskSha256" ~ '^[a-f0-9]{64}$'::text) AND ("afterArtifactSha256" ~ '^[a-f0-9]{64}$'::text) AND ("directEvidenceSha256" ~ '^[a-f0-9]{64}$'::text) AND ("runnerPublicKeySha256" ~ '^[a-f0-9]{64}$'::text) AND ("runnerExerciseContractSha256" ~ '^[a-f0-9]{64}$'::text) AND ("runnerReceiptSha256" ~ '^[a-f0-9]{64}$'::text) AND ("inventorySnapshotSha256" ~ '^[a-f0-9]{64}$'::text) AND ("recordSha256" ~ '^[a-f0-9]{64}$'::text))`, map: "engineering_recovery_exercises_digest_check")
+    @@check(expression: sql`(("rtoObjectiveSeconds" > 0) AND ("rpoObjectiveSeconds" >= 0))`, map: "engineering_recovery_exercises_objectives_check")
+    @@check(expression: sql`(scenario = ANY (ARRAY['backup_restore'::text, 'rollback'::text, 'specialist_loss'::text, 'coordinator_loss'::text]))`, map: "engineering_recovery_exercises_scenario_check")
+    @@check(expression: sql`("targetId" ~ '^disposable:[A-Za-z0-9._/-]{1,140}$'::text)`, map: "engineering_recovery_exercises_target_check")
+    @@map("engineering_recovery_exercises")
+  }
+
+  model ExecutionRuns {
+    id              String                        @id(map: "execution_runs_pkey")
+    _type           String                        @map("type")
+    rolloutStrategy String                        @default("all_at_once")
+    status          String                        @default("created")
+    totalNodes      Int                           @default(0)
+    completedNodes  Int                           @default(0)
+    failedNodes     Int                           @default(0)
+    metadata        String                        @default("{}")
+    createdBy       String
+    createdAt       DateTime(storage: timestamp)  @default(now())
+    startedAt       DateTime(storage: timestamp)?
+    completedAt     DateTime(storage: timestamp)?
+    rolloutTargets  RolloutTargets[]
+
+    @@index([status], map: "execution_runs_status_idx")
+    @@map("execution_runs")
+  }
+
+  model FilePatchTasks {
+    id               String                        @id(map: "file_patch_tasks_pkey")
+    nodeId           String
+    filePath         String
+    direction        String                        @default("push")
+    content          String?
+    checksum         String?
+    previousChecksum String?
+    status           String                        @default("pending")
+    error            String?
+    createdBy        String
+    createdAt        DateTime(storage: timestamp)  @default(now())
+    completedAt      DateTime(storage: timestamp)?
+    node             Nodes                         @relation(fields: [nodeId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "file_patch_tasks_nodeId_fkey", index: "file_patch_tasks_nodeId_status_idx")
+
+    @@index([nodeId, status], map: "file_patch_tasks_nodeId_status_idx")
+    @@map("file_patch_tasks")
+  }
+
+  model GpuSnapshots {
+    id                    String                       @id(map: "gpu_snapshots_pkey")
+    nodeId                String
+    sampledAt             DateTime(storage: timestamp)
+    sampleIntervalSeconds Int                          @default(30)
+    status                String                       @default("unavailable")
+    devices               String
+    maxUtilizationPercent Float?
+    maxFanPercent         Float?
+    node                  Nodes                        @relation(fields: [nodeId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "gpu_snapshots_nodeId_fkey", index: "gpu_snapshots_nodeId_sampledAt_idx")
+
+    @@index([nodeId, sampledAt], map: "gpu_snapshots_nodeId_sampledAt_idx")
+    @@index([nodeId, sampledAt], map: "gpu_snapshots_nodeId_sampledAt_key", unique: true)
+    @@map("gpu_snapshots")
+  }
+
+  model HermesCoreRollouts {
+    id                     String                       @id(map: "hermes_core_rollouts_pkey")
+    tag                    String
+    bootstrapScriptSha256  String
+    status                 String                       @default("active")
+    createdAt              DateTime(storage: timestamp) @default(now())
+    updatedAt              DateTime(storage: timestamp)
+    hermesCoreRolloutHosts HermesCoreRolloutHosts[]
+
+    @@index([status, createdAt], map: "hermes_core_rollouts_status_createdAt_idx")
+    @@map("hermes_core_rollouts")
+  }
+
+  model HermesCoreRolloutHosts {
+    id             String                        @id(map: "hermes_core_rollout_hosts_pkey")
+    rolloutId      String
+    hostname       String
+    installationId String
+    stage          Int
+    status         String                        @default("pending")
+    leaseExpiresAt DateTime(storage: timestamp)?
+    evidenceJson   String                        @default("{}")
+    updatedAt      DateTime(storage: timestamp)
+    rollout        HermesCoreRollouts            @relation(fields: [rolloutId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "hermes_core_rollout_hosts_rolloutId_fkey", index: "hermes_core_rollout_hosts_rolloutId_hostname_key")
+
+    @@index([rolloutId, hostname], map: "hermes_core_rollout_hosts_rolloutId_hostname_key", unique: true)
+    @@index([rolloutId, stage, status], map: "hermes_core_rollout_hosts_rolloutId_stage_status_idx")
+    @@map("hermes_core_rollout_hosts")
+  }
+
+  model HermesCredentialPools {
+    id                              String                            @id(map: "hermes_credential_pools_pkey")
+    name                            String
+    provider                        String
+    rotationPolicy                  String                            @default("rate-limit")
+    secretRefsJson                  String                            @default("[]")
+    metadata                        String                            @default("{}")
+    createdBy                       String
+    createdAt                       DateTime(storage: timestamp)      @default(now())
+    updatedAt                       DateTime(storage: timestamp)
+    hermesCredentialPoolAttachments HermesCredentialPoolAttachments[]
+
+    @@index([name], map: "hermes_credential_pools_name_key", unique: true)
+    @@map("hermes_credential_pools")
+  }
+
+  model HermesCredentialPoolAttachments {
+    id             String                        @id(map: "hermes_credential_pool_attachments_pkey")
+    poolId         String
+    installationId String
+    profileId      String                        @default("")
+    status         String                        @default("pending")
+    lastSyncedAt   DateTime(storage: timestamp)?
+    createdBy      String
+    createdAt      DateTime(storage: timestamp)  @default(now())
+    updatedAt      DateTime(storage: timestamp)
+    pool           HermesCredentialPools         @relation(fields: [poolId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "hermes_credential_pool_attachments_poolId_fkey", index: "hermes_credential_pool_attachments_poolId_installationId_pr_key")
+
+    @@index([installationId], map: "hermes_credential_pool_attachments_installationId_idx")
+    @@index([poolId, installationId, profileId], map: "hermes_credential_pool_attachments_poolId_installationId_pr_key", unique: true)
+    @@map("hermes_credential_pool_attachments")
+  }
+
+  model HermesCronJobs {
+    id                 String                        @id(map: "hermes_cron_jobs_pkey")
+    installationId     String
+    profileId          String                        @default("")
+    name               String
+    prompt             String                        @default("")
+    cronExpr           String                        @default("")
+    naturalLanguage    String?
+    attachedSkillsJson String                        @default("[]")
+    deliveryJson       String                        @default("{}")
+    enabled            Boolean                       @default(true)
+    status             String                        @default("pending")
+    lastRunAt          DateTime(storage: timestamp)?
+    metadata           String                        @default("{}")
+    createdBy          String
+    createdAt          DateTime(storage: timestamp)  @default(now())
+    updatedAt          DateTime(storage: timestamp)
+
+    @@index([installationId], map: "hermes_cron_jobs_installationId_idx")
+    @@index([installationId, profileId, name], map: "hermes_cron_jobs_installationId_profileId_name_key", unique: true)
+    @@map("hermes_cron_jobs")
+  }
+
+  model HermesHooks {
+    id             String                        @id(map: "hermes_hooks_pkey")
+    installationId String
+    profileId      String                        @default("")
+    event          String
+    target         String
+    configJson     String                        @default("{}")
+    enabled        Boolean                       @default(true)
+    status         String                        @default("pending")
+    lastSyncedAt   DateTime(storage: timestamp)?
+    metadata       String                        @default("{}")
+    createdBy      String
+    createdAt      DateTime(storage: timestamp)  @default(now())
+    updatedAt      DateTime(storage: timestamp)
+
+    @@index([event], map: "hermes_hooks_event_idx")
+    @@index([installationId], map: "hermes_hooks_installationId_idx")
+    @@map("hermes_hooks")
+  }
+
+  model HermesInstallations {
+    id                  String                        @id(map: "hermes_installations_pkey")
+    nodeId              String?
+    hostname            String
+    sshPort             Int                           @default(22)
+    displayName         String?
+    installMode         String                        @default("unknown")
+    hermesHome          String                        @default("~/.hermes")
+    hermesBin           String                        @default("hermes")
+    version             String?
+    status              String                        @default("unknown")
+    gatewayStatus       String                        @default("unknown")
+    dashboardHost       String                        @default("127.0.0.1")
+    dashboardPort       Int                           @default(9119)
+    dashboardStatus     String                        @default("unknown")
+    apiServerEnabled    Boolean                       @default(false)
+    apiServerHost       String                        @default("127.0.0.1")
+    apiServerPort       Int?
+    lastDetectedAt      DateTime(storage: timestamp)?
+    lastSyncedAt        DateTime(storage: timestamp)?
+    metadata            String                        @default("{}")
+    rawStatus           String                        @default("{}")
+    createdAt           DateTime(storage: timestamp)  @default(now())
+    updatedAt           DateTime(storage: timestamp)
+    hermesOperationJobs HermesOperationJobs[]
+    hermesProfiles      HermesProfiles[]
+    node                Nodes?                        @relation(fields: [nodeId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "hermes_installations_nodeId_fkey")
+
+    @@index([hostname, hermesHome], map: "hermes_installations_hostname_hermesHome_key", unique: true)
+    @@index([hostname], map: "hermes_installations_hostname_idx")
+    @@index([nodeId], map: "hermes_installations_nodeId_idx")
+    @@index([status], map: "hermes_installations_status_idx")
+    @@map("hermes_installations")
+  }
+
+  model HermesMcpServers {
+    id                         String                       @id(map: "hermes_mcp_servers_pkey")
+    name                       String
+    transport                  String
+    endpoint                   String                       @default("")
+    argsJson                   String                       @default("[]")
+    envJson                    String                       @default("{}")
+    toolFilterJson             String                       @default("[]")
+    samplingEnabled            Boolean                      @default(false)
+    metadata                   String                       @default("{}")
+    createdBy                  String
+    createdAt                  DateTime(storage: timestamp) @default(now())
+    updatedAt                  DateTime(storage: timestamp)
+    hermesMcpServerAttachments HermesMcpServerAttachments[]
+
+    @@index([name], map: "hermes_mcp_servers_name_key", unique: true)
+    @@map("hermes_mcp_servers")
+  }
+
+  model HermesMcpServerAttachments {
+    id             String                        @id(map: "hermes_mcp_server_attachments_pkey")
+    serverId       String
+    installationId String
+    profileId      String                        @default("")
+    status         String                        @default("pending")
+    lastSyncedAt   DateTime(storage: timestamp)?
+    createdBy      String
+    createdAt      DateTime(storage: timestamp)  @default(now())
+    updatedAt      DateTime(storage: timestamp)
+    server         HermesMcpServers              @relation(fields: [serverId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "hermes_mcp_server_attachments_serverId_fkey", index: "hermes_mcp_server_attachments_serverId_installationId_profi_key")
+
+    @@index([installationId], map: "hermes_mcp_server_attachments_installationId_idx")
+    @@index([serverId, installationId, profileId], map: "hermes_mcp_server_attachments_serverId_installationId_profi_key", unique: true)
+    @@map("hermes_mcp_server_attachments")
+  }
+
+  model HermesMessagingBindings {
+    id             String                        @id(map: "hermes_messaging_bindings_pkey")
+    installationId String
+    profileId      String                        @default("")
+    platform       String
+    channelIdsJson String                        @default("[]")
+    voiceEnabled   Boolean                       @default(false)
+    voiceModel     String?
+    ttsProvider    String?
+    secretRef      String?
+    metadata       String                        @default("{}")
+    status         String                        @default("pending")
+    lastSyncedAt   DateTime(storage: timestamp)?
+    createdBy      String
+    createdAt      DateTime(storage: timestamp)  @default(now())
+    updatedAt      DateTime(storage: timestamp)
+
+    @@index([installationId], map: "hermes_messaging_bindings_installationId_idx")
+    @@index([installationId, profileId, platform], map: "hermes_messaging_bindings_installationId_profileId_platform_key", unique: true)
+    @@map("hermes_messaging_bindings")
+  }
+
+  model HermesProfiles {
+    id                      String                        @id(map: "hermes_profiles_pkey")
+    installationId          String
+    name                    String
+    description             String                        @default("")
+    profileHome             String                        @default("")
+    isDefault               Boolean                       @default(false)
+    providerSummary         String?
+    modelSummary            String?
+    distribution            String?
+    gatewayStatus           String                        @default("unknown")
+    apiServerEnabled        Boolean                       @default(false)
+    apiServerHost           String                        @default("127.0.0.1")
+    apiServerPort           Int?
+    apiServerKeyFingerprint String?
+    capabilities            String                        @default("{}")
+    envStatus               String                        @default("{}")
+    metadata                String                        @default("{}")
+    lastSyncedAt            DateTime(storage: timestamp)?
+    createdAt               DateTime(storage: timestamp)  @default(now())
+    updatedAt               DateTime(storage: timestamp)
+    hermesOperationJobs     HermesOperationJobs[]
+    installation            HermesInstallations           @relation(fields: [installationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "hermes_profiles_installationId_fkey")
+
+    @@index([gatewayStatus], map: "hermes_profiles_gatewayStatus_idx")
+    @@index([installationId], map: "hermes_profiles_installationId_idx")
+    @@index([installationId, name], map: "hermes_profiles_installationId_name_key", unique: true)
+    @@map("hermes_profiles")
+  }
+
+  model HermesOperationJobs {
+    id             String                        @id(map: "hermes_operation_jobs_pkey")
+    _type          String                        @map("type")
+    status         String                        @default("queued")
+    installationId String?
+    profileId      String?
+    targetHost     String?
+    createdBy      String
+    steps          String                        @default("[]")
+    result         String?
+    error          String?
+    metadata       String                        @default("{}")
+    startedAt      DateTime(storage: timestamp)  @default(now())
+    completedAt    DateTime(storage: timestamp)?
+    installation   HermesInstallations?          @relation(fields: [installationId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "hermes_operation_jobs_installationId_fkey")
+    profile        HermesProfiles?               @relation(fields: [profileId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "hermes_operation_jobs_profileId_fkey")
+
+    @@index([createdBy], map: "hermes_operation_jobs_createdBy_idx")
+    @@index([installationId], map: "hermes_operation_jobs_installationId_idx")
+    @@index([profileId], map: "hermes_operation_jobs_profileId_idx")
+    @@index([startedAt], map: "hermes_operation_jobs_startedAt_idx")
+    @@index([status], map: "hermes_operation_jobs_status_idx")
+    @@index([_type], map: "hermes_operation_jobs_type_idx")
+    @@map("hermes_operation_jobs")
+  }
+
+  model HermesPluginInstalls {
+    id             String                        @id(map: "hermes_plugin_installs_pkey")
+    installationId String
+    profileId      String                        @default("")
+    pluginSlug     String
+    pluginType     String                        @default("general")
+    pinnedVersion  String?
+    status         String                        @default("pending")
+    healthState    String                        @default("unknown")
+    lastSyncedAt   DateTime(storage: timestamp)?
+    metadata       String                        @default("{}")
+    createdBy      String
+    createdAt      DateTime(storage: timestamp)  @default(now())
+    updatedAt      DateTime(storage: timestamp)
+
+    @@index([installationId], map: "hermes_plugin_installs_installationId_idx")
+    @@index([installationId, profileId, pluginSlug], map: "hermes_plugin_installs_installationId_profileId_pluginSlug_key", unique: true)
+    @@index([pluginType], map: "hermes_plugin_installs_pluginType_idx")
+    @@map("hermes_plugin_installs")
+  }
+
+  model HermesProviderConfigs {
+    id                  String                        @id(map: "hermes_provider_configs_pkey")
+    installationId      String
+    profileId           String                        @default("")
+    chainJson           String                        @default("[]")
+    sortStrategy        String                        @default("priority")
+    whitelistJson       String                        @default("[]")
+    blacklistJson       String                        @default("[]")
+    visionOverride      String?
+    compressionOverride String?
+    lastSyncedAt        DateTime(storage: timestamp)?
+    status              String                        @default("pending")
+    metadata            String                        @default("{}")
+    createdBy           String
+    createdAt           DateTime(storage: timestamp)  @default(now())
+    updatedAt           DateTime(storage: timestamp)
+
+    @@index([installationId], map: "hermes_provider_configs_installationId_idx")
+    @@index([installationId, profileId], map: "hermes_provider_configs_installationId_profileId_key", unique: true)
+    @@map("hermes_provider_configs")
+  }
+
+  model HermesRegistryClients {
+    id             String                        @id(map: "hermes_registry_clients_pkey")
+    nodeId         String
+    installationId String
+    tokenSha256    String
+    canPull        Boolean                       @default(false)
+    canSubmit      Boolean                       @default(false)
+    enabled        Boolean                       @default(true)
+    createdAt      DateTime(storage: timestamp)  @default(now())
+    revokedAt      DateTime(storage: timestamp)?
+
+    @@index([installationId], map: "hermes_registry_clients_installationId_idx")
+    @@index([nodeId, installationId], map: "hermes_registry_clients_nodeId_installationId_key", unique: true)
+    @@index([tokenSha256], map: "hermes_registry_clients_tokenSha256_key", unique: true)
+    @@map("hermes_registry_clients")
+  }
+
+  model HermesRegistryInventory {
+    id             String                       @id(map: "hermes_registry_inventory_pkey")
+    installationId String
+    profileId      String                       @default("")
+    kind           String
+    slug           String
+    pluginType     String?
+    sourceKind     String                       @default("unknown")
+    sourceUrl      String?
+    commit         String?
+    version        String?
+    status         String                       @default("observed")
+    observedAt     DateTime(storage: timestamp) @default(now())
+
+    @@index([installationId, profileId, kind, slug], map: "hermes_registry_inventory_installationId_profileId_kind_slu_key", unique: true)
+    @@index([sourceKind, status], map: "hermes_registry_inventory_sourceKind_status_idx")
+    @@map("hermes_registry_inventory")
+  }
+
+  model HermesRegistryReceipts {
+    id             String                       @id(map: "hermes_registry_receipts_pkey")
+    nodeId         String
+    installationId String
+    profileId      String                       @default("")
+    kind           String
+    slug           String
+    revision       Int
+    sha256         String
+    status         String
+    detailsJson    String                       @default("{}")
+    createdAt      DateTime(storage: timestamp) @default(now())
+
+    @@index([installationId, kind, slug, createdAt], map: "hermes_registry_receipts_installationId_kind_slug_createdAt_idx")
+    @@map("hermes_registry_receipts")
+  }
+
+  model HermesRegistryRevisions {
+    id           String                       @id(map: "hermes_registry_revisions_pkey")
+    kind         String
+    slug         String
+    revision     Int
+    sha256       String
+    artifactJson String
+    metadataJson String                       @default("{}")
+    status       String                       @default("published")
+    sourceHost   String?
+    publishedBy  String
+    createdAt    DateTime(storage: timestamp) @default(now())
+
+    @@index([kind, slug, revision], map: "hermes_registry_revisions_kind_slug_revision_key", unique: true)
+    @@index([kind, slug, status], map: "hermes_registry_revisions_kind_slug_status_idx")
+    @@map("hermes_registry_revisions")
+  }
+
+  model HermesRegistrySlugOwners {
+    kind           String
+    slug           String
+    installationId String
+    createdAt      DateTime(storage: timestamp) @default(now())
+
+    @@id([kind, slug], map: "hermes_registry_slug_owners_pkey")
+    @@index([installationId], map: "hermes_registry_slug_owners_installationId_idx")
+    @@map("hermes_registry_slug_owners")
+  }
+
+  model HermesRegistryTargets {
+    id               String                        @id(map: "hermes_registry_targets_pkey")
+    kind             String
+    slug             String
+    installationId   String
+    profileId        String                        @default("")
+    pinnedRevision   Int?
+    enabled          Boolean                       @default(true)
+    status           String                        @default("pending")
+    observedRevision Int?
+    lastReceiptAt    DateTime(storage: timestamp)?
+    error            String?
+    createdAt        DateTime(storage: timestamp)  @default(now())
+    updatedAt        DateTime(storage: timestamp)
+
+    @@index([installationId, enabled], map: "hermes_registry_targets_installationId_enabled_idx")
+    @@index([kind, slug, installationId, profileId], map: "hermes_registry_targets_kind_slug_installationId_profileId_key", unique: true)
+    @@map("hermes_registry_targets")
+  }
+
+  model HermesRoles {
+    id                     String                       @id(map: "hermes_roles_pkey")
+    name                   String
+    description            String                       @default("")
+    personalityMd          String                       @default("")
+    personalityRef         String?
+    toolsetsJson           String                       @default("[]")
+    skillsJson             String                       @default("[]")
+    providerJson           String                       @default("{}")
+    cronJson               String                       @default("[]")
+    messagingJson          String                       @default("[]")
+    metadata               String                       @default("{}")
+    createdBy              String
+    createdAt              DateTime(storage: timestamp) @default(now())
+    updatedAt              DateTime(storage: timestamp)
+    hermesRoleApplications HermesRoleApplications[]
+
+    @@index([name], map: "hermes_roles_name_key", unique: true)
+    @@map("hermes_roles")
+  }
+
+  model HermesRoleApplications {
+    id             String                        @id(map: "hermes_role_applications_pkey")
+    roleId         String
+    installationId String
+    profileId      String                        @default("")
+    status         String                        @default("pending")
+    appliedAt      DateTime(storage: timestamp)?
+    error          String?
+    createdBy      String
+    createdAt      DateTime(storage: timestamp)  @default(now())
+    updatedAt      DateTime(storage: timestamp)
+    role           HermesRoles                   @relation(fields: [roleId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "hermes_role_applications_roleId_fkey", index: "hermes_role_applications_roleId_installationId_profileId_key")
+
+    @@index([installationId], map: "hermes_role_applications_installationId_idx")
+    @@index([profileId], map: "hermes_role_applications_profileId_idx")
+    @@index([roleId, installationId, profileId], map: "hermes_role_applications_roleId_installationId_profileId_key", unique: true)
+    @@map("hermes_role_applications")
+  }
+
+  model HermesSkillAssignments {
+    id             String                        @id(map: "hermes_skill_assignments_pkey")
+    installationId String
+    profileId      String                        @default("")
+    skillSlug      String
+    pinnedVersion  String?
+    source         String                        @default("magnus-skills")
+    enabled        Boolean                       @default(true)
+    lastSyncedAt   DateTime(storage: timestamp)?
+    status         String                        @default("pending")
+    error          String?
+    metadata       String                        @default("{}")
+    createdBy      String
+    createdAt      DateTime(storage: timestamp)  @default(now())
+    updatedAt      DateTime(storage: timestamp)
+
+    @@index([installationId], map: "hermes_skill_assignments_installationId_idx")
+    @@index([installationId, profileId, skillSlug], map: "hermes_skill_assignments_installationId_profileId_skillSlug_key", unique: true)
+    @@index([profileId], map: "hermes_skill_assignments_profileId_idx")
+    @@index([status], map: "hermes_skill_assignments_status_idx")
+    @@map("hermes_skill_assignments")
+  }
+
+  model HermesToolsetPolicies {
+    id             String                        @id(map: "hermes_toolset_policies_pkey")
+    installationId String
+    profileId      String                        @default("")
+    toolset        String
+    enabled        Boolean                       @default(true)
+    approvalMode   String                        @default("auto")
+    perToolHooks   String                        @default("[]")
+    allowList      String                        @default("[]")
+    denyList       String                        @default("[]")
+    lastSyncedAt   DateTime(storage: timestamp)?
+    status         String                        @default("pending")
+    metadata       String                        @default("{}")
+    createdBy      String
+    createdAt      DateTime(storage: timestamp)  @default(now())
+    updatedAt      DateTime(storage: timestamp)
+
+    @@index([installationId], map: "hermes_toolset_policies_installationId_idx")
+    @@index([installationId, profileId, toolset], map: "hermes_toolset_policies_installationId_profileId_toolset_key", unique: true)
+    @@index([profileId], map: "hermes_toolset_policies_profileId_idx")
+    @@map("hermes_toolset_policies")
+  }
+
+  model HiveNodeCallbackChanges {
+    sequence  BigInt                                @id(map: "hive_node_callback_changes_pkey") @default(autoincrement())
+    nodeId    String
+    actor     String
+    plan      String(storage: varchar, length: 64)  @unique(map: "hive_node_callback_changes_plan_key")
+    previous  String(storage: varchar, length: 64)?
+    binding   String(storage: varchar, length: 64)
+    origin    String
+    fromPort  Int
+    toPort    Int
+    rollback  Boolean
+    createdAt DateTime(precision: 6)                @default(now())
+
+    @@index([nodeId, sequence], map: "hive_node_callback_changes_nodeId_sequence_idx")
+    @@map("hive_node_callback_changes")
+  }
+
+  model IncidentLessons {
+    id             String                        @id(map: "incident_lessons_pkey")
+    incidentId     String
+    nodeId         String?
+    symptom        String
+    cause          String
+    runbookVersion String
+    evidenceIds    String
+    reviewedBy     String
+    expiresAt      DateTime(storage: timestamp)
+    supersededAt   DateTime(storage: timestamp)?
+    memoryId       String?
+    createdAt      DateTime(storage: timestamp)  @default(now())
+
+    @@index([incidentId, expiresAt], map: "incident_lessons_incidentId_expiresAt_idx")
+    @@map("incident_lessons")
+  }
+
+  model LibraryCategories {
+    id           String                       @id(map: "library_categories_pkey")
+    name         String
+    description  String                       @default("")
+    color        String                       @default("#6366f1")
+    sortOrder    Int                          @default(0)
+    createdAt    DateTime(storage: timestamp) @default(now())
+    updatedAt    DateTime(storage: timestamp)
+    libraryFiles LibraryFiles[]
+
+    @@index([name], map: "library_categories_name_key", unique: true)
+    @@map("library_categories")
+  }
+
+  model LibraryFiles {
+    id         String                       @id(map: "library_files_pkey")
+    name       String
+    fileName   String
+    mimeType   String                       @default("text/markdown")
+    content    String                       @default("")
+    sizeBytes  Int                          @default(0)
+    categoryId String?
+    tags       String                       @default("[]")
+    createdBy  String
+    createdAt  DateTime(storage: timestamp) @default(now())
+    updatedAt  DateTime(storage: timestamp)
+    category   LibraryCategories?           @relation(fields: [categoryId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "library_files_categoryId_fkey")
+
+    @@index([categoryId], map: "library_files_categoryId_idx")
+    @@index([name], map: "library_files_name_idx")
+    @@map("library_files")
+  }
+
+  model LogEntries {
+    id        String                       @id(map: "log_entries_pkey")
+    nodeId    String
+    source    String
+    level     String
+    message   String
+    metadata  String                       @default("{}")
+    timestamp DateTime(storage: timestamp) @default(now())
+    node      Nodes                        @relation(fields: [nodeId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "log_entries_nodeId_fkey", index: "log_entries_nodeId_timestamp_idx")
+
+    @@index([level], map: "log_entries_level_idx")
+    @@index([nodeId, timestamp], map: "log_entries_nodeId_timestamp_idx")
+    @@index([source], map: "log_entries_source_idx")
+    @@map("log_entries")
+  }
+
+  model MagnusReleaseCanaries {
+    tokenSha256      String(storage: varchar, length: 64) @id(map: "magnus_release_canaries_pkey")
+    epoch            BigInt
+    acceptedCommit   String(storage: varchar, length: 40)
+    sourceTreeSha256 String(storage: varchar, length: 64)
+    createdAt        DateTime(precision: 6)               @default(now())
+
+    @@index([epoch], map: "magnus_release_canaries_epoch_idx")
+    @@check(expression: sql`(("acceptedCommit")::text ~ '^[0-9a-f]{40}$'::text)`, map: "magnus_release_canaries_commit_check")
+    @@check(expression: sql`(epoch > 0)`, map: "magnus_release_canaries_epoch_check")
+    @@check(expression: sql`(("sourceTreeSha256")::text ~ '^[0-9a-f]{64}$'::text)`, map: "magnus_release_canaries_source_check")
+    @@check(expression: sql`(("tokenSha256")::text ~ '^[0-9a-f]{64}$'::text)`, map: "magnus_release_canaries_token_check")
+    @@map("magnus_release_canaries")
+  }
+
+  model MaintenanceWindows {
+    id          String                        @id(map: "maintenance_windows_pkey")
+    reason      String
+    nodeIds     String
+    serviceIds  String                        @default("[]")
+    actorId     String
+    startsAt    DateTime(storage: timestamp)
+    endsAt      DateTime(storage: timestamp)
+    cancelledAt DateTime(storage: timestamp)?
+    createdAt   DateTime(storage: timestamp)  @default(now())
+
+    @@index([startsAt, endsAt], map: "maintenance_windows_startsAt_endsAt_idx")
+    @@map("maintenance_windows")
+  }
+
+  model ManagedCronDefinitions {
+    cronJobId                      String                        @id(map: "managed_cron_definitions_pkey")
+    nodeId                         String
+    jobId                          String
+    revision                       Int
+    specSha256                     String
+    specJson                       String
+    enabled                        Boolean                       @default(false)
+    expiresAt                      DateTime(storage: timestamp)
+    createdAt                      DateTime(storage: timestamp)  @default(now())
+    acknowledgementProtocolVersion Int?
+    stageCommandSha256             String?
+    stageReceiptSha256             String?
+    stageAcknowledgedAt            DateTime(storage: timestamp)?
+    activationCommandSha256        String?
+    activationReceiptSha256        String?
+    activationAcknowledgedAt       DateTime(storage: timestamp)?
+    acknowledgedJobId              String?
+    acknowledgedRevision           Int?
+    acknowledgedSpecSha256         String?
+    acknowledgedSpecJson           String?
+
+    @@index([nodeId, jobId], map: "managed_cron_definitions_nodeId_jobId_key", unique: true)
+    @@check(expression: sql`(revision > 0)`, map: "managed_cron_definitions_revision_check")
+    @@check(expression: sql`((enabled = false) OR (("acknowledgementProtocolVersion" IS NOT NULL) AND ("acknowledgementProtocolVersion" = 1) AND ("stageCommandSha256" IS NOT NULL) AND ("stageReceiptSha256" IS NOT NULL) AND ("stageAcknowledgedAt" IS NOT NULL) AND ("activationCommandSha256" IS NOT NULL) AND ("activationReceiptSha256" IS NOT NULL) AND ("activationAcknowledgedAt" IS NOT NULL) AND ("acknowledgedJobId" IS NOT NULL) AND ("acknowledgedRevision" IS NOT NULL) AND ("acknowledgedSpecSha256" IS NOT NULL) AND ("acknowledgedSpecJson" IS NOT NULL) AND ("jobId" = "acknowledgedJobId") AND (revision = "acknowledgedRevision") AND ("specSha256" = "acknowledgedSpecSha256") AND ("specJson" = "acknowledgedSpecJson")))`, map: "managed_cron_enabled_requires_v1_acknowledgement")
+    @@map("managed_cron_definitions")
+  }
+
+  model ManagedCronOccurrences {
+    id            String                       @id(map: "managed_cron_occurrences_pkey")
+    cronJobId     String
+    nodeId        String
+    revision      Int
+    specSha256    String
+    scheduledAt   DateTime(storage: timestamp)
+    deadline      DateTime(storage: timestamp)
+    commandId     String
+    state         String                       @default("admitting")
+    admissionJson String?
+    createdAt     DateTime(storage: timestamp) @default(now())
+
+    @@index([commandId], map: "managed_cron_occurrences_commandId_key", unique: true)
+    @@index([nodeId, state], map: "managed_cron_occurrences_nodeId_state_idx")
+    @@check(expression: sql`(revision > 0)`, map: "managed_cron_occurrences_revision_check")
+    @@map("managed_cron_occurrences")
+  }
+
+  model NodeAuthState {
+    id                     String                       @id(map: "node_auth_state_pkey")
+    legacyUpgradeStartedAt DateTime(storage: timestamp) @default(now())
+
+    @@map("node_auth_state")
+  }
+
+  model NodeCredentials {
+    id                String                        @id(map: "node_credentials_pkey")
+    nodeId            String
+    keyId             String
+    publicKey         String
+    status            String                        @default("ACTIVE")
+    origin            String
+    boundFqdn         String                        @default("")
+    createdAt         DateTime(storage: timestamp)  @default(now())
+    lastUsedAt        DateTime(storage: timestamp)?
+    retireAt          DateTime(storage: timestamp)?
+    revokedAt         DateTime(storage: timestamp)?
+    revokedBy         String?
+    evidenceSigning   Boolean                       @default(false)
+    evidenceSigningAt DateTime(storage: timestamp)?
+    node              Nodes                         @relation(fields: [nodeId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "node_credentials_nodeId_fkey", index: "node_credentials_nodeId_status_idx")
+
+    @@index([keyId], map: "node_credentials_keyId_key", unique: true)
+    @@index([nodeId, status], map: "node_credentials_nodeId_status_idx")
+    @@index([nodeId], map: "node_credentials_one_active_per_node", where: sql`(status = 'ACTIVE'::text)`, unique: true)
+    @@check(expression: sql`("keyId" ~ '^[a-f0-9]{64}$'::text)`, map: "node_credentials_key_id_check")
+    @@check(expression: sql`(origin = ANY (ARRAY['ENROLLMENT_TOKEN'::text, 'LEGACY_UPGRADE'::text, 'ROTATION'::text]))`, map: "node_credentials_origin_check")
+    @@check(expression: sql`(status = ANY (ARRAY['ACTIVE'::text, 'RETIRING'::text, 'REVOKED'::text]))`, map: "node_credentials_status_check")
+    @@map("node_credentials")
+  }
+
+  model NodeEnrollmentTokens {
+    id            String                        @id(map: "node_enrollment_tokens_pkey")
+    tokenSha256   String
+    nodeId        String
+    expiresAt     DateTime(storage: timestamp)
+    usedAt        DateTime(storage: timestamp)?
+    usedKeyId     String?
+    createdBy     String
+    createdAt     DateTime(storage: timestamp)  @default(now())
+    agentServerId String?
+    agentServer   AgentServers?                 @relation(fields: [agentServerId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "node_enrollment_tokens_agentServerId_fkey")
+    node          Nodes                         @relation(fields: [nodeId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "node_enrollment_tokens_nodeId_fkey")
+
+    @@index([agentServerId], map: "node_enrollment_tokens_agentServerId_idx")
+    @@index([nodeId], map: "node_enrollment_tokens_nodeId_idx")
+    @@index([tokenSha256], map: "node_enrollment_tokens_tokenSha256_key", unique: true)
+    @@map("node_enrollment_tokens")
+  }
+
+  model NodeLegacyCredentialUse {
+    nodeId      String
+    channel     String
+    count       Int                          @default(0)
+    firstUsedAt DateTime(storage: timestamp) @default(now())
+    lastUsedAt  DateTime(storage: timestamp) @default(now())
+    lastDetail  String?
+    node        Nodes                        @relation(fields: [nodeId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "node_legacy_credential_use_nodeId_fkey", index: "node_legacy_credential_use_pkey")
+
+    @@id([nodeId, channel], map: "node_legacy_credential_use_pkey")
+    @@index([lastUsedAt], map: "node_legacy_credential_use_lastUsedAt_idx")
+    @@check(expression: sql`(channel = ANY (ARRAY['request'::text, 'evidence'::text, 'outbound'::text]))`, map: "node_legacy_credential_use_channel_check")
+    @@map("node_legacy_credential_use")
+  }
+
+  model NodePendingBindings {
+    id              String                        @id(map: "node_pending_bindings_pkey")
+    nodeId          String
+    keyId           String
+    publicKey       String
+    fqdn            String
+    peerAddress     String
+    recordedAddress String
+    status          String                        @default("PENDING")
+    attempts        Int                           @default(1)
+    createdAt       DateTime(storage: timestamp)  @default(now())
+    lastSeenAt      DateTime(storage: timestamp)  @default(now())
+    decidedAt       DateTime(storage: timestamp)?
+    decidedBy       String?
+    decisionReason  String?
+    node            Nodes                         @relation(fields: [nodeId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "node_pending_bindings_nodeId_fkey", index: "node_pending_bindings_nodeId_keyId_key")
+
+    @@index([nodeId, keyId], map: "node_pending_bindings_nodeId_keyId_key", unique: true)
+    @@index([status], map: "node_pending_bindings_status_idx")
+    @@check(expression: sql`("keyId" ~ '^[a-f0-9]{64}$'::text)`, map: "node_pending_bindings_key_id_check")
+    @@check(expression: sql`(status = ANY (ARRAY['PENDING'::text, 'APPROVED'::text, 'REJECTED'::text]))`, map: "node_pending_bindings_status_check")
+    @@map("node_pending_bindings")
+  }
+
+  model NotificationPreferences {
+    id          String                       @id(map: "notification_preferences_pkey")
+    userId      String
+    channel     String                       @default("in_app")
+    category    String
+    enabled     Boolean                      @default(true)
+    minSeverity String                       @default("info")
+    createdAt   DateTime(storage: timestamp) @default(now())
+    updatedAt   DateTime(storage: timestamp)
+
+    @@index([userId, channel, category], map: "notification_preferences_userId_channel_category_key", unique: true)
+    @@index([userId], map: "notification_preferences_userId_idx")
+    @@map("notification_preferences")
+  }
+
+  model Notifications {
+    id           String                        @id(map: "notifications_pkey")
+    _type        String                        @map("type")
+    severity     String                        @default("warning")
+    title        String
+    message      String
+    nodeId       String?
+    nodeName     String?
+    sourceRef    String?
+    metadata     String                        @default("{}")
+    isRead       Boolean                       @default(false)
+    readAt       DateTime(storage: timestamp)?
+    createdAt    DateTime(storage: timestamp)  @default(now())
+    suppressedBy String?
+    node         Nodes?                        @relation(fields: [nodeId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "notifications_nodeId_fkey", index: "notifications_nodeId_createdAt_idx")
+
+    @@index([isRead, createdAt], map: "notifications_isRead_createdAt_idx")
+    @@index([nodeId, createdAt], map: "notifications_nodeId_createdAt_idx")
+    @@index([_type, createdAt], map: "notifications_type_createdAt_idx")
+    @@index([_type, nodeId, sourceRef, createdAt], map: "notifications_type_nodeId_sourceRef_createdAt_idx")
+    @@map("notifications")
+  }
+
+  model ProductInitializations {
+    id          String                       @id(map: "product_initializations_pkey")
+    completedAt DateTime(storage: timestamp) @default(now())
+
+    @@map("product_initializations")
+  }
+
+  model RemediationRules {
+    id                    String                       @id(map: "remediation_rules_pkey")
+    name                  String
+    description           String                       @default("")
+    metric                String                       @default("*")
+    severityThreshold     String                       @default("critical")
+    agentDefinitionId     String
+    input                 String                       @default("")
+    cooldownMinutes       Int                          @default(60)
+    maxConcurrentRuns     Int                          @default(1)
+    nodeFilter            String?
+    enabled               Boolean                      @default(true)
+    createdBy             String                       @default("system")
+    createdAt             DateTime(storage: timestamp) @default(now())
+    updatedAt             DateTime(storage: timestamp)
+    remediationExecutions RemediationExecutions[]
+
+    @@index([enabled, metric], map: "remediation_rules_enabled_metric_idx")
+    @@index([name], map: "remediation_rules_name_key", unique: true)
+    @@map("remediation_rules")
+  }
+
+  model RemediationExecutions {
+    id             String                        @id(map: "remediation_executions_pkey")
+    ruleId         String
+    anomalyEventId String
+    nodeId         String
+    orchestraRunId String?
+    status         String                        @default("triggered")
+    input          String                        @default("")
+    output         String?
+    triggeredAt    DateTime(storage: timestamp)  @default(now())
+    completedAt    DateTime(storage: timestamp)?
+    rule           RemediationRules              @relation(fields: [ruleId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "remediation_executions_ruleId_fkey", index: "remediation_executions_ruleId_triggeredAt_idx")
+
+    @@index([nodeId, triggeredAt], map: "remediation_executions_nodeId_triggeredAt_idx")
+    @@index([ruleId, triggeredAt], map: "remediation_executions_ruleId_triggeredAt_idx")
+    @@index([status], map: "remediation_executions_status_idx")
+    @@map("remediation_executions")
+  }
+
+  model ResourceEnrollments {
+    nodeId                    String                        @id(map: "resource_enrollments_pkey")
+    nodeFqdn                  String
+    state                     String                        @default("legacy")
+    epoch                     Int                           @default(0)
+    barrierId                 String?
+    startedBy                 String?
+    startedAt                 DateTime(storage: timestamp)?
+    enrolledAt                DateTime(storage: timestamp)?
+    updatedAt                 DateTime(storage: timestamp)
+    resourceDrainParticipants ResourceDrainParticipants[]
+    node                      Nodes                         @relation(fields: [nodeId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "resource_enrollments_nodeId_fkey")
+
+    @@check(expression: sql`(epoch >= 0)`, map: "resource_enrollments_epoch_check")
+    @@check(expression: sql`(state = ANY (ARRAY['legacy'::text, 'draining'::text, 'enrolled'::text]))`, map: "resource_enrollments_state_check")
+    @@map("resource_enrollments")
+  }
+
+  model ResourceDrainParticipants {
+    nodeId             String
+    participant        String
+    epoch              Int
+    barrierId          String
+    challengeId        String
+    challengeExpiresAt DateTime(storage: timestamp)
+    status             String                        @default("pending")
+    evidenceSha256     String?
+    receiptJson        String?
+    verifiedAt         DateTime(storage: timestamp)?
+    node               ResourceEnrollments           @relation(fields: [nodeId], references: [nodeId], onDelete: Restrict, onUpdate: Cascade, map: "resource_drain_participants_nodeId_fkey", index: "resource_drain_participants_pkey")
+
+    @@id([nodeId, participant], map: "resource_drain_participants_pkey")
+    @@check(expression: sql`(participant = ANY (ARRAY['agent'::text, 'api'::text, 'dashboard'::text, 'scheduler'::text]))`, map: "resource_drain_participants_participant_check")
+    @@map("resource_drain_participants")
+  }
+
+  model ResourceParticipantWork {
+    workId                   String                        @id(map: "resource_participant_work_pkey")
+    nodeId                   String
+    participant              String
+    ownerId                  String
+    kind                     String
+    epoch                    Int
+    barrierId                String?
+    state                    String                        @default("reserved")
+    createdAt                DateTime(storage: timestamp)  @default(now())
+    startedAt                DateTime(storage: timestamp)?
+    settledAt                DateTime(storage: timestamp)?
+    settlement               String?
+    evidenceSha256           String?
+    nodeFqdn                 String?
+    requestSha256            String?
+    reconciliationDecisionId String?
+    reconciliationJson       String?
+    operationSha256          String?
+    fence                    BigInt?
+    deadline                 DateTime(storage: timestamp)?
+    nodeSessionReceiptSha256 String?
+    nodeSessionReceiptJson   String?
+    managedTerminalClaimedAt DateTime(storage: timestamp)?
+    node                     Nodes                         @relation(fields: [nodeId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "resource_participant_work_nodeId_fkey", index: "resource_participant_work_nodeId_participant_state_idx")
+
+    @@index([nodeId, participant, state], map: "resource_participant_work_nodeId_participant_state_idx")
+    @@index([nodeSessionReceiptSha256], map: "resource_participant_work_nodeSessionReceiptSha256_key", unique: true)
+    @@index([reconciliationDecisionId], map: "resource_participant_work_reconciliationDecisionId_key", unique: true)
+    @@check(expression: sql`(("managedTerminalClaimedAt" IS NULL) OR ((participant = 'dashboard'::text) AND (kind = 'terminal-http'::text) AND ("startedAt" IS NOT NULL) AND (state = ANY (ARRAY['running'::text, 'unknown'::text, 'released'::text]))))`, map: "managed_terminal_claim_complete")
+    @@check(expression: sql`((("operationSha256" IS NULL) AND (fence IS NULL) AND (deadline IS NULL)) OR (("operationSha256" ~ '^[a-f0-9]{64}$'::text) AND (fence > 0) AND (deadline IS NOT NULL)))`, map: "resource_participant_work_authority_complete")
+    @@check(expression: sql`((("nodeSessionReceiptSha256" IS NULL) AND ("nodeSessionReceiptJson" IS NULL)) OR (("nodeSessionReceiptSha256" ~ '^[a-f0-9]{64}$'::text) AND ("nodeSessionReceiptJson" IS NOT NULL)))`, map: "resource_participant_work_node_receipt_complete")
+    @@check(expression: sql`(participant = ANY (ARRAY['agent'::text, 'api'::text, 'dashboard'::text, 'scheduler'::text]))`, map: "resource_participant_work_participant_check")
+    @@check(expression: sql`(state = ANY (ARRAY['reserved'::text, 'running'::text, 'unknown'::text, 'released'::text]))`, map: "resource_participant_work_state_check")
+    @@map("resource_participant_work")
+  }
+
+  model RoleApplications {
+    id          String                        @id(map: "role_applications_pkey")
+    nodeId      String
+    roleId      String
+    action      String
+    status      String                        @default("pending")
+    steps       String                        @default("[]")
+    error       String?
+    startedAt   DateTime(storage: timestamp)?
+    completedAt DateTime(storage: timestamp)?
+    createdAt   DateTime(storage: timestamp)  @default(now())
+    node        Nodes                         @relation(fields: [nodeId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "role_applications_nodeId_fkey")
+    role        Roles                         @relation(fields: [roleId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "role_applications_roleId_fkey")
+
+    @@index([nodeId], map: "role_applications_nodeId_idx")
+    @@index([roleId], map: "role_applications_roleId_idx")
+    @@index([status], map: "role_applications_status_idx")
+    @@map("role_applications")
+  }
+
+  model RolloutTargets {
+    id          String                        @id(map: "rollout_targets_pkey")
+    rolloutId   String
+    nodeId      String
+    status      String                        @default("pending")
+    error       String?
+    startedAt   DateTime(storage: timestamp)?
+    completedAt DateTime(storage: timestamp)?
+    commandId   String?
+    evidence    String                        @default("{}")
+    node        Nodes                         @relation(fields: [nodeId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "rollout_targets_nodeId_fkey", index: false)
+    rollout     ExecutionRuns                 @relation(fields: [rolloutId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "rollout_targets_rolloutId_fkey", index: "rollout_targets_rolloutId_nodeId_key")
+
+    @@index([commandId], map: "rollout_targets_commandId_key", unique: true)
+    @@index([rolloutId, nodeId], map: "rollout_targets_rolloutId_nodeId_key", unique: true)
+    @@map("rollout_targets")
+  }
+
+  model SecurityExportOutbox {
+    id            String                        @id(map: "security_export_outbox_pkey")
+    payload       String
+    createdAt     DateTime(storage: timestamp)  @default(now())
+    deliveredAt   DateTime(storage: timestamp)?
+    attempts      Int                           @default(0)
+    nextAttemptAt DateTime(storage: timestamp)  @default(now())
+    lastError     String?
+
+    @@index([deliveredAt, nextAttemptAt], map: "security_export_outbox_deliveredAt_nextAttemptAt_idx")
+    @@map("security_export_outbox")
+  }
+
+  model SecurityFusionActionApprovals {
+    id            String                        @id(map: "security_fusion_action_approvals_pkey")
+    actionId      String
+    previewSha256 String
+    tokenHash     String
+    status        String                        @default("pending")
+    requestedBy   String
+    decidedBy     String?
+    expiresAt     DateTime(storage: timestamp)
+    decidedAt     DateTime(storage: timestamp)?
+    createdAt     DateTime(storage: timestamp)  @default(now())
+
+    @@index([actionId], map: "security_fusion_action_approvals_actionId_key", unique: true)
+    @@index([expiresAt], map: "security_fusion_action_approvals_expiresAt_idx")
+    @@map("security_fusion_action_approvals")
+  }
+
+  model SecurityFusionActions {
+    id                   String                        @id(map: "security_fusion_actions_pkey")
+    caseId               String
+    nodeId               String
+    kind                 String
+    serviceName          String?
+    isolationMinutes     Int?
+    rationale            String
+    rollbackPlan         String
+    previewJson          String
+    previewSha256        String
+    status               String                        @default("previewed")
+    requestedBy          String
+    approvedBy           String?
+    approvalTokenHash    String?
+    approvalExpiresAt    DateTime(storage: timestamp)?
+    executedAt           DateTime(storage: timestamp)?
+    resultJson           String?
+    createdAt            DateTime(storage: timestamp)  @default(now())
+    updatedAt            DateTime(storage: timestamp)
+    verificationDeadline DateTime(storage: timestamp)?
+
+    @@index([caseId, createdAt], map: "security_fusion_actions_caseId_createdAt_idx")
+    @@index([status, approvalExpiresAt], map: "security_fusion_actions_status_approvalExpiresAt_idx")
+    @@map("security_fusion_actions")
+  }
+
+  model SecurityFusionCaseActivity {
+    id         String                       @id(map: "security_fusion_case_activity_pkey")
+    caseId     String
+    kind       String
+    actorId    String
+    detailJson String                       @default("{}")
+    createdAt  DateTime(storage: timestamp) @default(now())
+
+    @@index([caseId, createdAt], map: "security_fusion_case_activity_caseId_createdAt_idx")
+    @@map("security_fusion_case_activity")
+  }
+
+  model SecurityFusionCaseEntities {
+    id       String @id(map: "security_fusion_case_entities_pkey")
+    caseId   String
+    entityId String
+
+    @@index([caseId, entityId], map: "security_fusion_case_entities_caseId_entityId_key", unique: true)
+    @@index([entityId], map: "security_fusion_case_entities_entityId_idx")
+    @@map("security_fusion_case_entities")
+  }
+
+  model SecurityFusionCaseEvents {
+    id                     String @id(map: "security_fusion_case_events_pkey")
+    caseId                 String
+    eventId                String
+    ruleId                 String @default("builtin-security-fusion")
+    confidenceContribution Float  @default(0)
+
+    @@index([caseId, eventId], map: "security_fusion_case_events_caseId_eventId_key", unique: true)
+    @@index([eventId], map: "security_fusion_case_events_eventId_idx")
+    @@map("security_fusion_case_events")
+  }
+
+  model SecurityFusionCaseRelationships {
+    id            String                       @id(map: "security_fusion_case_relationships_pkey")
+    fromCaseId    String
+    toCaseId      String
+    kind          String
+    confidence    Float
+    rationaleJson String                       @default("{}")
+    createdAt     DateTime(storage: timestamp) @default(now())
+
+    @@index([fromCaseId, toCaseId, kind], map: "security_fusion_case_relationships_fromCaseId_toCaseId_kind_key", unique: true)
+    @@index([toCaseId], map: "security_fusion_case_relationships_toCaseId_idx")
+    @@map("security_fusion_case_relationships")
+  }
+
+  model SecurityFusionCases {
+    id                           String                        @id(map: "security_fusion_cases_pkey")
+    fingerprint                  String
+    title                        String
+    status                       String                        @default("new")
+    severity                     String
+    confidence                   Float
+    summary                      String
+    recommendedInvestigationJson String                        @default("[]")
+    evidenceStepsJson            String                        @default("[]")
+    assignedTo                   String?
+    firstSeenAt                  DateTime(storage: timestamp)
+    lastSeenAt                   DateTime(storage: timestamp)
+    resolvedAt                   DateTime(storage: timestamp)?
+    createdAt                    DateTime(storage: timestamp)  @default(now())
+    updatedAt                    DateTime(storage: timestamp)
+    archivedAt                   DateTime(storage: timestamp)?
+    evidenceAcceptedCount        Int                           @default(0)
+    evidenceTruncatedCount       Int                           @default(0)
+
+    @@index([archivedAt, lastSeenAt], map: "security_fusion_cases_archivedAt_lastSeenAt_idx")
+    @@index([fingerprint], map: "security_fusion_cases_fingerprint_key", unique: true)
+    @@index([status, severity, lastSeenAt], map: "security_fusion_cases_status_severity_lastSeenAt_idx")
+    @@map("security_fusion_cases")
+  }
+
+  model SecurityFusionCollectors {
+    id                    String                        @id(map: "security_fusion_collectors_pkey")
+    displayName           String
+    credentialFingerprint String
+    allowedSourcesJson    String                        @default("[]")
+    schemaVersion         String                        @default("1.0")
+    dataClassification    String                        @default("restricted")
+    status                String                        @default("active")
+    lastReceiptAt         DateTime(storage: timestamp)?
+    lastSuccessAt         DateTime(storage: timestamp)?
+    lastErrorAt           DateTime(storage: timestamp)?
+    lastError             String?
+    revokedAt             DateTime(storage: timestamp)?
+    createdAt             DateTime(storage: timestamp)  @default(now())
+    updatedAt             DateTime(storage: timestamp)
+
+    @@index([status, lastReceiptAt], map: "security_fusion_collectors_status_lastReceiptAt_idx")
+    @@map("security_fusion_collectors")
+  }
+
+  model SecurityFusionCommandOutbox {
+    id              String                        @id(map: "security_fusion_command_outbox_pkey")
+    actionId        String
+    operation       String
+    actorId         String
+    status          String                        @default("pending")
+    remoteCommandId String?
+    attempts        Int                           @default(0)
+    nextAttemptAt   DateTime(storage: timestamp)  @default(now())
+    leaseExpiresAt  DateTime(storage: timestamp)?
+    lastError       String?
+    createdAt       DateTime(storage: timestamp)  @default(now())
+    updatedAt       DateTime(storage: timestamp)
+    dispatchedAt    DateTime(storage: timestamp)?
+
+    @@index([actionId, operation], map: "security_fusion_command_outbox_actionId_operation_key", unique: true)
+    @@index([remoteCommandId], map: "security_fusion_command_outbox_remoteCommandId_key", unique: true)
+    @@index([status, nextAttemptAt], map: "security_fusion_command_outbox_status_nextAttemptAt_idx")
+    @@map("security_fusion_command_outbox")
+  }
+
+  model SecurityFusionDeletionReceipts {
+    id                    String                       @id(map: "security_fusion_deletion_receipts_pkey")
+    resourceType          String
+    resourceIdHash        String
+    reason                String
+    outcome               String
+    bytesDeleted          Int                          @default(0)
+    detailJson            String                       @default("{}")
+    receiptSha256         String
+    deletedAt             DateTime(storage: timestamp) @default(now())
+    previousReceiptSha256 String?
+    chainSequence         Int
+    chainVersion          Int                          @default(2)
+
+    @@index([chainSequence], map: "security_fusion_deletion_receipts_chainSequence_key", unique: true)
+    @@index([deletedAt], map: "security_fusion_deletion_receipts_deletedAt_idx")
+    @@index([receiptSha256], map: "security_fusion_deletion_receipts_receiptSha256_key", unique: true)
+    @@index([resourceType, deletedAt], map: "security_fusion_deletion_receipts_resourceType_deletedAt_idx")
+    @@map("security_fusion_deletion_receipts")
+  }
+
+  model SecurityFusionDeliveries {
+    id          String                       @id(map: "security_fusion_deliveries_pkey")
+    caseId      String
+    revisionKey String
+    channel     String
+    status      String
+    externalId  String?
+    error       String?
+    createdAt   DateTime(storage: timestamp) @default(now())
+    updatedAt   DateTime(storage: timestamp)
+
+    @@index([caseId, createdAt], map: "security_fusion_deliveries_caseId_createdAt_idx")
+    @@index([revisionKey], map: "security_fusion_deliveries_revisionKey_key", unique: true)
+    @@map("security_fusion_deliveries")
+  }
+
+  model SecurityFusionEntities {
+    id          String                       @id(map: "security_fusion_entities_pkey")
+    _type       String                       @map("type")
+    canonical   String
+    label       String
+    aliasesJson String                       @default("[]")
+    firstSeenAt DateTime(storage: timestamp)
+    lastSeenAt  DateTime(storage: timestamp)
+    createdAt   DateTime(storage: timestamp) @default(now())
+    updatedAt   DateTime(storage: timestamp)
+
+    @@index([lastSeenAt], map: "security_fusion_entities_lastSeenAt_idx")
+    @@index([_type, canonical], map: "security_fusion_entities_type_canonical_key", unique: true)
+    @@map("security_fusion_entities")
+  }
+
+  model SecurityFusionEntityAliases {
+    id          String                       @id(map: "security_fusion_entity_aliases_pkey")
+    entityId    String
+    source      String
+    value       String
+    canonical   String
+    firstSeenAt DateTime(storage: timestamp) @default(now())
+    lastSeenAt  DateTime(storage: timestamp) @default(now())
+
+    @@index([entityId], map: "security_fusion_entity_aliases_entityId_idx")
+    @@index([source, canonical], map: "security_fusion_entity_aliases_source_canonical_key", unique: true)
+    @@map("security_fusion_entity_aliases")
+  }
+
+  model SecurityFusionEventEntities {
+    id       String @id(map: "security_fusion_event_entities_pkey")
+    eventId  String
+    entityId String
+
+    @@index([entityId], map: "security_fusion_event_entities_entityId_idx")
+    @@index([eventId, entityId], map: "security_fusion_event_entities_eventId_entityId_key", unique: true)
+    @@map("security_fusion_event_entities")
+  }
+
+  model SecurityFusionEvents {
+    id              String                       @id(map: "security_fusion_events_pkey")
+    eventId         String
+    source          String
+    sourceEventId   String
+    kind            String
+    observedAt      DateTime(storage: timestamp)
+    ingestedAt      DateTime(storage: timestamp) @default(now())
+    severity        String
+    confidence      Float
+    summary         String
+    attributesJson  String                       @default("{}")
+    integritySha256 String
+    collectorId     String
+
+    @@index([eventId], map: "security_fusion_events_eventId_key", unique: true)
+    @@index([kind, observedAt], map: "security_fusion_events_kind_observedAt_idx")
+    @@index([observedAt], map: "security_fusion_events_observedAt_idx")
+    @@index([severity, observedAt], map: "security_fusion_events_severity_observedAt_idx")
+    @@index([source, observedAt], map: "security_fusion_events_source_observedAt_idx")
+    @@index([source, sourceEventId], map: "security_fusion_events_source_sourceEventId_key", unique: true)
+    @@map("security_fusion_events")
+  }
+
+  model SecurityFusionEvidence {
+    id               String                        @id(map: "security_fusion_evidence_pkey")
+    caseId           String
+    eventId          String?
+    sourceLocator    String
+    mediaType        String
+    sha256           String
+    storagePath      String
+    preservedBy      String
+    preservedAt      DateTime(storage: timestamp)  @default(now())
+    expiresAt        DateTime(storage: timestamp)
+    byteSize         Int                           @default(0)
+    integrityStatus  String                        @default("verified")
+    quarantinedAt    DateTime(storage: timestamp)?
+    quarantineReason String?
+
+    @@index([caseId, preservedAt], map: "security_fusion_evidence_caseId_preservedAt_idx")
+    @@index([sha256], map: "security_fusion_evidence_sha256_idx")
+    @@map("security_fusion_evidence")
+  }
+
+  model SecurityFusionInvestigations {
+    id        String                       @id(map: "security_fusion_investigations_pkey")
+    caseId    String
+    revision  Int
+    authorId  String
+    draftJson String
+    createdAt DateTime(storage: timestamp) @default(now())
+
+    @@index([caseId, createdAt], map: "security_fusion_investigations_caseId_createdAt_idx")
+    @@index([caseId, revision], map: "security_fusion_investigations_caseId_revision_key", unique: true)
+    @@map("security_fusion_investigations")
+  }
+
+  model SecurityFusionNonces {
+    nonce       String                       @id(map: "security_fusion_nonces_pkey")
+    collectorId String
+    expiresAt   DateTime(storage: timestamp)
+    createdAt   DateTime(storage: timestamp) @default(now())
+
+    @@index([expiresAt], map: "security_fusion_nonces_expiresAt_idx")
+    @@map("security_fusion_nonces")
+  }
+
+  model SecurityFusionReceiptChainHeads {
+    id            String                       @id(map: "security_fusion_receipt_chain_heads_pkey")
+    headSha256    String?
+    chainSequence Int                          @default(0)
+    updatedAt     DateTime(storage: timestamp)
+
+    @@map("security_fusion_receipt_chain_heads")
+  }
+
+  model SecurityFusionRuleVersions {
+    id             String                       @id(map: "security_fusion_rule_versions_pkey")
+    ruleId         String
+    version        Int
+    enabled        Boolean                      @default(true)
+    definitionJson String
+    sha256         String
+    createdAt      DateTime(storage: timestamp) @default(now())
+
+    @@index([enabled], map: "security_fusion_rule_versions_enabled_idx")
+    @@index([ruleId, version], map: "security_fusion_rule_versions_ruleId_version_key", unique: true)
+    @@map("security_fusion_rule_versions")
+  }
+
+  model SecurityFusionSourceState {
+    id             String                        @id(map: "security_fusion_source_state_pkey")
+    source         String
+    status         String                        @default("unknown")
+    checkpoint     String?
+    lastEventAt    DateTime(storage: timestamp)?
+    lastSuccessAt  DateTime(storage: timestamp)?
+    lastErrorAt    DateTime(storage: timestamp)?
+    lastError      String?
+    rejectedCount  Int                           @default(0)
+    updatedAt      DateTime(storage: timestamp)
+    truncatedCount Int                           @default(0)
+
+    @@index([source], map: "security_fusion_source_state_source_key", unique: true)
+    @@map("security_fusion_source_state")
+  }
+
+  model SecurityServiceStates {
+    nodeId        String
+    serviceName   String
+    status        String
+    observationId String
+    observedAt    DateTime(storage: timestamp)
+
+    @@id([nodeId, serviceName], map: "security_service_states_pkey")
+    @@map("security_service_states")
+  }
+
+  model SharedResourceFences {
+    resourceKey String                       @id(map: "shared_resource_fences_pkey")
+    generation  BigInt                       @default(1)
+    updatedAt   DateTime(storage: timestamp)
+
+    @@check(expression: sql`(generation > 0)`, map: "shared_resource_fences_generation_check")
+    @@check(expression: sql`("resourceKey" ~ '^(repo:[a-z0-9][a-z0-9._-]*(/[a-z0-9][a-z0-9._-]*)*|provider:[a-z0-9][a-z0-9._-]*(:[a-z0-9][a-z0-9._-]*)*|gpu:[a-z0-9][a-z0-9._-]*)$'::text)`, map: "shared_resource_fences_key_check")
+    @@map("shared_resource_fences")
+  }
+
+  model SharedResourceLeases {
+    id                           String                         @id(map: "shared_resource_leases_pkey")
+    missionRootId                String
+    missionRevision              Int
+    taskId                       String
+    operationId                  String
+    requestSha256                String
+    actionClass                  String
+    ownerActor                   String
+    callerKind                   String
+    delegationId                 String?
+    missionIssuer                String
+    missionKeyId                 String
+    missionAssertionSha256       String
+    missionAssertionJson         String
+    resourceSetBinding           String
+    state                        String                         @default("reserved")
+    deadline                     DateTime(storage: timestamp)
+    acquiredAt                   DateTime(storage: timestamp)   @default(now())
+    startedAt                    DateTime(storage: timestamp)?
+    settledAt                    DateTime(storage: timestamp)?
+    settlement                   String?
+    evidenceSha256               String?
+    settlementRecordSha256       String?
+    terminalEvidenceJson         String?
+    reconciliationDecisionId     String?
+    reconciliationJson           String?
+    sharedResourceLeaseResources SharedResourceLeaseResources[]
+
+    @@index([missionRootId, missionRevision], map: "shared_resource_leases_missionRootId_missionRevision_idx")
+    @@index([operationId], map: "shared_resource_leases_operationId_key", unique: true)
+    @@index([reconciliationDecisionId], map: "shared_resource_leases_reconciliationDecisionId_key", unique: true)
+    @@index([settlementRecordSha256], map: "shared_resource_leases_settlementRecordSha256_key", unique: true)
+    @@index([taskId, state], map: "shared_resource_leases_taskId_state_idx")
+    @@check(expression: sql`((("callerKind" = 'direct'::text) AND ("delegationId" IS NULL)) OR (("callerKind" = 'delegated'::text) AND ("delegationId" IS NOT NULL)))`, map: "shared_resource_leases_caller_check")
+    @@check(expression: sql`(("requestSha256" ~ '^[a-f0-9]{64}$'::text) AND ("missionAssertionSha256" ~ '^[a-f0-9]{64}$'::text) AND (("evidenceSha256" IS NULL) OR ("evidenceSha256" ~ '^[a-f0-9]{64}$'::text)) AND (("settlementRecordSha256" IS NULL) OR ("settlementRecordSha256" ~ '^[a-f0-9]{64}$'::text)))`, map: "shared_resource_leases_digest_check")
+    @@check(expression: sql`(((("missionAssertionJson")::jsonb ->> 'issuer'::text) = "missionIssuer") AND ((("missionAssertionJson")::jsonb ->> 'keyId'::text) = "missionKeyId") AND (COALESCE((("missionAssertionJson")::jsonb ->> 'signature'::text), ''::text) ~ '^[A-Za-z0-9+/]{80,128}={0,2}$'::text))`, map: "shared_resource_leases_mission_evidence_check")
+    @@check(expression: sql`("missionRevision" > 0)`, map: "shared_resource_leases_revision_check")
+    @@check(expression: sql`(((state = 'released'::text) AND ("settledAt" IS NOT NULL) AND (settlement IS NOT NULL) AND ("evidenceSha256" IS NOT NULL) AND ("settlementRecordSha256" IS NOT NULL)) OR ((state <> 'released'::text) AND ("settledAt" IS NULL) AND (settlement IS NULL) AND ("evidenceSha256" IS NULL) AND ("settlementRecordSha256" IS NULL) AND ("terminalEvidenceJson" IS NULL) AND ("reconciliationDecisionId" IS NULL) AND ("reconciliationJson" IS NULL)))`, map: "shared_resource_leases_settlement_check")
+    @@check(expression: sql`(((state = 'reserved'::text) AND ("startedAt" IS NULL)) OR ((state = ANY (ARRAY['running'::text, 'unknown'::text])) AND ("startedAt" IS NOT NULL) AND ("startedAt" >= "acquiredAt")) OR ((state = 'released'::text) AND (("startedAt" IS NULL) OR ("startedAt" >= "acquiredAt"))))`, map: "shared_resource_leases_started_check")
+    @@check(expression: sql`(state = ANY (ARRAY['reserved'::text, 'running'::text, 'unknown'::text, 'released'::text]))`, map: "shared_resource_leases_state_check")
+    @@map("shared_resource_leases")
+  }
+
+  model SharedResourceLeaseResources {
+    leaseId         String
+    resourceKey     String
+    fenceGeneration BigInt
+    state           String               @default("reserved")
+    lease           SharedResourceLeases @relation(fields: [leaseId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "shared_resource_lease_resources_leaseId_fkey", index: "shared_resource_lease_resources_pkey")
+
+    @@id([leaseId, resourceKey], map: "shared_resource_lease_resources_pkey")
+    @@index([resourceKey], map: "shared_resource_lease_resources_active_resource", where: sql`(state = ANY (ARRAY['reserved'::text, 'running'::text, 'unknown'::text]))`, unique: true)
+    @@index([resourceKey, fenceGeneration], map: "shared_resource_lease_resources_resourceKey_fenceGeneration_key", unique: true)
+    @@index([resourceKey, state], map: "shared_resource_lease_resources_resourceKey_state_idx")
+    @@check(expression: sql`("fenceGeneration" > 0)`, map: "shared_resource_lease_resources_generation_check")
+    @@check(expression: sql`("resourceKey" ~ '^(repo:[a-z0-9][a-z0-9._-]*(/[a-z0-9][a-z0-9._-]*)*|provider:[a-z0-9][a-z0-9._-]*(:[a-z0-9][a-z0-9._-]*)*|gpu:[a-z0-9][a-z0-9._-]*)$'::text)`, map: "shared_resource_lease_resources_key_check")
+    @@check(expression: sql`(state = ANY (ARRAY['reserved'::text, 'running'::text, 'unknown'::text, 'released'::text]))`, map: "shared_resource_lease_resources_state_check")
+    @@map("shared_resource_lease_resources")
+  }
+
+  model SkillRegistryEntries {
+    id                 String                       @id(map: "skill_registry_entries_pkey")
+    slug               String
+    displayName        String
+    description        String                       @default("")
+    author             String                       @default("")
+    source             String                       @default("local")
+    sourceUrl          String?
+    entryPoint         String                       @default("run.sh")
+    dependencies       String                       @default("[]")
+    metadata           String                       @default("{}")
+    latestVersion      String?
+    status             String                       @default("active")
+    createdAt          DateTime(storage: timestamp) @default(now())
+    updatedAt          DateTime(storage: timestamp)
+    skillInstallations SkillInstallations[]
+    skillTags          SkillTags[]
+    skillVersions      SkillVersions[]
+
+    @@index([slug], map: "skill_registry_entries_slug_key", unique: true)
+    @@index([source], map: "skill_registry_entries_source_idx")
+    @@index([status], map: "skill_registry_entries_status_idx")
+    @@map("skill_registry_entries")
+  }
+
+  model SkillInstallations {
+    id                    String                        @id(map: "skill_installations_pkey")
+    skillName             String
+    nodeId                String
+    version               String
+    status                String                        @default("available")
+    registryEntryId       String?
+    versionHash           String?
+    installedAt           DateTime(storage: timestamp)?
+    error                 String?
+    bundleSha256          String?
+    treeSha256            String?
+    workflowCommandId     String?
+    workflowRequestSha256 String?
+    workflowReceiptSha256 String?
+    node                  Nodes                         @relation(fields: [nodeId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "skill_installations_nodeId_fkey", index: false)
+    registryEntry         SkillRegistryEntries?         @relation(fields: [registryEntryId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "skill_installations_registryEntryId_fkey")
+
+    @@index([registryEntryId], map: "skill_installations_registryEntryId_idx")
+    @@index([skillName, nodeId], map: "skill_installations_skillName_nodeId_key", unique: true)
+    @@index([workflowCommandId], map: "skill_installations_workflowCommandId_key", unique: true)
+    @@index([workflowReceiptSha256], map: "skill_installations_workflowReceiptSha256_key", unique: true)
+    @@check(expression: sql`(("bundleSha256" IS NULL) OR ("bundleSha256" ~ '^[a-f0-9]{64}$'::text))`, map: "skill_installations_bundleSha256_format")
+    @@check(expression: sql`(("workflowCommandId" IS NULL) OR (status <> 'installed'::text) OR (("workflowRequestSha256" IS NOT NULL) AND ("workflowReceiptSha256" IS NOT NULL)))`, map: "skill_installations_installed_workflow_receipt")
+    @@check(expression: sql`(("treeSha256" IS NULL) OR ("treeSha256" ~ '^[a-f0-9]{64}$'::text))`, map: "skill_installations_treeSha256_format")
+    @@check(expression: sql`(("workflowCommandId" IS NULL) OR ("workflowCommandId" ~ '^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$'::text))`, map: "skill_installations_workflowCommandId_format")
+    @@check(expression: sql`(("workflowReceiptSha256" IS NULL) OR ("workflowReceiptSha256" ~ '^[a-f0-9]{64}$'::text))`, map: "skill_installations_workflowReceiptSha256_format")
+    @@check(expression: sql`(("workflowRequestSha256" IS NULL) OR ("workflowRequestSha256" ~ '^[a-f0-9]{64}$'::text))`, map: "skill_installations_workflowRequestSha256_format")
+    @@check(expression: sql`(("workflowCommandId" IS NULL) OR (("bundleSha256" IS NOT NULL) AND ("treeSha256" IS NOT NULL)))`, map: "skill_installations_workflow_identity_complete")
+    @@map("skill_installations")
+  }
+
+  model SkillTags {
+    id        String                       @id(map: "skill_tags_pkey")
+    skillId   String
+    tag       String
+    versionId String
+    createdAt DateTime(storage: timestamp) @default(now())
+    updatedAt DateTime(storage: timestamp)
+    skill     SkillRegistryEntries         @relation(fields: [skillId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "skill_tags_skillId_fkey", index: "skill_tags_skillId_tag_key")
+
+    @@index([skillId, tag], map: "skill_tags_skillId_tag_key", unique: true)
+    @@map("skill_tags")
+  }
+
+  model SkillVersions {
+    id          String                       @id(map: "skill_versions_pkey")
+    skillId     String
+    version     String
+    changelog   String                       @default("")
+    contentHash String
+    files       String                       @default("[]")
+    entryPoint  String                       @default("run.sh")
+    sizeBytes   Int                          @default(0)
+    publishedBy String                       @default("system")
+    createdAt   DateTime(storage: timestamp) @default(now())
+    skill       SkillRegistryEntries         @relation(fields: [skillId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "skill_versions_skillId_fkey", index: "skill_versions_skillId_createdAt_idx")
+
+    @@index([skillId, createdAt], map: "skill_versions_skillId_createdAt_idx")
+    @@index([skillId, version], map: "skill_versions_skillId_version_key", unique: true)
+    @@map("skill_versions")
+  }
+
+  model TeamApprovalDecisions {
+    decisionId         String                       @id(map: "team_approval_decisions_pkey")
+    proposalId         String
+    proposalRevision   Int
+    planSha256         String
+    decision           String
+    assertionSha256    String
+    actorBindingSha256 String
+    executionId        String?
+    decidedAt          DateTime(storage: timestamp)
+    expiresAt          DateTime(storage: timestamp)
+    createdAt          DateTime(storage: timestamp) @default(now())
+
+    @@index([executionId], map: "team_approval_decisions_executionId_key", unique: true)
+    @@index([proposalId], map: "team_approval_decisions_proposalId_key", unique: true)
+    @@check(expression: sql`(decision = ANY (ARRAY['approve'::text, 'reject'::text]))`, map: "team_approval_decision_kind")
+    @@check(expression: sql`((decision = 'approve'::text) = ("executionId" IS NOT NULL))`, map: "team_approval_execution_binding")
+    @@map("team_approval_decisions")
+  }
+
+  model Users {
+    id          String                        @id(map: "users_pkey")
+    email       String
+    name        String
+    password    String
+    role        pg.enum(UserRole)             @default("VIEWER")
+    active      Boolean                       @default(true)
+    lastLoginAt DateTime(storage: timestamp)?
+    createdAt   DateTime(storage: timestamp)  @default(now())
+    updatedAt   DateTime(storage: timestamp)
+
+    @@index([email], map: "users_email_key", unique: true)
+    @@map("users")
+  }
+
+  model WebhookEndpoints {
+    id                String                       @id(map: "webhook_endpoints_pkey")
+    name              String
+    url               String
+    _type             String                       @default("generic") @map("type")
+    secret            String?
+    events            String                       @default("[]")
+    headers           String
+    active            Boolean                      @default(true)
+    retries           Int                          @default(3)
+    timeoutMs         Int                          @default(10000)
+    createdBy         String?
+    createdAt         DateTime(storage: timestamp) @default(now())
+    updatedAt         DateTime(storage: timestamp)
+    webhookDeliveries WebhookDeliveries[]
+
+    @@index([active], map: "webhook_endpoints_active_idx")
+    @@map("webhook_endpoints")
+  }
+
+  model WebhookDeliveries {
+    id          String                        @id(map: "webhook_deliveries_pkey")
+    endpointId  String
+    event       String
+    payload     String
+    status      String                        @default("pending")
+    httpStatus  Int?
+    response    String?
+    error       String?
+    attempts    Int                           @default(0)
+    deliveredAt DateTime(storage: timestamp)?
+    createdAt   DateTime(storage: timestamp)  @default(now())
+    endpoint    WebhookEndpoints              @relation(fields: [endpointId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "webhook_deliveries_endpointId_fkey", index: "webhook_deliveries_endpointId_createdAt_idx")
+
+    @@index([endpointId, createdAt], map: "webhook_deliveries_endpointId_createdAt_idx")
+    @@index([status], map: "webhook_deliveries_status_idx")
+    @@map("webhook_deliveries")
+  }
+
+  native_enum AgentStatus {
+    RUNNING = "RUNNING"
+    STOPPED = "STOPPED"
+    UPDATING = "UPDATING"
+    ERROR = "ERROR"
+  }
+
+  native_enum CommandStatus {
+    PENDING = "PENDING"
+    QUEUED = "QUEUED"
+    RUNNING = "RUNNING"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"
+    TIMEOUT = "TIMEOUT"
+    CANCELLED = "CANCELLED"
+  }
+
+  native_enum CronJobStatus {
+    ACTIVE = "ACTIVE"
+    PAUSED = "PAUSED"
+    ERROR = "ERROR"
+  }
+
+  native_enum NodeStatus {
+    ONLINE = "ONLINE"
+    OFFLINE = "OFFLINE"
+    DEGRADED = "DEGRADED"
+    PROVISIONING = "PROVISIONING"
+    DECOMMISSIONED = "DECOMMISSIONED"
+  }
+
+  native_enum UserRole {
+    ADMIN = "ADMIN"
+    OPERATOR = "OPERATOR"
+    VIEWER = "VIEWER"
+  }
+}

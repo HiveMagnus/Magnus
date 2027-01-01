@@ -38,7 +38,7 @@ describe('auto-migrate decision', () => {
   it('refuses a database with a failed migration before any dump', () => {
     const refused = decideAutoMigrate(state([{ name: 'b', impact: 'fast', note: '' }], false, ['b']), settings);
     expect(refused.action).toBe('refuse');
-    expect(refused.action === 'refuse' && refused.reason).toMatch(/b failed earlier.*prisma migrate resolve/s);
+    expect(refused.action === 'refuse' && refused.reason).toMatch(/b failed earlier.*recover the failed migration/s);
   });
   it('reads its limits and the migrate connection from the environment', () => {
     expect(autoMigrateLimits({})).toEqual({ lockTimeoutMs: 600_000, keepBackups: 5, keepBackupDays: 7, protectBackups: [] });
@@ -210,7 +210,7 @@ describe('migration files and backups', () => {
     await restoreDatabase({ databaseUrl: 'postgresql://u:p@db/x', file, client: client as never, run, now: new Date('2026-11-01T00:00:00Z') });
     expect(queries[0]).toMatch(/FROM pg_namespace WHERE nspname LIKE/);
     expect(queries[1]).toMatch(/ALTER SCHEMA public RENAME TO %I', 'magnus_pre_restore_20261101000000'/);
-    expect(queries[2]).toBe('DROP SCHEMA "magnus_pre_restore_20261101000000" CASCADE;');
+    expect(queries[2]).toBe('DROP SCHEMA "magnus_pre_restore_20261101000000" CASCADE; DROP SCHEMA IF EXISTS "prisma_magnus_pre_restore_20261101000000" CASCADE;');
     queries.length = 0;
     restoreCode = 1;
     await expect(restoreDatabase({ databaseUrl: 'postgresql://u:p@db/x', file, client: client as never, run })).rejects.toThrow(/database is unchanged/);
@@ -230,7 +230,8 @@ describe('migration files and backups', () => {
     };
     await expect(restoreDatabase({ databaseUrl: 'postgresql://u:p@db/x', file, client: client as never, run, now: new Date('2026-11-01T00:00:00Z') }))
       .rejects.toThrow(/could not be run \(spawn pg_restore ENOENT\); the database is unchanged/);
-    expect(queries.at(-1)).toBe('BEGIN; DROP SCHEMA public CASCADE; ALTER SCHEMA "magnus_pre_restore_20261101000000" RENAME TO public; COMMIT;');
+    expect(queries.at(-1)).toContain('BEGIN; DROP SCHEMA public CASCADE; ALTER SCHEMA "magnus_pre_restore_20261101000000" RENAME TO public;');
+    expect(queries.at(-1)).toContain('ALTER SCHEMA "prisma_magnus_pre_restore_20261101000000" RENAME TO prisma;');
   });
 
   it('keeps the schema aside and says so when putting it back fails too', async () => {

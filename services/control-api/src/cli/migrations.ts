@@ -5,7 +5,6 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { basename, dirname, join } from 'node:path';
 import { restoreAsideSchema, restoreFinishSql, restoreRevertSql, restoreSwapSql } from '@hivemagnus/magnus-contracts';
 import type pg from 'pg';
@@ -97,7 +96,7 @@ export function failedMigrationAdvice(failed: readonly string[]): string {
   return [
     `migration(s) ${failed.join(', ')} failed earlier and are still marked as failed in _prisma_migrations; the database may be half-migrated.`,
     'Restore the dump taken before that attempt (`magnus restore <dump>`, or `magnus-server restore <dump> --env-file <file>` with the server stopped),',
-    'or repair the schema by hand and then mark the migration with `npx prisma migrate resolve --rolled-back <name>` (or `--applied <name>`).',
+    'or recover the failed migration with a reviewed database repair before retrying.',
   ].join(' ');
 }
 
@@ -126,12 +125,6 @@ export const runCommand: CommandRunner = (command, args, options = {}) => new Pr
   child.on('error', reject);
   child.on('close', code => resolve({ code: code ?? 1, stdout, stderr }));
 });
-
-/** Absolute path of the prisma CLI installed next to magnus-server. */
-export function prismaCliPath(): string {
-  const require = createRequire(import.meta.url);
-  return join(dirname(require.resolve('prisma/package.json')), 'build', 'index.js');
-}
 
 export function majorOf(versionText: string): number | null {
   const match = /(\d+)(?:\.\d+)?/.exec(versionText);

@@ -20,11 +20,11 @@
  * still sends; upgrade eligibility reports it, and completing the node's
  * enrollment drain resolves it.
  */
-import type { Prisma } from '../db/generated/prisma/client.js';
+import { type Transaction } from '../db/index.js';
 
 export interface OwnershipHistory { lease: boolean; managedCron: boolean; participantWork: boolean }
 
-export async function readOwnershipHistory(tx: Prisma.TransactionClient, nodeId: string): Promise<OwnershipHistory> {
+export async function readOwnershipHistory(tx: Transaction, nodeId: string): Promise<OwnershipHistory> {
   const [lease, managedCron, participantWork] = await Promise.all([
     tx.commandResourceLease.findFirst({ where: { nodeId }, select: { id: true } }),
     tx.managedCronDefinition.findFirst({ where: { nodeId }, select: { cronJobId: true } }),
