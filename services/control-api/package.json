@@ -65,7 +65,7 @@
     "test:integration": "vitest run --config vitest.integration.config.ts --passWithNoTests --fileParallelism=false",
     "test:ci": "vitest run --coverage",
     "lint": "eslint src/",
-    "db:generate": "prisma contract emit && node scripts/repositories.mjs",
+    "db:generate": "node scripts/prisma-orm.mjs contract emit && node scripts/repositories.mjs",
     "db:migrate": "tsx prisma/deploy.ts",
     "db:migrate:deploy": "tsx prisma/deploy.ts",
     "webhooks:migrate-credentials": "tsx scripts/migrate-webhook-credentials.ts",
@@ -77,7 +77,7 @@
     "prepublishOnly": "npm run db:generate && npm run clean && npm run build",
     "db:studio": "prisma studio",
     "db:sign": "tsx prisma/deploy.ts --sign-only",
-    "db:verify": "prisma db verify"
+    "db:verify": "node scripts/prisma-orm.mjs db verify"
   },
   "dependencies": {
     "@hivemagnus/hive-common": "^0.15.0",
@@ -115,6 +115,6 @@
     "tsx": "^4.23.16",
     "typescript": "6.0.3",
     "vitest": "^5.1.2",
-    "prisma": "8.0.2"
+    "@prisma/cli-engine": "0.12.5"
   }
 }

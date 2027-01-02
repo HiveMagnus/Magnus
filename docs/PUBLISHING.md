@@ -310,5 +310,5 @@ Every release image is built, executed as a non-root user and scanned on both su
 The server and container use the same packaged SQL runner. Verify the
 emitted Prisma 8 contract, compiled repositories and SQL history in the
 packed server. Rehearse both a fresh installation and an upgrade with
-a restore of the pre-upgrade dump. The Prisma CLI is a development
-dependency. Runtime installations need no downloaded schema engine.
+a restore of the pre-upgrade dump. The build runs the Prisma ORM toolchain directly. Runtime installations
+need no downloaded schema engine.
