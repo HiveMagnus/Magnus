@@ -1,5 +1,5 @@
 import { defineConfig as ormConfig, postgres15, postgresDriver } from '@prisma/orm-postgres/config';
-import { definePrismaConfig } from 'prisma/config';
+import { definePrismaConfig } from '@prisma/cli-engine';
 
 export default definePrismaConfig({
   orm: ormConfig({

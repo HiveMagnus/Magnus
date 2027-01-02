@@ -257,6 +257,11 @@ Set `DATABASE_URL` to an isolated PostgreSQL database, then run
 The first command applies SQL, verifies the ledger and signs the contract.
 Use `npm run db:seed` separately for development fixtures.
 
+Generation and verification use the Prisma 8 ORM toolchain directly.
+For other ORM commands, run `node scripts/prisma-orm.mjs --help` from
+the server workspace. Studio is optional. The `db:studio` script requires
+a separately managed Prisma 8 CLI on `PATH`.
+
 Only use the adoption command on a dedicated database. It manages the
 `prisma` schema as well as application tables in `public`. Back up both
 schemas together. See [the upgrade procedure](../../UPGRADING.md#prisma-8-adoption).

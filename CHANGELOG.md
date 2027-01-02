@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+### Security
+
+- Use the Prisma ORM toolchain for contract generation and verification.
+  This removes the development dependency paths to vulnerable versions
+  of tar and glob. Studio now requires a separate Prisma CLI on PATH.
+
 ## [5.3.0] - 2027-01-01
 
 ### Changed

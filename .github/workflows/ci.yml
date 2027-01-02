@@ -152,9 +152,11 @@ jobs:
           docker pull "$source"
           docker tag "$source" "$image"
           npm run ardent:context:integration -- --image "$image"
-      - name: Apply database migrations
+      - name: Apply and verify database migrations
         if: needs.changes.outputs.pin_only != 'true'
-        run: npm --workspace @hivemagnus/magnus-server run db:migrate:deploy
+        run: |
+          npm --workspace @hivemagnus/magnus-server run db:migrate:deploy
+          npm --workspace @hivemagnus/magnus-server run db:verify
       - name: PostgreSQL 17 client tools (the restore integration test dumps the PostgreSQL 17 service)
         if: needs.changes.outputs.pin_only != 'true'
         timeout-minutes: 7
